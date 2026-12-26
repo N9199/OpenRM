@@ -1,0 +1,115 @@
+<!doctype html>
+<html lang="es">
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Relieve · Prueba de Bevy</title>
+  <style>
+    * {
+      box-sizing: border-box;
+    }
+    body {
+      margin: 0;
+      background: #cee5f0;
+      color: #143940;
+      font: 15px system-ui;
+    }
+    main {
+      position: fixed;
+      inset: 0;
+    }
+    canvas {
+      display: block;
+      width: 100%;
+      height: 100%;
+      touch-action: none;
+    }
+    header,
+    footer {
+      position: fixed;
+      left: 16px;
+      padding: 14px 20px;
+      background: #fffef8ed;
+      border-radius: 16px;
+      max-width: calc(100% - 32px);
+    }
+    header {
+      top: 16px;
+    }
+    footer {
+      bottom: 16px;
+    }
+    b {
+      font-size: 21px;
+    }
+    p {
+      margin: 6px 0;
+      font-size: 13px;
+    }
+    a {
+      color: inherit;
+    }
+    input {
+      display: block;
+      width: 100%;
+      accent-color: #125358;
+    }
+    span {
+      margin-right: 12px;
+    }
+    span:before {
+      content: "●";
+      color: #198f84;
+      margin-right: 4px;
+    }
+    span:nth-child(2):before {
+      color: #9386db;
+    }
+    span:nth-child(3):before {
+      color: #f4b86e;
+    }
+  </style>
+  <main><canvas id="view"></canvas></main>
+  <header>
+    <b>Relieve · Bevy</b>
+    <p id="status" role="status">Cargando experimento…</p>
+    <p><span>Altura OSM</span><span>Pisos</span><span>Supuesto</span></p>
+    <a href="../../">Volver al visor</a>
+  </header>
+  <footer>
+    <label
+      >Girar la cámara<input type="range" min="-180" max="180" value="0"
+    /></label>
+    <p>
+      Costanera–Tobalaba ·
+      <a href="https://www.openstreetmap.org/copyright"
+        >© OpenStreetMap · ODbL</a
+      >
+    </p>
+  </footer>
+  <script type="module">
+    import { visible, resolve } from "../../viewer/model.js";
+    const status = document.querySelector("#status");
+    try {
+      const { default: init, start, orbit } = await import("./pkg/relieve.js");
+      const [data] = await Promise.all([
+        fetch("../../data/costanera/scene.json").then((r) => r.json()),
+        init(),
+      ]);
+      if (data.version !== 1) throw Error("Versión de escena incompatible");
+      const blocks = visible(data.buildings).map((r) => [
+        r[4],
+        ...resolve(r, {}),
+      ]);
+      const range = document.querySelector("input");
+      range.oninput = () => orbit(range.valueAsNumber);
+      status.textContent = blocks.length + " registros · WebGL 2";
+      start(JSON.stringify({ blocks, ground: data.ground }));
+    } catch (error) {
+      if (!String(error).includes("Using exceptions for control flow")) {
+        status.textContent =
+          "Error al iniciar. Comprueba la compilación y WebGL 2.";
+        console.error(error);
+      }
+    }
+  </script>
+</html>

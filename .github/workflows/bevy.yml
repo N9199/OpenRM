@@ -1,0 +1,34 @@
+name: Check Bevy experiment
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  wasm:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - name: Prepare Rust and matching WebAssembly bindings
+        run: |
+          rustup toolchain install 1.101.0 --profile minimal --target wasm32-unknown-unknown
+          echo "RUSTUP_TOOLCHAIN=1.101.0" >> "$GITHUB_ENV"
+          tool=wasm-bindgen-0.2.131-x86_64-unknown-linux-musl
+          curl -fsSL --retry 3 "https://github.com/wasm-bindgen/wasm-bindgen/releases/download/0.2.131/$tool.tar.gz" -o "$RUNNER_TEMP/bindgen.tar.gz"
+          echo "98086fb6ceb07d67906c476c7d1ea86fa1a0c6b8ccf5d1023acdaf7088fec862  $RUNNER_TEMP/bindgen.tar.gz" | sha256sum -c -
+          tar -xzf "$RUNNER_TEMP/bindgen.tar.gz" -C "$RUNNER_TEMP" "$tool/wasm-bindgen"
+          echo "$RUNNER_TEMP/$tool" >> "$GITHUB_PATH"
+      - name: Compile and compare asset sizes
+        run: bash experiments/bevy/build.sh
+      - name: Test WebGL rendering and camera movement
+        run: |
+          python3 -m venv "$RUNNER_TEMP/test"
+          source "$RUNNER_TEMP/test/bin/activate"
+          python -m pip install playwright==1.62.0 pillow==13.0.0
+          python -m playwright install --with-deps chromium
+          python experiments/bevy/smoke.py

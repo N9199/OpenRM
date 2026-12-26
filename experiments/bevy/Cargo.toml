@@ -1,0 +1,25 @@
+[package]
+name = "relieve"
+version = "0.1.0"
+edition = "2024"
+publish = false
+
+[dependencies]
+bevy = { version = "=0.20.1", default-features = false, features = [
+    "std", "default_app", "bevy_winit", "webgl2", "bevy_pbr", "bevy_render",
+    "bevy_core_pipeline", "bevy_light", "bevy_mesh", "bevy_camera", "bevy_color"
+] }
+serde_json = "1"
+earcutr = "0.5"
+wasm-bindgen = "=0.2.131"
+
+[profile.dev]
+debug = 0
+incremental = false
+
+[profile.release]
+opt-level = "s"
+strip = "debuginfo"
+
+[lib]
+crate-type = ["cdylib"]

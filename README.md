@@ -16,13 +16,17 @@ The simulation uses metres in EPSG:32719. The local origin is 350670 E, 6301153 
 
 ## Explore
 
+[Open Relieve](https://n9199.github.io/OpenRM/) · [Gran Torre Costanera](https://n9199.github.io/OpenRM/#way=1179710949) · [Deployment history](https://github.com/N9199/OpenRM/actions/workflows/pages.yml)
+
+GitHub Actions checks the source scene and deploys the static viewer after relevant changes on main. The [experimental Bevy renderer](experiments/bevy/) is a separate local build. See [the comparison](docs/bevy.md).
+
 Serve this repository at its root. No API keys, external tiles, package installation or build step are needed for the viewer.
 
 ```sh
 python3 -m http.server 8000 --bind 127.0.0.1
 ```
 
-Open [the panorama](http://127.0.0.1:8000/) or [Gran Torre Costanera](http://127.0.0.1:8000/#way=1179710949). Static hosting can serve the root of main, including under a subpath. The viewer loads only index.html, viewer/, vendor/ and data/costanera/scene.json. Keep relative paths intact.
+Open [the panorama](http://127.0.0.1:8000/) or [Gran Torre Costanera](http://127.0.0.1:8000/#way=1179710949). The deployment workflow stages the site under a project subpath. The viewer loads only index.html, viewer/, vendor/ and data/costanera/scene.json. Keep relative paths intact.
 
 * Drag to orbit, right-drag or use WASD to pan, and scroll or pinch to zoom. The four Spanish presets work in the WebGL 2 view and its simpler 2D fallback.
 * Select **Fuente de alturas** to see the difference between OSM heights, estimated storey heights, defaults and personal scenarios. Click a building to inspect its way. Copy the page URL to share the selection. The OSM link opens the current way, which can differ from this snapshot.
