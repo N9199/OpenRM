@@ -1,0 +1,1 @@
+Counter({('present', 'same'): 13162, ('present', 'abstain'): 1561, ('missing', 'abstain'): 377, ('missing', 'different'): 66})

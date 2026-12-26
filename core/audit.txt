@@ -1,0 +1,52 @@
+ways, vertices, typed vertices, crossing names
+6906 36794 6596 3461
+Counter({'crossing_contact': 3529, 'crossing_point': 2829, 'kerb': 764, 'steps_contact': 222})
+11467 63501 13946 7446
+Counter({'crossing_contact': 7827, 'crossing_point': 5772, 'kerb': 2080, 'steps_contact': 310})
+persisting vertices 34506
+crossing_contact Counter({'absent': 30633, 'same': 3367, 'added': 384, 'lost': 122})
+kerb Counter({'absent': 33729, 'same': 749, 'added': 21, 'lost': 7})
+steps_contact Counter({'absent': 34284, 'same': 211, 'lost': 6, 'added': 5})
+crossing_point Counter({'absent': 31236, 'same': 2520, 'added': 746, 'lost': 4})
+kerb:height Counter({'absent': 34333, 'same': 167, 'lost': 3, 'added': 2, 'changed': 1})
+tactile_paving Counter({'absent': 34277, 'same': 220, 'added': 6, 'lost': 3})
+level Counter({'absent': 34489, 'same': 17})
+crossed_road Counter({'absent': 30705, 'same': 2968, 'added': 379, 'changed': 316, 'lost': 138})
+matches for vertices with any of four source roles
+stable nearest 5479 0 0 0 0
+stable margin 5474 0 5 0 0
+stable structure 5478 0 1 0 0
+stable role 5469 4 6 0 0
+stable hybrid 5471 4 4 0 0
+stable guard 5278 56 9 136 0
+stable anchors 5278 56 9 136 0
+stable two 3458 0 0 2021 0
+stable cautious 5278 0 0 0 201
+moved nearest 717 44 0 0 0
+moved margin 701 33 27 0 0
+moved structure 720 23 18 0 0
+moved role 736 13 12 0 0
+moved hybrid 741 12 8 0 0
+moved guard 714 17 3 27 0
+moved anchors 715 18 1 27 0
+moved two 390 0 0 371 0
+moved cautious 682 3 1 0 75
+far nearest 0 6 0 9 0
+far margin 0 6 0 9 0
+far structure 0 6 0 9 0
+far role 0 6 0 9 0
+far hybrid 0 6 0 9 0
+far guard 0 2 0 13 0
+far anchors 0 2 0 13 0
+far two 0 0 0 15 0
+far cautious 0 2 0 9 4
+absent nearest 0 189 0 152 0
+absent margin 0 165 24 152 0
+absent structure 0 167 22 152 0
+absent role 0 168 21 152 0
+absent hybrid 0 172 17 152 0
+absent guard 0 37 0 304 0
+absent anchors 0 37 0 304 0
+absent two 0 4 0 337 0
+absent cautious 0 35 0 152 154
+paths spanning multiple records Counter({('stable', 'hit'): 1260, ('stable', 'unresolved'): 147, ('moved', 'hit'): 104, ('moved', 'unresolved'): 38, ('absent', 'unresolved'): 11, ('absent', 'different'): 4, ('moved', 'different'): 1, ('stable', 'different'): 1})

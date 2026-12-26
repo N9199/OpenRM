@@ -1,0 +1,1 @@
+Counter({(True, 'role', 'hit'): 735, (True, 'middle', 'hit'): 651, (True, 'middle', 'abstain'): 260, (True, 'role', 'ambiguous'): 144, (False, 'role', 'unresolved'): 42, (False, 'middle', 'abstain'): 41, (True, 'role', 'unresolved'): 36, (True, 'middle', 'different'): 5, (False, 'middle', 'different'): 3, (False, 'role', 'different'): 2, (True, 'role', 'incomplete'): 1})

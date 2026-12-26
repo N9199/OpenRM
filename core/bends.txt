@@ -1,0 +1,1 @@
+Counter({('endpoints', 'ambiguous'): 291, ('curve', 'ambiguous'): 288, ('endpoints', 'within'): 175, ('curve', 'within'): 172, ('curve', 'unresolved'): 72, ('endpoints', 'off'): 67, ('curve', 'off'): 61, ('endpoints', 'unresolved'): 60, ('endpoints', 'other_way'): 1, ('curve', 'other_way'): 1})
