@@ -1,0 +1,54 @@
+name: Publish Relieve
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - ".github/workflows/pages.yml"
+      - "index.html"
+      - "viewer/**"
+      - "vendor/**"
+      - "data/costanera/**"
+      - "tests/scene.py"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: pages
+  cancel-in-progress: false
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - name: Verify scene and stage the static viewer
+        run: |
+          python3 tests/scene.py
+          mkdir -p _site/{viewer,vendor,data/costanera}
+          cp index.html _site/
+          cp viewer/{app.js,model.js,style.css} _site/viewer/
+          cp vendor/{OrbitControls.js,three.core.min.js,three.module.min.js,THREE-LICENSE} _site/vendor/
+          cp data/costanera/scene.json _site/data/costanera/
+      - uses: actions/upload-pages-artifact@v4
+        with:
+          path: _site
+
+  deploy:
+    if: github.ref == 'refs/heads/main'
+    needs: build
+    permissions:
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    runs-on: ubuntu-latest
+    steps:
+      - name: Deploy to GitHub Pages
+        id: deployment
+        uses: actions/deploy-pages@v4
