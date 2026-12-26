@@ -14,7 +14,10 @@ try {
 } catch {}
 const canvas = document.createElement("canvas");
 $("world").append(canvas);
-let render, reset, pick;
+let render, reset, pick, locate;
+const initialWay = Number(
+  new URLSearchParams(location.hash.slice(1)).get("way"),
+);
 if (canvas.getContext("webgl2", { antialias: true })) init3D();
 else initMap();
 
@@ -237,6 +240,16 @@ function init3D() {
     controls.target.set(...to);
     controls.update();
   };
+  locate = (x, z, h) => {
+    const distance = Math.max(140, h * 2.5);
+    camera.position.set(
+      x - distance * 0.56,
+      h / 2 + distance * 0.6,
+      z + distance * 0.7,
+    );
+    controls.target.set(x, h / 2, z);
+    controls.update();
+  };
   const ray = new T.Raycaster();
   pick = (x, y) => {
     ray.setFromCamera(
@@ -267,6 +280,9 @@ function init3D() {
     "Arrastra para girar · Pellizca o usa la rueda · Toca un edificio";
 }
 function initMap() {
+  locate = (x, z) => {
+    view = [x, z, 320];
+  };
   const ctx = canvas.getContext("2d"),
     paths = [];
   let view;
@@ -326,6 +342,11 @@ function initMap() {
 }
 function inspect(row) {
   selected = row;
+  history.replaceState(
+    null,
+    "",
+    location.pathname + location.search + (row ? "#way=" + row[0] : ""),
+  );
   $("panel").hidden = !row;
   if (row) {
     const [id, name, mm, n] = row,
@@ -349,6 +370,9 @@ function inspect(row) {
         "Se muestran 7 m por defecto.",
         "Valor de prueba.",
       ][type];
+    $("report").href =
+      "https://github.com/N9199/OpenRM/issues/new?template=observacion.md&title=" +
+      encodeURIComponent("[Observación] OSM way " + id + " · " + data.release);
     $("osm").href = "https://www.openstreetmap.org/way/" + id;
     $("metres").value = h.toFixed(1);
     $("undo").disabled = type !== 3;
@@ -424,3 +448,11 @@ for (let b of document.querySelectorAll("nav button"))
     inspect(b.id === "tower" ? rows.find((r) => r[0] === 1179710949) : null);
   };
 $("home").click();
+
+const linked = rows.find((row) => row[0] === initialWay);
+if (linked) {
+  const p = linked[4],
+    center = (i) => p.reduce((a, v) => a + v[i], 0) / p.length / 10;
+  locate(center(0), center(1), resolve(linked, edits)[0]);
+  inspect(linked);
+}

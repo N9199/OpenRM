@@ -50,6 +50,8 @@ with sync_playwright() as p:
             "1179710949": 210
         }
         t.reload()
+        t.wait_for_selector("#panel")
+        assert t.inner_text("#height") == "210 m"
         t.click("#tower")
         assert t.inner_text("#height") == "210 m"
         t.click("#undo")

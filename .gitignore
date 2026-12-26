@@ -6,3 +6,5 @@ __pycache__/
 *.ndjson
 *.pbf
 .venv/
+
+pipelines/sites.geojson
