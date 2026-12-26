@@ -1,0 +1,71 @@
+<!doctype html>
+<html lang="es">
+  <meta charset="utf-8" /><meta
+    name="viewport"
+    content="width=device-width, initial-scale=1"
+  />
+  <title>Relieve · Costanera–Tobalaba</title>
+  <link rel="stylesheet" href="viewer/style.css" />
+  <main id="world" aria-label="Maqueta interactiva"></main>
+  <header>
+    <div>
+      <svg
+        viewBox="0 0 40 40"
+        width="40"
+        fill="none"
+        stroke="currentColor"
+        stroke-width="3"
+      >
+        <path d="M2 29 14 8 21 20 27 10 38 29H2ZM13 29l8-9 5 9" /></svg
+      ><b>Relieve</b>
+    </div>
+    <span>OPEN<strong>RM</strong> &nbsp; / &nbsp; 01</span>
+  </header>
+  <nav>
+    <button id="home" class="active">Panorama</button
+    ><button id="river">Mapocho</button><button id="tower">Gran Torre</button
+    ><button id="plan">Planta</button>
+  </nav>
+  <section id="panel" hidden>
+    <button id="close" aria-label="Cerrar">×</button><small id="source"></small>
+    <h2 id="name"></h2>
+    <b id="height"></b>
+    <p id="desc"></p>
+    <a id="osm" target="_blank" rel="noopener">Ver en OpenStreetMap ↗</a>
+    <form id="form">
+      <label for="metres">Probar otra altura (m)</label>
+      <div>
+        <input
+          id="metres"
+          required
+          type="number"
+          min=".1"
+          step=".1"
+          max="600"
+        /><button>Aplicar</button>
+      </div>
+    </form>
+    <p>Ensayo local en este navegador. No modifica el registro original.</p>
+    <button id="undo">Restaurar</button><button id="download">Exportar</button>
+  </section>
+  <aside>
+    <button id="lens" aria-pressed="false">◈ &nbsp; Fuente de alturas</button>
+    <div id="legend" hidden>
+      <span>Altura OSM</span><span>Pisos × 3,2 m</span
+      ><span>Supuesto · 7 m</span><span>Ensayo local</span>
+    </div>
+    <button id="light" aria-pressed="false">◐ &nbsp; Atardecer</button>
+  </aside>
+  <div id="caption">
+    <small>SANTIAGO &nbsp; / &nbsp; CHILE</small>
+    <h1>Costanera–Tobalaba</h1>
+    <p id="hint" role="status">Cargando maqueta…</p>
+  </div>
+  <footer>
+    <span>25 DIC 2026 · 1,5 × 1,5 km · Detalles ilustrativos</span
+    ><a href="https://www.openstreetmap.org/copyright"
+      >© OpenStreetMap · ODbL</a
+    >
+  </footer>
+  <script type="module" src="viewer/app.js"></script>
+</html>

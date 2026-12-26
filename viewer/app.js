@@ -1,0 +1,426 @@
+import * as T from "../vendor/three.module.min.js";
+import { OrbitControls } from "../vendor/OrbitControls.js";
+import { resolve, visible, colors } from "./model.js";
+const $ = (id) => document.getElementById(id);
+const data = await fetch("./data/costanera/scene.json").then((r) => r.json());
+const rows = visible(data.buildings);
+const key = "openrm:CO:" + data.release;
+let selected,
+  edits = {},
+  evidence = false,
+  evening = false;
+try {
+  edits = JSON.parse(localStorage.getItem(key)) || {};
+} catch {}
+const canvas = document.createElement("canvas");
+$("world").append(canvas);
+let render, reset, pick;
+if (canvas.getContext("webgl2", { antialias: true })) init3D();
+else initMap();
+
+function init3D() {
+  const renderer = new T.WebGLRenderer({ canvas, antialias: true });
+  renderer.setPixelRatio(Math.min(1.6, devicePixelRatio));
+  renderer.shadowMap.enabled = true;
+  renderer.shadowMap.type = T.PCFShadowMap;
+  renderer.shadowMap.autoUpdate = false;
+  const scene = new T.Scene(),
+    camera = new T.PerspectiveCamera(44, 1, 1, 6000);
+  const controls = new OrbitControls(camera, canvas);
+  controls.maxPolarAngle = Math.PI * 0.486;
+  controls.maxDistance = 2300;
+  controls.minDistance = 22;
+  controls.screenSpacePanning = false;
+  const sun = new T.DirectionalLight(0xffefd6, 2.15);
+  sun.castShadow = true;
+  sun.shadow.mapSize.set(2048, 2048);
+  Object.assign(sun.shadow.camera, {
+    left: -990,
+    right: 990,
+    top: 990,
+    bottom: -990,
+    near: 20,
+    far: 3600,
+  });
+  sun.shadow.camera.updateProjectionMatrix();
+  sun.shadow.normalBias = 0.42;
+  const sky = new T.HemisphereLight(0xe0f4ff, 0xe2c9af, 1.85);
+  scene.add(sky, sun);
+  const layer = new T.Group();
+  scene.add(layer);
+  const V = (x, y, z) => new T.Vector3(x, y, z);
+  // A single surface batch and a selectable building batch.
+  function batch() {
+    const pos = [],
+      rgb = [],
+      owners = [];
+    function tri(a, b, c, col, owner) {
+      pos.push(...a, ...b, ...c);
+      let color = new T.Color(col);
+      for (let n = 0; n < 3; n++) rgb.push(color.r, color.g, color.b);
+      if (owner) owners.push(owner);
+    }
+    function polygon(p, h, col, row) {
+      const q = p.map(([x, z]) => new T.Vector2(x / 10, z / 10));
+      const roof = q.map((v) => [v.x, h, v.y]);
+      for (const [a, b, c] of T.ShapeUtils.triangulateShape(q, []))
+        tri(roof[a], roof[b], roof[c], col, row);
+      if (!row) return;
+      for (let j = 0; j < q.length; j++) {
+        let a = roof[j],
+          b = roof[(j + 1) % q.length],
+          c = [a[0], 0, a[2]],
+          d = [b[0], 0, b[2]];
+        tri(c, d, b, col, row);
+        tri(c, b, a, col, row);
+      }
+    }
+    function strip(p, width, y, color) {
+      for (let i = 1; i < p.length; i++) {
+        const [x, z] = p[i - 1].map((v) => v / 10),
+          [u, v] = p[i].map((v) => v / 10);
+        const len = Math.hypot(u - x, v - z);
+        if (!len) continue;
+        const dx = (u - x) / len,
+          dz = (v - z) / len,
+          r = width / 2;
+        const at = (d, s) => [
+          x + d * dx + s * r * dz,
+          y,
+          z + d * dz - s * r * dx,
+        ];
+        const a = at(-0.25, 1),
+          b = at(-0.25, -1),
+          c = at(len + 0.25, -1),
+          d = at(len + 0.25, 1);
+        tri(a, b, c, color);
+        tri(c, d, a, color);
+      }
+    }
+    function mesh(walls) {
+      const geo = new T.BufferGeometry();
+      geo.setAttribute("position", new T.Float32BufferAttribute(pos, 3));
+      geo.setAttribute("color", new T.Float32BufferAttribute(rgb, 3));
+      geo.computeVertexNormals();
+      const mat = new T.MeshLambertMaterial({
+        vertexColors: true,
+        side: T.DoubleSide,
+      });
+      if (walls)
+        mat.onBeforeCompile = (shader) => {
+          shader.vertexShader =
+            "varying vec3 point;\n" +
+            shader.vertexShader.replace(
+              "#include <begin_vertex>",
+              "#include <begin_vertex>\n point=position;",
+            );
+          shader.fragmentShader =
+            "varying vec3 point;\n" +
+            shader.fragmentShader.replace(
+              "#include <color_fragment>",
+              `#include <color_fragment>
+ if(abs(dot(normalize(cross(dFdx(point), dFdy(point))),vec3(0.,1.,0.)))<.2){
+ float y=point.y/3.6;
+ float x=(point.x+point.z)/2.8;
+ float clear=1.-smoothstep(.25,1.,fwidth(y));
+ float windowMask=step(.25,fract(y))*step(.14,fract(x));
+ diffuseColor.rgb *= mix(vec3(.78,.86,.92),mix(vec3(1.),vec3(.32,.55,.66),windowMask),clear);
+ }`,
+            );
+        };
+      const obj = new T.Mesh(geo, mat);
+      obj.castShadow = walls;
+      obj.receiveShadow = true;
+      obj.userData.rows = owners;
+      return obj;
+    }
+    return { strip, polygon, mesh };
+  }
+  const base = batch();
+  base.polygon(
+    [
+      [-7500, -7500],
+      [7500, -7500],
+      [7500, 7500],
+      [-7500, 7500],
+    ],
+    -0.5,
+    "#e3ddce",
+  );
+  const style = {
+    road: [7, 0.1, "#94a4ab"],
+    major: [12, 0.2, "#7d8d98"],
+    walk: [2.3, 0.35, "#fff6da"],
+    canal: [7, 0.42, "#48adbe"],
+    river: [34, 0.5, "#319eaf"],
+    bridge: [11, 0.7, "#8c939a"],
+  };
+  for (const [k, p] of data.ground) {
+    if (k === "park") base.polygon(p, -0.3, "#96bc83");
+    else {
+      if (k === "river") base.strip(p, 49, -0.1, "#b2aa91");
+      base.strip(p, ...style[k]);
+      if (k === "major" || k === "bridge")
+        base.strip(p, 0.42, style[k][1] + 0.04, "#ffdd98");
+    }
+  }
+  scene.add(base.mesh(false));
+  let blocks;
+  function draw() {
+    renderer.render(scene, camera);
+    canvas.dataset.triangles = renderer.info.render.triangles;
+    canvas.dataset.draws = renderer.info.render.calls;
+  }
+  render = () => {
+    if (blocks) {
+      layer.remove(blocks);
+      blocks.geometry.dispose();
+      blocks.material.dispose();
+    }
+    const batch3 = batch();
+    for (const row of rows) {
+      const [h, type] = resolve(row, edits);
+      let c = evidence
+        ? colors[type]
+        : h >= 100
+          ? "#63a2b7"
+          : h >= 45
+            ? "#abccd3"
+            : ["#ead1af", "#f1dbce", "#f4ede0", "#ded7cb"][row[0] % 4];
+      batch3.polygon(row[4], h, row === selected ? "#ff6038" : c, row);
+    }
+    blocks = batch3.mesh(true);
+    layer.add(blocks);
+    scene.background = new T.Color(evening ? "#edb69e" : "#c8e0e7");
+    scene.fog = new T.FogExp2(scene.background, evening ? 0.00072 : 0.00036);
+    sun.position.set(-900, evening ? 420 : 1500, 700);
+    sun.color.set(evening ? 0xff9b56 : 0xffefd6);
+    sky.intensity = evening ? 1 : 1.55;
+    renderer.shadowMap.needsUpdate = true;
+    draw();
+  };
+  function resize() {
+    renderer.setSize(innerWidth, innerHeight);
+    camera.aspect = innerWidth / innerHeight;
+    camera.updateProjectionMatrix();
+    draw();
+  }
+  addEventListener("resize", resize);
+  controls.addEventListener("change", draw);
+  const views = {
+    home: [
+      [-620, 510, 660],
+      [-10, 80, -110],
+    ],
+    river: [
+      [-590, 162, 205],
+      [-208, 22, -206],
+    ],
+    tower: [
+      [405, 228, 186],
+      [-67, 146, -184],
+    ],
+    plan: [
+      [0, Math.min(2250, 1150 / Math.min(1, camera.aspect)), 0.1],
+      [0, 0, 0],
+    ],
+  };
+  reset = (id) => {
+    const [from, to] =
+      id === "tower" && innerWidth <= 740
+        ? [
+            [704, 290, 421],
+            [-67, 38, -184],
+          ]
+        : views[id];
+    camera.position.set(...from);
+    controls.target.set(...to);
+    controls.update();
+  };
+  const ray = new T.Raycaster();
+  pick = (x, y) => {
+    ray.setFromCamera(
+      { x: (2 * x) / innerWidth - 1, y: 1 - (2 * y) / innerHeight },
+      camera,
+    );
+    let hit = ray.intersectObject(blocks)[0];
+    return hit && blocks.userData.rows[hit.faceIndex];
+  };
+  window.addEventListener("keydown", (e) => {
+    if (e.target.tagName === "INPUT" || !["w", "s", "a", "d"].includes(e.key))
+      return;
+    const v = camera.getWorldDirection(V(0, 0, 0));
+    v.y = 0;
+    v.normalize();
+    if ("ad".includes(e.key)) v.cross(camera.up);
+    v.multiplyScalar(
+      ("wa".includes(e.key) ? 1 : -1) *
+        (e.key === "a" || e.key === "d" ? -1 : 1) *
+        14,
+    );
+    controls.target.add(v);
+    camera.position.add(v);
+    controls.update();
+  });
+  resize();
+  $("hint").textContent =
+    "Arrastra para girar · Pellizca o usa la rueda · Toca un edificio";
+}
+function initMap() {
+  const ctx = canvas.getContext("2d"),
+    paths = [];
+  let view;
+  reset = (id) => {
+    view = {
+      home: [0, 0, 1500],
+      plan: [0, 0, 1050],
+      tower: [-67, -184, 300],
+      river: [-240, -140, 530],
+    }[id];
+    render();
+  };
+  render = () => {
+    canvas.width = innerWidth;
+    canvas.height = innerHeight;
+    paths.length = 0;
+    const [cx, cz, size] = view,
+      r = Math.min(innerWidth, innerHeight) / size;
+    ctx.fillStyle = evening ? "#dfb898" : "#ede7d7";
+    ctx.fillRect(0, 0, innerWidth, innerHeight);
+    function path(p) {
+      let a = new Path2D();
+      for (let [x, z] of p)
+        a.lineTo(
+          (x / 10 - cx) * r + innerWidth / 2,
+          (z / 10 - cz) * r + innerHeight / 2,
+        );
+      return a;
+    }
+    for (const [k, p] of data.ground) {
+      ctx.strokeStyle = ["river", "canal"].includes(k) ? "#349daa" : "#b7bdba";
+      ctx.lineWidth = (k === "river" ? 34 : k === "walk" ? 2 : 8) * r;
+      if (k === "park") {
+        ctx.fillStyle = "#9fc783";
+        ctx.fill(path(p));
+      } else ctx.stroke(path(p));
+    }
+    for (const row of rows) {
+      const a = path(row[4]);
+      paths.push([a, row]);
+      ctx.fillStyle =
+        row === selected
+          ? "#fc6136"
+          : evidence
+            ? colors[resolve(row, edits)[1]]
+            : "#648897";
+      ctx.fill(a);
+    }
+  };
+  pick = (x, y) =>
+    paths
+      .slice()
+      .reverse()
+      .find(([a]) => ctx.isPointInPath(a, x, y))?.[1];
+  addEventListener("resize", render);
+  $("hint").textContent = "Mapa 2D · WebGL 2 no disponible · Toca un edificio";
+}
+function inspect(row) {
+  selected = row;
+  $("panel").hidden = !row;
+  if (row) {
+    const [id, name, mm, n] = row,
+      [h, type] = resolve(row, edits);
+    $("source").textContent = [
+      "ALTURA OSM",
+      "DESDE PISOS",
+      "SUPUESTO",
+      "ENSAYO LOCAL",
+    ][type];
+    $("name").textContent = name || (row[5] ? "Parte " : "Edificio ") + id;
+    $("height").textContent = Number(h.toFixed(3)) + " m";
+    $("desc").textContent =
+      (mm ? mm / 1000 + " m en OSM" : "Sin altura en OSM") +
+      " · " +
+      (n ? n + " pisos" : "sin pisos registrados") +
+      ". " +
+      [
+        "",
+        "Se estiman 3,2 m por piso.",
+        "Se muestran 7 m por defecto.",
+        "Valor de prueba.",
+      ][type];
+    $("osm").href = "https://www.openstreetmap.org/way/" + id;
+    $("metres").value = h.toFixed(1);
+    $("undo").disabled = type !== 3;
+  }
+  render();
+}
+function save() {
+  try {
+    localStorage.setItem(key, JSON.stringify(edits));
+  } catch {
+    $("hint").textContent = "Sin almacenamiento · Exporta antes de salir";
+  }
+  inspect(selected);
+}
+$("form").onsubmit = (e) => {
+  e.preventDefault();
+  edits[selected[0]] = $("metres").valueAsNumber;
+  save();
+};
+$("undo").onclick = () => {
+  delete edits[selected[0]];
+  save();
+};
+$("download").onclick = () => {
+  let a = document.createElement("a");
+  a.href = URL.createObjectURL(
+    new Blob(
+      [
+        JSON.stringify(
+          {
+            kind: "openrm:scenario:1",
+            release: data.release,
+            height_m_by_way: edits,
+          },
+          null,
+          2,
+        ),
+      ],
+      { type: "application/json" },
+    ),
+  );
+  a.download = "relieve-ensayo.json";
+  a.click();
+  setTimeout(() => URL.revokeObjectURL(a.href), 2000);
+};
+$("close").onclick = () => inspect(null);
+$("lens").onclick = () => {
+  evidence = !evidence;
+  $("lens").setAttribute("aria-pressed", evidence);
+  $("legend").hidden = !evidence;
+  render();
+};
+$("light").onclick = () => {
+  evening = !evening;
+  $("light").setAttribute("aria-pressed", evening);
+  render();
+};
+let start;
+canvas.addEventListener(
+  "pointerdown",
+  (e) => (start = e.isPrimary ? [e.clientX, e.clientY] : null),
+);
+canvas.addEventListener("pointerup", (e) => {
+  if (start && Math.hypot(start[0] - e.clientX, start[1] - e.clientY) < 5)
+    inspect(pick(e.clientX, e.clientY));
+  start = null;
+});
+for (let b of document.querySelectorAll("nav button"))
+  b.onclick = () => {
+    document.querySelector("nav .active").classList.remove("active");
+    b.classList.add("active");
+    reset(b.id);
+    inspect(b.id === "tower" ? rows.find((r) => r[0] === 1179710949) : null);
+  };
+$("home").click();
