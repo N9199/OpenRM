@@ -437,6 +437,7 @@ async function init3D() {
     racamalac:[[920,109,-114],[821,13,-194]],
     fau:[[65,108,711],[34,6,628]],
     sanborja:[[-181,85,550],[-123,14,481]],
+    borjasur:[[24,155,904],[24,4,902]],
     lira:[[-303,58,699],[-310,13,646]],
     cristobal:[[0,110,750],[525,100,-890]],
     lastarria:[[-76,158,560],[-278,18,306]],
@@ -684,7 +685,7 @@ for (let b of document.querySelectorAll("nav button"))
   };
 $(terrain && !central ? "river" : "home").click();
 const preset=new URLSearchParams(location.search).get("view");
-if(terrain && (central?["lastarria","bellavista","river","tower","plan","sanborja","lira","cristobal","teatro","bustamante","racamalac","fau"]:["canal","tobalaba"]).includes(preset))reset(preset);
+if(terrain && (central?["lastarria","bellavista","river","tower","plan","sanborja","borjasur","lira","cristobal","teatro","bustamante","racamalac","fau"]:["canal","tobalaba"]).includes(preset))reset(preset);
 
 const linked = rows.find((row) => row[0] === initialWay);
 if (linked) {

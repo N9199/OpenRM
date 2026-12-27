@@ -157,3 +157,13 @@ if(plan.aerialRoofs){
   exterior(plan,scene.buildings,null,{},(a,b,c,row,tint)=>assert.equal(tint,undefined),false);
   console.log("PASS FAU cap ownership, heights and aerial-off fallback");
 }
+
+{
+  assert.ok(meta.ranges.filter(([k])=>k==="canopy").length>=7*3);
+  for(const [x,z] of [[69,911],[14.5,905]]){
+    const at=idx.place(x,z);
+    assert.equal(at?.kind,"land");
+    assert.ok(idx.move(at,0,2).z>z+1.99);
+  }
+  console.log("PASS San Borja canopies and ground clearance below both hospital links");
+}

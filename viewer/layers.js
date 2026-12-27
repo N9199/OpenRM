@@ -5,7 +5,7 @@ const names = {
   buildings: "Edificios y partes", road: "Calles y avenidas", walk: "Vías peatonales",
   park: "Parques", water: "Agua y canales", bridge: "Puentes",
 };
-const group = {forecourt:"aerial",theatre:"bridge",basin:"water",rim:"water",handrail:"walk",ramp:"bridge",cycle:"walk",sanCarlos:"water",zebra:"walk",steps:"walk",flight:"bridge",viaduct:"bridge",parapet:"bridge",major:"road", river:"water", canal:"water", rail:"bridge", girder:"bridge", stripe:"bridge"};
+const group = {canopy:"buildings",forecourt:"aerial",theatre:"bridge",basin:"water",rim:"water",handrail:"walk",ramp:"bridge",cycle:"walk",sanCarlos:"water",zebra:"walk",steps:"walk",flight:"bridge",viaduct:"bridge",parapet:"bridge",major:"road", river:"water", canal:"water", rail:"bridge", girder:"bridge", stripe:"bridge"};
 export const pointLayers=(new URLSearchParams(location.search).get("poi")??(central?"metro,street":"bus,metro")).split(",");
 const hidden = new Set(new URLSearchParams(location.search).get("hide")?.split(","));
 export const shown = kind => !Object.hasOwn(names, group[kind] ?? kind) || !hidden.has(group[kind] ?? kind);

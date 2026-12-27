@@ -13,6 +13,7 @@ import aerial
 import roof_forms
 import surface_review
 import levels
+import structures
 from envelope import compile_plan
 from streets import audit, bars, partition, width
 
@@ -106,7 +107,7 @@ for i,version,t,p,refs in data["ways"]:
     for line in s.get_parts(s.LineString(p).intersection(extent)):
         if line.geom_type!="LineString" or line.length<0.2:continue
         scene["ground"].append([k,dm(line.coords),i])
-        if i in levels.UPPER:continue
+        if i in levels.UPPER or i in structures.SPANS:continue
         if k=="river":
             shapes[k].append(line.buffer(15))
             continue
@@ -279,6 +280,7 @@ for shape,h,kind,color in [(inner,lip-.12,"basin","458e92"),(basin.difference(in
 side_faces(basin,flat(lip),lambda p:grade(p)-.6,"rim","a29684")
 side_faces(inner,flat(lip),flat(lip-.14),"rim","847664")
 holes=levels.build(data,scene,nav,grade,emit,vertices,surface)
+structures.build(data,scene,extent,grade,surface,emit,vertices,side_faces,flat)
 # A single surface per hillside avoids depth ties even at distant viewpoints.
 areas["land"]=land.difference(areas["park"])
 for kind in ("land","park","walk","steps","road","major","cycle","zebra"):
