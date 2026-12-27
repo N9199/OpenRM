@@ -36,15 +36,16 @@ export function exterior(plan,rows,bases,edits,emit,aerial=false){
       emit(...tri.map(([x,z])=>[x/10,top.high,z/10]),top.row);
     const opening=top && plan.openings?.[top.row[0]];
     if(opening){
-      // These reviewed single-owner cells retain their upper storeys.
+      // A connected passage may span several independently selectable hosts.
       const ceiling=bases ? opening.ceiling : plan.sections[plan.sections[top.row[0]].opening].below.clearance;
       const y=Math.min(top.high,ceiling);
       const pt=([x,z],h)=>[x,h,z];
-      for(const ring of opening.rings)ring.forEach((a,k)=>{
-        const b=ring[(k+1)%ring.length];
-        emit(pt(a,top.low),pt(b,top.low),pt(b,y),top.row);
-        emit(pt(a,top.low),pt(b,y),pt(a,y),top.row);
-      });
+      // Legacy releases stored closed rings instead of exposed segments.
+      const segments=opening.segments??opening.rings.flatMap(ring=>ring.map((a,k)=>[a,ring[(k+1)%ring.length]]));
+      for(const [a,b,reveal] of segments){
+        emit(pt(a,top.low),pt(b,top.low),pt(b,y),top.row,undefined,reveal);
+        emit(pt(a,top.low),pt(b,y),pt(a,y),top.row,undefined,reveal);
+      }
       if(y<top.high){
         for(const tri of opening.soffit)emit(...tri.map(q=>pt(q,y)),top.row);
       }

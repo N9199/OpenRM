@@ -1,14 +1,14 @@
 import {historical, historyList, central} from "./snapshots.js";
 // Layer choices travel with the URL. Camera state is only for the next reload.
 const names = {
-  ...(central?{aerial:"FAU · inferencias aéreas 2022"}:{}),
+  ...(central?{supports:"Pilares estimados · sin colisión",aerial:"FAU · inferencias aéreas 2022"}:{}),
   buildings: "Edificios y partes", road: "Calles y avenidas", walk: "Vías peatonales",
   park: "Parques", water: "Agua y canales", bridge: "Puentes",
 };
-const group = {canopy:"buildings",forecourt:"aerial",theatre:"bridge",basin:"water",rim:"water",handrail:"walk",ramp:"bridge",cycle:"walk",sanCarlos:"water",zebra:"walk",steps:"walk",flight:"bridge",viaduct:"bridge",parapet:"bridge",major:"road", river:"water", canal:"water", rail:"bridge", girder:"bridge", stripe:"bridge"};
+const group = {partition:"buildings",canopy:"buildings",forecourt:"aerial",theatre:"bridge",basin:"water",rim:"water",handrail:"walk",ramp:"bridge",cycle:"walk",sanCarlos:"water",zebra:"walk",steps:"walk",flight:"bridge",viaduct:"bridge",parapet:"bridge",major:"road", river:"water", canal:"water", rail:"bridge", girder:"bridge", stripe:"bridge"};
 export const pointLayers=(new URLSearchParams(location.search).get("poi")??(central?"metro,street":"bus,metro")).split(",");
 const hidden = new Set(new URLSearchParams(location.search).get("hide")?.split(","));
-export const shown = kind => !Object.hasOwn(names, group[kind] ?? kind) || !hidden.has(group[kind] ?? kind);
+export const shown = kind => kind==="supports" ? !hidden.has("bridge") && !hidden.has("supports") : !Object.hasOwn(names, group[kind] ?? kind) || !hidden.has(group[kind] ?? kind);
 
 export function layers(model, camera, restore, walk, inspect) {
   const key = "openrm:nextView";
@@ -152,7 +152,7 @@ export function layers(model, camera, restore, walk, inspect) {
   // Restore the previous orbit first. Walking must be the final camera
   // assignment, and Salir should return to the restored orbit.
   const params=new URLSearchParams(location.search);
-  if(!historical && (central?/^(?:[1-9]|1[01]|[0-9]{8,11})$/:/^(1|159710317|159710318|985856806|1569689111|1569689113|1167248715)$/).test(params.get("walk"))){
+  if(!historical && (central?/^(?:[1-9]|1[012]|[0-9]{8,11})$/:/^(1|159710317|159710318|985856806|1569689111|1569689113|1167248715)$/).test(params.get("walk"))){
     if(!model && params.has("terrain"))error.hidden=false;
     else startWalk();
   }

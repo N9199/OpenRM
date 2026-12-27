@@ -228,7 +228,7 @@ with sync_playwright() as pw:
                   16:"T",17:q(174),31:q(7)}
     data=io.BytesIO()
     Image.new("RGB",(400,300)).save(data,format="JPEG",exif=exif)
-    for start,x in [(10,485),(11,894)]:
+    for start,x in [(10,485),(11,894),(12,-726.83)]:
         page.goto(base+f"?area=centro&walk={start}&terrain=GEDTM30")
         hud=page.locator("#hud")
         hud.wait_for()

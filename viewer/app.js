@@ -188,12 +188,12 @@ async function init3D() {
   function batch() {
     const pos = [],
       rgb = [],
-      owners = [];
-    function tri(a, b, c, col, owner) {
+      owners = [], reveals=[];
+    function tri(a, b, c, col, owner, reveal=false) {
       pos.push(...a, ...b, ...c);
       let color = new T.Color(col);
       for (let n = 0; n < 3; n++) rgb.push(color.r, color.g, color.b);
-      if (owner) owners.push(owner);
+      if (owner) {owners.push(owner); reveals.push(+reveal,+reveal,+reveal);}
     }
     function polygon(p, h, col, row) {
       const q = p.map(([x, z]) => new T.Vector2(x / 10, z / 10));
@@ -237,6 +237,7 @@ async function init3D() {
       const geo = new T.BufferGeometry();
       geo.setAttribute("position", new T.Float32BufferAttribute(pos, 3));
       geo.setAttribute("color", new T.Float32BufferAttribute(rgb, 3));
+      if (walls && reveals.length) geo.setAttribute("passageFace",new T.Uint8BufferAttribute(reveals,1));
       geo.computeVertexNormals();
       const mat = new T.MeshLambertMaterial({
         vertexColors: true,
@@ -245,13 +246,13 @@ async function init3D() {
       if (walls)
         mat.onBeforeCompile = (shader) => {
           shader.vertexShader =
-            "varying vec3 point;\n" +
+            "attribute float passageFace; varying float blankWall; varying vec3 point;\n" +
             shader.vertexShader.replace(
               "#include <begin_vertex>",
-              "#include <begin_vertex>\n point=position;",
+              "#include <begin_vertex>\n point=position; blankWall=passageFace;",
             );
           shader.fragmentShader =
-            "varying vec3 point;\n" +
+            "varying float blankWall; varying vec3 point;\n" +
             shader.fragmentShader.replace(
               "#include <color_fragment>",
               `#include <color_fragment>
@@ -262,7 +263,7 @@ async function init3D() {
  float clear=1.-smoothstep(.08,.45,max(fwidth(x),fwidth(y)));
  vec2 w=max(fwidth(vec2(x,y)),vec2(.001));
  vec2 pane=1.-smoothstep(vec2(.40,.35)-w,vec2(.40,.35)+w,abs(fract(vec2(x,y))-.5));
- float windowMask=pane.x*pane.y;
+ float windowMask=pane.x*pane.y*(1.-blankWall);
  diffuseColor.rgb *= mix(vec3(.78,.86,.92),mix(vec3(1.),vec3(.32,.55,.66),windowMask),clear);
  }`,
             );
@@ -384,8 +385,8 @@ async function init3D() {
       if(!plan)batch3.polygon(row[4],h,palette.get(row),row);
     }
     if(plan)exterior(plan,rows,terrain?.bases,edits,
-      (a,b,c,row,finish)=>batch3.tri(a,b,c,
-        finish && !evidence && row!==selected ? finish : palette.get(row),row),
+      (a,b,c,row,finish,reveal)=>batch3.tri(a,b,c,
+        finish && !evidence && row!==selected ? finish : palette.get(row),row,reveal),
       central && shown("aerial"));
     blocks = tileMesh(T, batch3.mesh(true));
     canvas.dataset.totalTriangles = ground.userData.triangles + blocks.userData.triangles + markers.length*2 + streetTriangles;
@@ -441,6 +442,8 @@ async function init3D() {
     arrieta:[[485,21,521],[479,21,496]],
     manterola:[[894,39,-425],[874,39,-405]],
     pasarela:[[-125,16,448],[-104,15,462]],
+    muros:[[-245,31,404],[-234,16,423]],
+    miraflores:[[-726.95,14,360],[-731,15,332]],
     borjasur:[[24,155,904],[24,4,902]],
     lira:[[-303,58,699],[-310,13,646]],
     cristobal:[[0,110,750],[525,100,-890]],
@@ -689,7 +692,7 @@ for (let b of document.querySelectorAll("nav button"))
   };
 $(terrain && !central ? "river" : "home").click();
 const preset=new URLSearchParams(location.search).get("view");
-if(terrain && (central?["lastarria","bellavista","river","tower","plan","sanborja","borjasur","uc","pasarela","arrieta","manterola","lira","cristobal","teatro","bustamante","racamalac","fau"]:["canal","tobalaba"]).includes(preset))reset(preset);
+if(terrain && (central?["lastarria","bellavista","river","tower","plan","sanborja","borjasur","uc","muros","miraflores","pasarela","arrieta","manterola","lira","cristobal","teatro","bustamante","racamalac","fau"]:["canal","tobalaba"]).includes(preset))reset(preset);
 
 const linked = rows.find((row) => row[0] === initialWay);
 if (linked) {

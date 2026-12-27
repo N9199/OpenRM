@@ -22,7 +22,7 @@ const key = (i,j) => i*4096+j;
 export function groundIndex({nav, heights}, rows) {
   const radius=nav?.radius??750, side=2*radius/5+1;
   if(nav?.version!==1 || !Number.isInteger(side) || heights.length!==side*side) throw Error("Invalid walking data");
-  const buildings=new Map();
+  const buildings=new Map(), walls=new Set(nav.wallSolids||[]);
   function register(ring) {
     const xs=ring.map(v=>v[0]), zs=ring.map(v=>v[1]);
     for(let i=cell(Math.min(...xs)-1);i<=cell(Math.max(...xs)+1);i++)
@@ -37,6 +37,7 @@ export function groundIndex({nav, heights}, rows) {
     if(pieces)pieces.forEach(register);
     else register(row[4].map(([x,z])=>[x/10,z/10]));
   }
+  for(const ring of nav.wallSolids||[])register(ring);
   function axis(d){
     const dx=d.b[0]-d.a[0], dz=d.b[1]-d.a[1], len=Math.hypot(dx,dz);
     return {...d,len,ux:dx/len,uz:dz/len};
@@ -167,7 +168,8 @@ export function groundIndex({nav, heights}, rows) {
         return "Extremo sin conexión verificada";
     }
     const tile=buildings.get(key(cell(x),cell(z)));
-    if(tile?.some(ring=>contains(x,z,ring,0.38)))
+    if(!upper && tile?.some(ring=>walls.has(ring)&&contains(x,z,ring,0.38)))return "Muro";
+    if(tile?.some(ring=>!walls.has(ring)&&contains(x,z,ring,0.38)))
       return near(nav.stairs,x,z,2)?"Escalera · acceso sin verificar":"Edificio · sin paso modelado";
     return null;
   }

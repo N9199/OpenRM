@@ -172,7 +172,7 @@ if(plan.aerialRoofs){
   const records=Object.values(plan.sections);
   assert.equal(records.filter(r=>r.roof?.rise).length,8);
   assert.equal(records.filter(r=>r.roof && !r.enclosure).length,7);
-  assert.equal(records.filter(r=>r.enclosure==="partial").length,2);
+  assert.equal(records.filter(r=>r.enclosure==="partial").length,5);
   assert.equal(records.filter(r=>r.deck?.plane).length,7);
   for(const route of nav.routes.filter(r=>plan.sections[r.way]?.deck?.plane)){
     const [a,b,c]=plan.sections[route.way].deck.plane;
@@ -201,4 +201,29 @@ if(plan.aerialRoofs){
     for(const ring of rings)assert.equal(idx.place(...ring[0]),null);
   }
   console.log("PASS tagged peaks, shared deck planes, solid flanks and two reversible through streets");
+}
+
+{
+  const path=[[-726.83,360.94],[-727.88,353.57],[-731.87,325.74],[-720.63,324.17],
+    [-703.52,321.77],[-699.83,321.24],[-687.39,319.49],[-681.64,318.69]];
+  const both=[...path,...path.slice().reverse()];
+  const journey=traverse(both);
+  journey.forEach(({x,z},i)=>assert.ok(Math.hypot(x-both[i][0],z-both[i][1])<.01));
+  for(const host of [892134653,892134649,892134650]){
+    assert.equal(nav.groundSolids[host].rings.length,2);
+    assert.ok(plan.openings[host].soffit.length);
+    assert.ok(plan.openings[host].segments.some(([a,b,interior])=>interior));
+  }
+  assert.equal(plan.openings[892134653].ceiling,plan.openings[892134649].ceiling);
+  assert.equal(Object.keys(plan.wallReview).length,43);
+  const noWalls=groundIndex({nav:{...nav,wallSolids:[]},heights},scene.buildings);
+  assert.ok(noWalls.place(-235.42,407));
+  assert.equal(idx.place(-235.42,407),null);
+  assert.ok(idx.place(-231.75,397.38),"mapped gate");
+  assert.ok(plan.trialColumns.length>0);
+  for(const post of plan.trialColumns){
+    assert.ok(plan.sections[post.parent].deck.plane);
+    assert.ok(idx.place(...post.xy),"hypotheses never block the ground");
+  }
+  console.log("PASS multi-building service route, wall gaps and independent support hypotheses");
 }

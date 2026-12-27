@@ -15,6 +15,7 @@ import surface_review
 import levels
 import structures
 import sections
+import details
 from envelope import compile_plan
 from streets import audit, bars, partition, width
 
@@ -56,8 +57,8 @@ def polygons(geom):
 omitted=[]
 for i,version,t,p,refs in data["ways"]:
     closed=refs[0]==refs[-1] and len(p)>3
-    if i in sections.PASSAGES:
-        w=sections.PASSAGES[i][2]
+    if i in sections.PASSAGES or i in sections.MULTI:
+        w=3.2 if i in sections.MULTI else sections.PASSAGES[i][2]
         shapes["road"].append(s.LineString(p).buffer(w/2))
         tags[i]=dict(t,version=version)
         scene["ground"].append(["road",dm(p),i])
@@ -288,6 +289,7 @@ side_faces(inner,flat(lip),flat(lip-.14),"rim","847664")
 records=sections.interpret(data,scene)
 sections.compile_sections(records,scene,plan,nav,grade,surface)
 holes=levels.build(data,scene,nav,grade,emit,vertices,surface,records)
+details.build(folder,data,plan,nav,areas,holes,grade,surface,vertices,emit)
 save("shell",plan)
 structures.build(records,scene,extent,grade,surface,emit,vertices,side_faces,flat)
 # A single surface per hillside avoids depth ties even at distant viewpoints.
