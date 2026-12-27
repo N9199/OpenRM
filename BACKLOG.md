@@ -145,3 +145,9 @@ Snapshot of 27 December 2026. [Pilot guide and decisions](docs/pilot.md). The [t
 - [x] [Screen missing buildings and test grade separation](experiments/structures/README.md). Render seven mapped canopies and two raised links. Retain ground clearance.
 - [ ] Obtain oblique views near −33.444594, −70.636604 and the long hospital wing. Record wall, column and through-route evidence separately. Check hospital landings and floor elevations before adding navigation.
 - [ ] Label local positive examples of covered passages and validate across non-overlapping flights with height evidence. Keep uncertain proposals outside the collision model.
+
+## Vertical structure trial · 27 December 2026
+
+- [x] [Separate roof, enclosure, deck and lower clearance](experiments/structures/LEVELS.md) on the San Borja sample. Fit deck heights and UC roof forms, test two mapped through-streets and repeat four drone checks.
+- [ ] Measure deck slopes and stair runs near the northern bend, find support columns and compare underside heights with the inferred plane. Validate Manterola and Arrieta widths and clearance.
+- [ ] Extend the trial beyond single-owner cells only after testing multi-owner passages, vertical overlap, closed gates and partial-height obstructions.

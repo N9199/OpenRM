@@ -7,7 +7,7 @@ sys.path.insert(0,str(ROOT/'experiments/aerial'))
 from surfaces import score,points,controls,HERE
 
 
-def run(folder):
+def run(folder,transfer=None):
     records=get(folder)
     ref=json.loads((folder/'ref.json').read_text())['features']
     labels=json.loads((HERE/'surface-labels.json').read_text())
@@ -38,6 +38,9 @@ def run(folder):
             mask=rasterize([s.Polygon(r['ring']) for r in rows],out_shape=valid.shape,
                            transform=Affine(.25,0,l,0,.25,t)).astype(bool) if rows else np.zeros_like(valid)
             print(name,len(rows),round((mask&valid&~d['roof']).sum()/16,1),score(mask|d['roof'],y,x,truth,'r'))
+        if transfer:
+            risk=transfer(folder,k,proposals,ways,scope,valid,d["roof"],Affine(.25,0,l,0,.25,t))
+            print("route metres inside new roof proposals",risk)
         if not proposals:continue
         # Private inspection sheet, consensus first then the largest other gaps.
         ordered=sorted(proposals,key=lambda r:(r['kind']!='consensus',-r['area']))[:20]
