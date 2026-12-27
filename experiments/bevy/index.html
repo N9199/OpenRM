@@ -237,7 +237,7 @@
       draw();
     }
 
-    function controls(api, rows) {
+    function controls(api, rows, terrain) {
       const canvas = document.querySelector("#view");
       const nav = document.querySelector("nav");
       const panel = document.querySelector("aside");
@@ -250,7 +250,7 @@
           "",
           location.pathname + location.search + hash,
         );
-        viewer.href = "../../" + hash;
+        viewer.href = "../../" + location.search + hash;
         panel.hidden = !row;
         if (!row) return;
         const [id, name, , levels] = row;
@@ -271,7 +271,7 @@
       function preset(id) {
         const views = {
           home: [-620, 510, 660, -10, 80, -110],
-          river: [-590, 162, 205, -208, 22, -206],
+          river: terrain?.river ?? [-590, 162, 205, -208, 22, -206],
           tower:
             innerWidth <= 740
               ? [704, 290, 421, -67, 38, -184]
@@ -299,9 +299,10 @@
           z = center(1),
           h = resolve(linked, {})[0];
         const d = Math.max(140, h * 2.5);
-        api.look_at(x - d * 0.56, h / 2 + d * 0.6, z + d * 0.7, x, h / 2, z);
+        const y = h / 2 + (terrain?.bases[linked[0]][0] ?? 0);
+        api.look_at(x - d * 0.56, y + d * 0.6, z + d * 0.7, x, y, z);
         inspect(linked);
-      } else preset("home");
+      } else preset(terrain ? "river" : "home");
       nav.hidden = false;
       document.querySelector("label").hidden = true;
 
@@ -400,9 +401,20 @@
         status.textContent = "Preparando Bevy…";
         const api = await import("./pkg/relieve.js");
         await api.default();
-        controls(api, rows);
+        const model = new URLSearchParams(location.search).get("terrain");
+        let terrain;
+        if (model) {
+          try {
+            terrain = await (await import("../terrain/surface.js")).load(model, data);
+            rows.forEach(([id], i) => blocks[i].push(...terrain.bases[id]));
+          } catch (err) {
+            console.warn("No se pudo cargar el relieve", err);
+            document.querySelector("header b").textContent = "Bevy · Sin relieve";
+          }
+        }
+        controls(api, rows, terrain);
         status.textContent = blocks.length + " registros · WebGL 2";
-        api.start(JSON.stringify({ blocks, ground: data.ground }));
+        api.start(JSON.stringify({ blocks, ground: terrain ? [] : data.ground }), terrain?.surface);
       }
     } catch (error) {
       if (!String(error).includes("Using exceptions for control flow")) {

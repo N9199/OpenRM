@@ -7,6 +7,7 @@ on:
       - ".github/workflows/pages.yml"
       - ".github/actions/build-bevy/**"
       - "experiments/bevy/**"
+      - "experiments/terrain/**"
       - "index.html"
       - "viewer/**"
       - "vendor/**"
@@ -37,6 +38,19 @@ jobs:
           cp viewer/{app.js,model.js,style.css} _site/viewer/
           cp vendor/{OrbitControls.js,three.core.min.js,three.module.min.js,THREE-LICENSE} _site/vendor/
           cp data/costanera/scene.json _site/data/costanera/
+      - uses: actions/setup-python@v6
+        with:
+          python-version: "3.12"
+      - name: Build and verify optional Mapocho rendering assets
+        run: |
+          python -m pip install --only-binary=:all: shapely==2.2.0 numpy==2.5.5 rasterio==1.5.2 pyproj==3.8.0
+          t=experiments/terrain
+          python "$t/build.py" "$t/evidence"
+          python "$t/check.py"
+          mkdir -p "_site/$t/generated"
+          cp "$t"/{index.html,surface.js} "_site/$t/"
+          cp "$t"/generated/{ANADEM,GEDTM30}.{bin,json,heights} "_site/$t/generated/"
+          echo '<a href="../">Fuentes y licencias · Kimen solo para uso no comercial con atribución</a>' > "_site/$t/generated/index.html"
       - uses: ./.github/actions/build-bevy
       - name: Stage the Bevy experiment separately
         run: |

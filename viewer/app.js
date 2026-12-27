@@ -18,7 +18,19 @@ let render, reset, pick, locate;
 const initialWay = Number(
   new URLSearchParams(location.hash.slice(1)).get("way"),
 );
-if (canvas.getContext("webgl2", { antialias: true })) init3D();
+let terrain;
+if (canvas.getContext("webgl2", { antialias: true })) {
+  const model = new URLSearchParams(location.search).get("terrain");
+  if (model) {
+    try {
+      terrain = await (await import("../experiments/terrain/surface.js")).load(model, data);
+    } catch (err) {
+      console.warn("No se pudo cargar el relieve", err);
+      document.querySelector("header b").textContent = "Sin relieve";
+    }
+  }
+  init3D();
+}
 else initMap();
 
 function init3D() {
@@ -65,15 +77,16 @@ function init3D() {
     }
     function polygon(p, h, col, row) {
       const q = p.map(([x, z]) => new T.Vector2(x / 10, z / 10));
-      const roof = q.map((v) => [v.x, h, v.y]);
+      const [base, bottom] = (row && terrain?.bases[row[0]]) || [0, 0];
+      const roof = q.map((v) => [v.x, h + base, v.y]);
       for (const [a, b, c] of T.ShapeUtils.triangulateShape(q, []))
         tri(roof[a], roof[b], roof[c], col, row);
       if (!row) return;
       for (let j = 0; j < q.length; j++) {
         let a = roof[j],
           b = roof[(j + 1) % q.length],
-          c = [a[0], 0, a[2]],
-          d = [b[0], 0, b[2]];
+          c = [a[0], bottom, a[2]],
+          d = [b[0], bottom, b[2]];
         tri(c, d, b, col, row);
         tri(c, b, a, col, row);
       }
@@ -139,35 +152,55 @@ function init3D() {
     }
     return { strip, polygon, mesh };
   }
-  const base = batch();
-  base.polygon(
-    [
-      [-7500, -7500],
-      [7500, -7500],
-      [7500, 7500],
-      [-7500, 7500],
-    ],
-    -0.5,
-    "#e3ddce",
-  );
-  const style = {
-    road: [7, 0.1, "#94a4ab"],
-    major: [12, 0.2, "#7d8d98"],
-    walk: [2.3, 0.35, "#fff6da"],
-    canal: [7, 0.42, "#48adbe"],
-    river: [34, 0.5, "#319eaf"],
-    bridge: [11, 0.7, "#8c939a"],
-  };
-  for (const [k, p] of data.ground) {
-    if (k === "park") base.polygon(p, -0.3, "#96bc83");
-    else {
-      if (k === "river") base.strip(p, 49, -0.1, "#b2aa91");
-      base.strip(p, ...style[k]);
-      if (k === "major" || k === "bridge")
-        base.strip(p, 0.42, style[k][1] + 0.04, "#ffdd98");
+  if (terrain) {
+    const { surface } = terrain;
+    const pos = new Float32Array(surface.length * 3 / 4);
+    const rgb = new Float32Array(pos.length);
+    for (let i = 0, j = 0; i < surface.length; i += 12, j += 9) {
+      pos.set(surface.subarray(i, i + 9), j);
+      const color = surface.subarray(i + 9, i + 12);
+      for (let k = 0; k < 9; k += 3) rgb.set(color, j + k);
     }
+    const geo = new T.BufferGeometry();
+    geo.setAttribute("position", new T.BufferAttribute(pos, 3));
+    geo.setAttribute("color", new T.BufferAttribute(rgb, 3));
+    geo.computeVertexNormals();
+    const surfaceMesh = new T.Mesh(geo, new T.MeshLambertMaterial({
+      side: T.DoubleSide, vertexColors: true,
+    }));
+    surfaceMesh.receiveShadow = true;
+    scene.add(surfaceMesh);
+  } else {
+    const base = batch();
+    base.polygon(
+      [
+        [-7500, -7500],
+        [7500, -7500],
+        [7500, 7500],
+        [-7500, 7500],
+      ],
+      -0.5,
+      "#e3ddce",
+    );
+    const style = {
+      road: [7, 0.1, "#94a4ab"],
+      major: [12, 0.2, "#7d8d98"],
+      walk: [2.3, 0.35, "#fff6da"],
+      canal: [7, 0.42, "#48adbe"],
+      river: [34, 0.5, "#319eaf"],
+      bridge: [11, 0.7, "#8c939a"],
+    };
+    for (const [k, p] of data.ground) {
+      if (k === "park") base.polygon(p, -0.3, "#96bc83");
+      else {
+        if (k === "river") base.strip(p, 49, -0.1, "#b2aa91");
+        base.strip(p, ...style[k]);
+        if (k === "major" || k === "bridge")
+          base.strip(p, 0.42, style[k][1] + 0.04, "#ffdd98");
+      }
+    }
+    scene.add(base.mesh(false));
   }
-  scene.add(base.mesh(false));
   let blocks;
   function draw() {
     renderer.render(scene, camera);
@@ -228,6 +261,7 @@ function init3D() {
       [0, 0, 0],
     ],
   };
+  if (terrain) views.river = [terrain.river.slice(0, 3), terrain.river.slice(3)];
   reset = (id) => {
     const [from, to] =
       id === "tower" && innerWidth <= 740
@@ -240,14 +274,14 @@ function init3D() {
     controls.target.set(...to);
     controls.update();
   };
-  locate = (x, z, h) => {
+  locate = (x, z, h, base = 0) => {
     const distance = Math.max(140, h * 2.5);
     camera.position.set(
       x - distance * 0.56,
-      h / 2 + distance * 0.6,
+      base + h / 2 + distance * 0.6,
       z + distance * 0.7,
     );
-    controls.target.set(x, h / 2, z);
+    controls.target.set(x, base + h / 2, z);
     controls.update();
   };
   const ray = new T.Raycaster();
@@ -447,12 +481,12 @@ for (let b of document.querySelectorAll("nav button"))
     reset(b.id);
     inspect(b.id === "tower" ? rows.find((r) => r[0] === 1179710949) : null);
   };
-$("home").click();
+$(terrain ? "river" : "home").click();
 
 const linked = rows.find((row) => row[0] === initialWay);
 if (linked) {
   const p = linked[4],
     center = (i) => p.reduce((a, v) => a + v[i], 0) / p.length / 10;
-  locate(center(0), center(1), resolve(linked, edits)[0]);
+  locate(center(0), center(1), resolve(linked, edits)[0], terrain?.bases[linked[0]][0]);
   inspect(linked);
 }

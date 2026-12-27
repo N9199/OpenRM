@@ -1,0 +1,34 @@
+<!doctype html>
+<html lang="es">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Relieve · Mapocho</title>
+<style>
+*{box-sizing:border-box} body{margin:0;background:#f6f4eb;color:#173e40;font:16px/1.45 system-ui}
+main{max-width:640px;margin:auto;padding:32px 20px}small{font-size:11px;letter-spacing:2px;font-weight:bold;color:#09796c}
+h1{font-size:clamp(32px,7vw,48px);letter-spacing:-1.6px;line-height:1.08;margin:12px 0}
+p{margin:10px 0 22px}a{color:inherit}div{display:grid;grid-template-columns:1.15fr 1fr 1fr;align-items:center;gap:8px;margin:10px 0}
+div a{display:block;border-radius:12px;background:#125357;color:white;padding:13px 2px;font-weight:600;text-align:center;text-decoration:none}
+div a+a{background:#d3e7df;color:#194943}div a:hover{background:#287971;color:white}
+h2{font-size:19px;margin:26px 0 6px}
+details{margin:18px 0;color:#345557;font-size:14px}summary{cursor:pointer;padding:8px 0;font-weight:650}
+footer{border-top:1px solid #c1cec6;padding-top:14px;font-size:13px}
+</style>
+<main>
+<small>RELIEVE · EXPERIMENTO</small>
+<h1>Río Mapocho</h1>
+<p>Compara el relieve de Costanera–Tobalaba a escala 1:1. Las dos vistas con terreno se abren frente al puente Suecia.</p>
+<div><b>GEDTM30</b><a href="../../?terrain=GEDTM30">Three.js</a><a href="../bevy/?terrain=GEDTM30">Bevy</a></div>
+<div><b>ANADEM</b><a href="../../?terrain=ANADEM">Three.js</a><a href="../bevy/?terrain=ANADEM">Bevy</a></div>
+<div><b>Plano</b><a href="../../">Three.js</a><a href="../bevy/">Bevy</a></div>
+<h2>Qué cambia</h2>
+<p>Cambia el terreno de la ciudad. Ambas versiones usan el mismo perfil del río y las mismas cotas de Los Leones, Suecia y Padre Letelier.</p>
+<details open><summary>Qué se estimó</summary>
+Los perfiles históricos cubren solo parte del tramo. El ancho del cauce, el nivel del agua, los accesos y los dos cruces junto a Tajamar son ilustrativos. Sin WebGL 2 solo se ve el plano.
+</details>
+<footer>Ensayo sin fines comerciales · <a href="https://www.openstreetmap.org/copyright">© colaboradores de OpenStreetMap · ODbL</a>
+<details open><summary>Fuentes y condiciones</summary>
+<p>Adaptación de INH, MOP y DOH, Modelación Hidráulica Numérica en 2D y 3D para el Proyecto Mapocho Pedaleable, Región Metropolitana (2017), tabla 3 y figuras 22, 29 y 35. <a href="https://repositoriodirplan.mop.gob.cl/biblioteca/handle/20.500.12140/25855">Kimen</a> · <a href="https://repositoriodirplan.mop.gob.cl/condiciones-de-uso/">Uso no comercial con atribución</a>.</p>
+<p>Recortes filtrados, interpolados y combinados con perfiles históricos de <a href="https://doi.org/10.5069/G9BV7DT1">GEDTM30 v1.2</a> de Ho y Hengl (2025) y <a href="https://doi.org/10.5069/G9736P4G">ANADEM</a> de Agência Nacional de Águas e Saneamento Básico (2025), distribuidos por OpenTopography bajo <a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a>.</p><p><a href="https://github.com/N9199/OpenRM/tree/main/data/costanera">Datos OSM</a> · <a href="https://opendatacommons.org/licenses/odbl/1-0/">ODbL 1.0</a> · <a href="https://github.com/N9199/OpenRM/tree/main/experiments/terrain">Método y datos de elevación</a></p></details></footer>
+</main>
+</html>

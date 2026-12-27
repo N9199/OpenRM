@@ -1,0 +1,40 @@
+// Only loaded for an explicit terrain comparison.
+export async function load(model, scene) {
+  if (!["GEDTM30", "ANADEM"].includes(model)) throw Error("Unknown terrain");
+  const url = new URL("./generated/" + model, import.meta.url);
+  const [meta, texture, bytes] = await Promise.all([
+    fetch(url + ".json").then((r) => r.json()),
+    fetch(url + ".heights").then((r) => r.arrayBuffer()),
+    fetch(url + ".bin").then((r) => r.arrayBuffer()),
+  ]);
+  if (scene.release !== meta.release || bytes.byteLength !== meta.triangles * 48 ||
+      meta.side !== 301 || texture.byteLength !== meta.side ** 2 * 4)
+    throw Error("Terrain and scene do not match");
+  // Sample the rendering texture locally. Keep the OSM scene unchanged.
+  const heights = new Float32Array(texture), n = meta.side;
+  const coord = x => Math.max(0, Math.min(n - 1, x / 50 + (n - 1) / 2));
+  function sample([x, z]) {
+    const u = coord(x), v = coord(z);
+    const i = Math.min(n - 2, Math.floor(u)), j = Math.min(n - 2, Math.floor(v));
+    const row = k => heights[k*n+i] * (1-u+i) + heights[k*n+i+1] * (u-i);
+    return row(j) * (1-v+j) + row(j+1) * (v-j);
+  }
+  const bases = {};
+  for (const [id,,,,ring] of scene.buildings) {
+    const h = ring.map(sample).sort((a,b) => a-b);
+    const mid = Math.floor(h.length / 2);
+    bases[id] = [(h[mid] + h[Math.floor((h.length-1)/2)]) / 2, h[0] - 0.6];
+  }
+  const link = document.createElement("a");
+  link.textContent = "‹ " + model + " · Fuentes · No comercial";
+  link.href = new URL("./", import.meta.url);
+  link.style.cssText = "display:block;font:600 12px system-ui;color:#106760;pointer-events:auto;padding:4px 0";
+  const caption = document.querySelector("#caption small");
+  if (caption) caption.replaceChildren(link);
+  else document.querySelector("header").append(link);
+  return {
+    surface: new Float32Array(bytes),
+    bases,
+    river: [-398, 24, 39, -340, -4, -27],
+  };
+}

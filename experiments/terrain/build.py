@@ -1,0 +1,300 @@
+"""Compile optional local terrain surfaces. Run from OpenRM with the elevation pack."""
+
+import csv
+import hashlib
+import json
+import sys
+from pathlib import Path
+
+import numpy as np
+import pyproj
+import rasterio
+import shapely as s
+
+here = Path(__file__).resolve().parent
+source = Path(sys.argv[1])
+for item in (source / "SHA256SUMS").read_text().splitlines():
+    digest, filename = item.split()
+    assert hashlib.sha256((source / filename).read_bytes()).hexdigest() == digest
+scene = json.loads((here.parents[1] / "data/costanera/scene.json").read_text())
+assert scene["release"] == "2026-12-25" and scene["origin"] == [350670, 6301153]
+ground = [(k, np.asarray(p) * 0.1, i) for k, p, i in scene["ground"]]
+(river,) = [s.LineString(p) for k, p, i in ground if k == "river"]
+extent = s.box(-750, -750, 750, 750)
+zero = 612.0
+nc = source / "Kimen-NC"
+profiles = {
+    k: np.loadtxt(nc / (k + ".csv"), delimiter=",", skiprows=1).T
+    for k in ("bed", "south", "north")
+}
+with (nc / "bridges.csv").open() as f:
+    labels = {r["bridge"]: r for r in csv.DictReader(f)}
+# Candidate correspondences by crossing order and name, not authoritative way IDs.
+matches = {23476839: "Los Leones", 20946920: "Suecia", 14810222: "Padre Letelier"}
+bridges = {
+    i: s.LineString(p)
+    for k, p, i in ground
+    if k == "bridge" and river.crosses(s.LineString(p))
+}
+
+
+def station(i):
+    return river.project(bridges[i].intersection(river))
+
+
+anchors = np.array(
+    [
+        [station(i), float(labels[name]["fig22_station_m"])]
+        for i, name in matches.items()
+    ]
+)
+assert len(bridges) == 5 and (np.diff(anchors, axis=0) > 0).all()
+
+
+# Interpolate between matches, continue at unit scale to the ends of the figures.
+def report_distance(m):
+    a, b = anchors.T
+    return np.interp(m, a, b) + np.minimum(m - a[0], 0) + np.maximum(m - a[-1], 0)
+
+
+def profile(kind, m):
+    x, y = profiles[kind]
+    d = report_distance(m)
+    # Approximate downstream fall outside each series. No bridge identity inferred.
+    return np.interp(d, x, y) - 0.012 * (d - np.clip(d, x[0], x[-1]))
+
+
+# Extend beyond the square to keep the channel open at both edges.
+r = np.asarray(river.coords)
+axis = s.LineString(np.vstack([2 * r[0] - r[1], r, 2 * r[-1] - r[-2]]))
+
+
+def zone(radius):
+    return axis.buffer(radius, join_style="mitre").intersection(extent)
+
+
+bank, foot, water = map(zone, [17, 13, 7])
+land = extent.difference(bank)
+assert abs(land.area + bank.area - extent.area) < 1e-4
+# Split at grid lines to limit long triangles and follow the longitudinal profile.
+u, v = np.meshgrid(np.arange(-750, 750, 15), np.arange(-750, 750, 15))
+cells = s.box(u.ravel(), v.ravel(), u.ravel() + 15, v.ravel() + 15)
+tree = s.STRtree(cells)
+
+
+def triangles(polys):
+    polys = np.atleast_1d(polys)
+    i, j = tree.query(polys, predicate="intersects")
+    parts = s.intersection(polys[i], cells[j])
+    tris = s.get_parts(s.constrained_delaunay_triangles(parts[s.area(parts) > 1e-8]))
+    return s.get_coordinates(tris).reshape(-1, 4, 2)[:, :3, :]
+
+
+def geometry():
+    yield "land", triangles(land)
+    yield "wall", triangles(bank.difference(foot))
+    yield "bed", triangles(foot)
+    yield "water", triangles(water)
+    widths = {"road": 7, "major": 12, "walk": 2.3, "bridge": 11, "canal": 7}
+    for key in ["park", *widths]:
+        shapes = []
+        for k, p, i in ground:
+            if k != key or i in bridges:
+                continue
+            geom = (
+                s.make_valid(s.Polygon(p))
+                if k == "park"
+                else s.LineString(p).buffer(
+                    widths[k] / 2, cap_style="flat", join_style="bevel"
+                )
+            )
+            if geom.area > 0:
+                shapes.append(geom)
+        if shapes:
+            yield key, triangles(s.intersection(shapes, land))
+
+
+colors = {
+    "land": "dfd7c5",
+    "park": "92bc86",
+    "road": "99a5ab",
+    "major": "818f97",
+    "walk": "faf2d8",
+    "bridge": "697782",
+    "canal": "469fad",
+    "wall": "a78663",
+    "bed": "c4ad86",
+    "water": "3195a7",
+    "girder": "485667",
+    "rail": "c2c8bb",
+    "stripe": "f3d794",
+}
+lifts = {
+    "land": 0,
+    "park": 0.09,
+    "road": 0.2,
+    "major": 0.23,
+    "walk": 0.30,
+    "bridge": 0.38,
+    "canal": 0.34,
+}
+
+
+def terrain(model):
+    with rasterio.open(source / "CC-BY" / (model + ".tif")) as ds:
+        transform = pyproj.Transformer.from_crs(32719, ds.crs, always_xy=True)
+        grid = ds.read(1, masked=True)
+        assert not grid.mask.any()
+        # Suppress residual roofs. This is a visual generalization, not a surveyed DTM.
+        a = np.percentile(
+            np.lib.stride_tricks.sliding_window_view(
+                np.pad(grid, 2, mode="edge"), (5, 5)
+            ),
+            30,
+            axis=(-2, -1),
+        )
+        a = np.lib.stride_tricks.sliding_window_view(
+            np.pad(a, 1, mode="edge"), (3, 3)
+        ).mean(axis=(-2, -1))
+        affine = ~ds.transform
+
+    def sample(xy):
+        x, z = xy.T
+        u, v = affine * transform.transform(350670 + x, 6301153 - z)
+        u = np.clip(u - 0.5, 0, a.shape[1] - 1.001)
+        v = np.clip(v - 0.5, 0, a.shape[0] - 1.001)
+        i, j = u.astype(int), v.astype(int)
+
+        def row(k):
+            return a[k, i] * (1 - u + i) + a[k, i + 1] * (u - i)
+
+        return row(j) * (1 - v + j) + row(j + 1) * (v - j)
+
+    return sample
+
+
+def river_values(xy):
+    pts = s.points(xy)
+    m = s.line_locate_point(river, pts)
+    a = s.get_coordinates(s.line_interpolate_point(river, np.maximum(m - 0.25, 0)))
+    b = s.get_coordinates(s.line_interpolate_point(river, m + 0.25))
+    dx, dz = (b - a).T
+    x, z = (xy - a).T
+    crest = np.where(dx * z - dz * x < 0, profile("south", m), profile("north", m))
+    return s.distance(axis, pts), crest, profile("bed", m)
+
+
+def bridge_faces(i):
+    line = bridges[i]
+    p, q = map(np.array, line.coords)
+    center = np.array(line.intersection(river).coords[0])
+    if p[1] < q[1]:
+        p, q = q, p
+    if i in matches:
+        row = labels[matches[i]]
+        top, low = [
+            [float(row[k + "_" + side + "_m"]) for side in ("south", "center", "north")]
+            for k in ("grade", "girder")
+        ]
+    else:
+        m = station(i)
+        top = [max(profile("south", m), profile("north", m)) + 0.55] * 3
+        low = np.array(top) - 2
+    assert min(low) > profile("bed", station(i)) + 0.35
+    side = np.array([q[1] - p[1], p[0] - q[0]]) * 5.5 / line.length
+
+    def section(xy, h):
+        return np.array([[x, h - zero, z] for x, z in (xy - side, xy + side)])
+
+    def quad(a, b, c, d):
+        return [[a, b, c], [a, c, d]]
+
+    t = [section(x, h) for x, h in zip([p, center, q], top)]
+    b = [section(x, h) for x, h in zip([p, center, q], low)]
+    for j in range(2):
+        yield "bridge", quad(*t[j], *t[j + 1][::-1])
+        yield "girder", quad(*b[j], *b[j + 1][::-1])
+
+        # Thin parapets and centre stripe are illustration, not survey data.
+        def markings(pair):
+            c = pair.mean(axis=0) + [0, 0.035, 0]
+            d = (pair[1] - pair[0]) * 0.009
+            return [c - d, c + d]
+
+        yield "stripe", quad(*markings(t[j]), *markings(t[j + 1])[::-1])
+        for k in range(2):
+            start, end = t[j][k], t[j + 1][k]
+            yield "rail", quad(start, end, end + [0, 0.80, 0], start + [0, 0.80, 0])
+            yield "girder", quad(t[j][k], t[j + 1][k], b[j + 1][k], b[j][k])
+    for j in (0, 2):
+        yield "girder", quad(*t[j], *b[j][::-1])
+
+
+def compile_mesh(model, groups):
+    sample = terrain(model)
+    approaches = []
+    for i, line in bridges.items():
+        m = station(i)
+        for n, pt in enumerate(sorted(line.coords, key=lambda p: -p[1])):
+            if i in matches:
+                grade = float(
+                    labels[matches[i]]["grade_" + ("south", "north")[n] + "_m"]
+                )
+            else:
+                grade = max(profile("south", m), profile("north", m)) + 0.55
+            approaches.append((pt, grade))
+
+    def level(xy, kind):
+        dist, crest, bed = river_values(xy)
+        # Blend the banks and adjoining streets up to the deck ends.
+        for pt, grade in approaches:
+            weight = np.clip((24 - np.linalg.norm(xy - pt, axis=1)) / 16, 0, 1)
+            crest = crest + (grade - 0.2 - crest) * weight
+        if kind == "bed":
+            return bed
+        if kind == "water":
+            return bed + 0.35
+        if kind == "wall":
+            return bed + (crest - bed) * np.clip((dist - 13) / 4, 0, 1)
+        blend = np.clip((dist - 17) / 60, 0, 1)
+        return crest + (sample(xy) - crest) * blend + lifts[kind]
+
+    stream = []
+
+    def emit(kind, xyz):
+        xyz = np.asarray(xyz).reshape(-1, 9)
+        rgb = (np.array(list(bytes.fromhex(colors[kind]))) / 255) ** 2.2
+        stream.append(np.column_stack((xyz, np.tile(rgb, (len(xyz), 1)))))
+
+    for k, tris in groups:
+        xy, idx = np.unique(tris.reshape(-1, 2), axis=0, return_inverse=True)
+        x, z = xy.T
+        emit(k, np.stack([x, level(xy, k) - zero, z], axis=1)[idx.ravel()])
+    for i in bridges:
+        for k, tris in bridge_faces(i):
+            emit(k, tris)
+    # Rendering texture sampled by the client, independent of building IDs.
+    grid = np.linspace(-750, 750, 301)
+    xy = np.stack(np.meshgrid(grid, grid), axis=-1).reshape(-1, 2)
+    heights = (level(xy, "land") - zero).astype("<f4")
+    assert np.isfinite(heights).all()
+    result = np.concatenate(stream).astype("<f4")
+    assert np.isfinite(result).all()
+    out = here / "generated"
+    out.mkdir(exist_ok=True)
+    heights.tofile(out / (model + ".heights"))
+    result.tofile(out / (model + ".bin"))
+    (out / (model + ".json")).write_text(
+        json.dumps(
+            {"release": scene["release"], "side": len(grid), "triangles": len(result)},
+            separators=(",", ":"),
+        )
+    )
+    print(model, len(result), "triangles", result.nbytes, "bytes", flush=True)
+
+
+if __name__ == "__main__":
+    groups = list(geometry())
+    print("Crossing distances, local and report", anchors)
+    for model in ["GEDTM30", "ANADEM"]:
+        compile_mesh(model, groups)
