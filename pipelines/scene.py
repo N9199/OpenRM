@@ -1,11 +1,11 @@
 """Compile a disposable metric scene from the journal and archived street ways."""
 
-import json, gzip, sys
+import json, gzip, sys, os
 from pathlib import Path
 from collections import Counter
 import shapely as s
 
-root = Path(__file__).resolve().parents[1] / "data/costanera"
+root = Path(os.environ.get("OPENRM_DATA", Path(__file__).resolve().parents[1] / "data/costanera"))
 clip = s.box(349920, 6300403, 351420, 6301903)
 archive = root / "surface.ndjson.gz"
 if len(sys.argv) > 1:
@@ -102,7 +102,7 @@ for line in gzip.open(archive):
         ground.append([k, local(q.exterior.coords if k == "park" else q.coords), i])
 data = dict(
     version=1,
-    release="2026-12-25",
+    release=next(o["release"] for o in objects if o["kind"]=="record"),
     origin=[350670, 6301153],
     buildings=buildings,
     ground=ground,

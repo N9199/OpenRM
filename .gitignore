@@ -8,3 +8,8 @@ __pycache__/
 .venv/
 
 pipelines/sites.geojson
+
+# Generated, disposable source lookup and historical scene
+/data/costanera/tags.json
+/data/costanera/2024/
+/_site/

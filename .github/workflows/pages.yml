@@ -17,6 +17,16 @@ on:
       - "tests/layers.py"
       - "tests/walk.mjs"
       - "pipelines/tags.py"
+      - "pipelines/history.py"
+      - "pipelines/seed.py"
+      - "pipelines/scene.py"
+      - "pipelines/scores.csv"
+      - "core/*.gz"
+      - "core/snapshots.sha256"
+      - "tests/pilot.py"
+      - "pipelines/review.py"
+      - "core/*.py"
+      - "tests/review.py"
   workflow_dispatch:
 
 permissions:
@@ -41,7 +51,8 @@ jobs:
           cp index.html _site/
           cp viewer/*.js viewer/style.css _site/viewer/
           cp vendor/{OrbitControls.js,three.core.min.js,three.module.min.js,THREE-LICENSE} _site/vendor/
-          cp data/costanera/scene.json _site/data/costanera/
+          python3 tests/review.py
+          python3 pipelines/review.py build _site/data/costanera
           python3 pipelines/tags.py > data/costanera/tags.json
           cp data/costanera/tags.json _site/data/costanera/
       - uses: actions/setup-python@v6
@@ -50,6 +61,8 @@ jobs:
       - name: Build and verify optional Mapocho rendering assets
         run: |
           python -m pip install --only-binary=:all: shapely==2.2.0 numpy==2.5.5 rasterio==1.5.2 pyproj==3.8.0
+          python pipelines/history.py
+          cp -r data/costanera/2024 _site/data/costanera/
           t=experiments/terrain
           python "$t/build.py" "$t/evidence"
           python "$t/check.py"
@@ -76,6 +89,7 @@ jobs:
           python -m pip install playwright==1.62.0
           python -m playwright install chromium --only-shell
           python tests/layers.py
+          python tests/pilot.py
       - name: Stage the Bevy experiment separately
         run: |
           dest=_site/experiments/bevy

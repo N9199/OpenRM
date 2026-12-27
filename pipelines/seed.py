@@ -1,4 +1,9 @@
 import json, csv, re, shapely as S
+import os
+from datetime import date, timedelta
+
+release = os.environ.get("OPENRM_RELEASE", "2026-12-25")
+end = (date.fromisoformat(release)+timedelta(days=1)).isoformat()
 from decimal import Decimal
 from pyproj import Transformer
 from shapely.geometry import mapping
@@ -74,7 +79,7 @@ for line in open("ways.ndjson"):
         continue
     where = "core" if core.covers(g.centroid) else "context"
     e = f"osm:way:{w}"
-    r = f"{e}@2026-12-25"
+    r = f"{e}@{release}"
     part = t.get("building:part") not in (None, "no")
     if t.get("building") not in (None, "no", "construction", "proposed"):
         ct[where] += 1
@@ -87,7 +92,7 @@ for line in open("ways.ndjson"):
             id=r,
             kind="record",
             key="way/" + str(w),
-            release="2026-12-25",
+            release=release,
             rights="ODbL-1.0",
             source="OSM via Geofabrik",
             crs="EPSG:32719",
@@ -108,7 +113,7 @@ for line in open("ways.ndjson"):
             continue
         obs = r + "/" + k
         ct[prop] += 1
-        period = dict(start="2026-12-25", end="2026-12-26")
+        period = dict(start=release, end=end)
         add.append(
             dict(
                 id=obs,
@@ -129,10 +134,10 @@ with open("costanera.jsonl", "w") as f:
     print(
         json.dumps(
             dict(
-                id="costanera-261225",
+                id="costanera-"+release.replace("-", "")[2:],
                 v=3,
                 agent="seed.py",
-                recorded="2026-12-26",
+                recorded="2026-12-26" if release=="2026-12-25" else "2026-12-27",
                 why="Preserve source tags on extract day",
                 add=add,
                 cut=[],

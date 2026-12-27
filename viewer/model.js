@@ -2,6 +2,7 @@
 export function resolve(row, edits) {
   const [id, , mm, levels] = row;
   if (edits[id]) return [edits[id], 3];
+  if (row[6] && !new URLSearchParams(globalThis.location?.search).has("original")) return [row[6]/1000,4];
   if (mm) return [mm / 1000, 0];
   return levels ? [levels * 3.2, 1] : [7, 2];
 }
@@ -16,4 +17,4 @@ export function visible(rows) {
     ([id, , h, , , part]) => !(part && h === 300000 && parts.has(id)),
   );
 }
-export const colors = ["#008b85", "#7669c9", "#e9ab53", "#ee4874"];
+export const colors = ["#008b85", "#7669c9", "#e9ab53", "#ee4874", "#98450a"];

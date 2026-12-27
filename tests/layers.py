@@ -36,7 +36,7 @@ with sync_playwright() as pw:
         page.locator("#exit").tap()
         page.locator("#plan").tap()
         page.locator("#open").tap()
-        page.locator("#layers select").select_option("ANADEM")
+        page.locator("#layers #terrain").select_option("ANADEM")
         for group in ("buildings", "bridge", "water"):
             page.locator(f"input[value={group}]").uncheck()
         page.locator("#apply").tap()

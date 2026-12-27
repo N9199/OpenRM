@@ -1,3 +1,5 @@
+import {historical,compare} from "./snapshots.js";
+import {proposal} from "./proposal.js";
 import {contains,segment} from "./ground.js";
 import {resolve} from "./model.js";
 import {shown} from "./layers.js";
@@ -135,6 +137,9 @@ export function inspector(scene,terrain,rows,edits={}) {
     const [height,type]=resolve(row,edits);
     p(height+" m · "+["altura etiquetada","estimación de 3,2 m por piso","valor supuesto","ensayo local","corrección revisada"][type]);
     if(terrain)p("Base estimada "+(612+terrain.bases[id][0]).toFixed(1)+" m · mediana de los vértices.");
+    heading("Comparación de fuentes");
+    compare(row,p(""));
+    if(!historical)proposal(dialog,scene,id);
     sources();
   }
   async function point(view,u=0,v=0){
@@ -165,7 +170,7 @@ export function inspector(scene,terrain,rows,edits={}) {
       for(const c of candidates.slice(0,5)){
         const line=p((title[c.k]||c.k)+" · "+c.d.toFixed(1)+" m");
         osm(c.id);
-        read("data/costanera/tags.json").then(tags=>{
+        read(historical?"data/costanera/2024/tags.json":"data/costanera/tags.json").then(tags=>{
           if(tags[c.id])line.textContent+=" · "+Object.entries(tags[c.id]).map(([a,b])=>a+"="+b).join(" · ");
         }).catch(()=>line.textContent+=" · etiquetas no disponibles");
       }

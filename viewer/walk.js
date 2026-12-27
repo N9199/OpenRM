@@ -93,7 +93,9 @@ export function pedestrian({scene, terrain, view, pose, restore, inspectPoint}) 
       const url=new URL(location.href);
       url.searchParams.set("terrain",terrain?.model||"GEDTM30");
       url.searchParams.set("walk","1");
-      url.searchParams.delete("hide");
+      const off=(url.searchParams.get("hide")||"").split(",").filter(k=>k && k!=="bridge" && k!=="buildings");
+      if(off.length)url.searchParams.set("hide",off.join(","));
+      else url.searchParams.delete("hide");
       location.assign(url); return;
     }
     if(!hud.hidden)return;

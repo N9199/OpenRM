@@ -1,3 +1,4 @@
+import { snapshot, historical } from "./snapshots.js";
 import { inspector } from "./evidence.js";
 import { pedestrian } from "./walk.js";
 import { layers, shown } from "./layers.js";
@@ -5,7 +6,8 @@ import * as T from "../vendor/three.module.min.js";
 import { OrbitControls } from "../vendor/OrbitControls.js";
 import { resolve, visible, colors } from "./model.js";
 const $ = (id) => document.getElementById(id);
-const data = await fetch("./data/costanera/scene.json").then((r) => r.json());
+const data = await snapshot();
+if(historical)document.querySelector("footer span").textContent="01 ENE 2024 · Archivo OSM · Plano";
 const rows = shown("buildings") ? visible(data.buildings) : [];
 let mountLayers;
 const key = "openrm:CO:" + data.release;
@@ -25,7 +27,7 @@ const initialWay = Number(
 let terrain;
 if (canvas.getContext("webgl2", { antialias: true })) {
   const model = new URLSearchParams(location.search).get("terrain");
-  if (model) {
+  if (model && !historical) {
     try {
       terrain = await (await import("../experiments/terrain/surface.js")).load(model, data);
     } catch (err) {
@@ -320,7 +322,7 @@ function init3D() {
     return hit && blocks.userData.rows[hit.faceIndex];
   };
   window.addEventListener("keydown", (e) => {
-    if (e.target.tagName === "INPUT" || !["w", "s", "a", "d"].includes(e.key))
+    if (document.querySelector("dialog[open]") || e.target.tagName === "INPUT" || !["w", "s", "a", "d"].includes(e.key))
       return;
     const v = camera.getWorldDirection(V(0, 0, 0));
     v.y = 0;
@@ -416,6 +418,7 @@ function inspect(row) {
       "DESDE PISOS",
       "SUPUESTO",
       "ENSAYO LOCAL",
+      "REVISADA",
     ][type];
     $("name").textContent = name || (row[5] ? "Parte " : "Edificio ") + id;
     $("height").textContent = Number(h.toFixed(3)) + " m";
@@ -429,6 +432,7 @@ function inspect(row) {
         "Se estiman 3,2 m por piso.",
         "Se muestran 7 m por defecto.",
         "Valor de prueba.",
+        "Altura revisada. Consulta la ficha.",
       ][type];
     $("report").href =
       "https://github.com/N9199/OpenRM/issues/new?template=observacion.md&title=" +

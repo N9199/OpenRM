@@ -158,7 +158,7 @@
   <header>
     <b>Relieve · Bevy</b>
     <p id="status" role="status">Cargando experimento…</p>
-    <p><span>Altura OSM</span><span>Pisos</span><span>Supuesto</span></p>
+    <p><span>Altura OSM</span><span>Pisos</span><span>Supuesto / revisión</span></p>
     <a href="../../">Volver al visor</a>
   </header>
   <aside hidden>
@@ -184,6 +184,7 @@
     </p>
   </footer>
   <script type="module">
+    import { snapshot, historical } from "../../viewer/snapshots.js";
     import { inspector } from "../../viewer/evidence.js";
     import { pedestrian } from "../../viewer/walk.js";
     import { layers, shown } from "../../viewer/layers.js";
@@ -267,6 +268,8 @@
           "Altura OSM",
           levels + " pisos × 3,2 m",
           "Supuesto",
+          "Ensayo local",
+          "Revisada",
         ];
         panel.querySelector("p").textContent =
           Number(height.toFixed(3)) + " m · " + provenance[source];
@@ -388,7 +391,7 @@
         { passive: false },
       );
       addEventListener("keydown", (e) => {
-        if (e.ctrlKey || e.metaKey || e.altKey) return;
+        if (document.querySelector("dialog[open]") || e.ctrlKey || e.metaKey || e.altKey) return;
         const step = { w: [0, 14], s: [0, -14], a: [-14, 0], d: [14, 0] }[
           e.key
         ];
@@ -398,9 +401,8 @@
     }
 
     try {
-      const data = await fetch("../../data/costanera/scene.json").then((r) =>
-        r.json(),
-      );
+      const data = await snapshot();
+      if(historical)document.querySelector("header b").textContent="Bevy · Archivo 2024";
       if (data.version !== 1) throw Error("Versión de escena incompatible");
       const rows = shown("buildings") ? visible(data.buildings) : [];
       const blocks = rows.map((r) => [r[4], ...resolve(r, {})]);
@@ -412,7 +414,7 @@
         await api.default();
         const model = new URLSearchParams(location.search).get("terrain");
         let terrain;
-        if (model) {
+        if (model && !historical) {
           try {
             terrain = await (await import("../terrain/surface.js")).load(model, data);
             rows.forEach(([id], i) => blocks[i].push(...terrain.bases[id]));

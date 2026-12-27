@@ -1,3 +1,4 @@
+import {historical, historyList} from "./snapshots.js";
 // Layer choices travel with the URL. Camera state is only for the next reload.
 const names = {
   buildings: "Edificios y partes", road: "Calles y avenidas", walk: "Vías peatonales",
@@ -41,13 +42,22 @@ export function layers(model, camera, restore, walk, inspect) {
     </style>
     <div id="tools"><button id="open" aria-haspopup="dialog"></button><button id="walk">Caminar</button><button id="probe">Ficha</button></div>
     <dialog aria-labelledby="title"><h2 id="title">Capas</h2>
-    <label>Terreno<select><option value="">Plano</option><option>GEDTM30</option><option>ANADEM</option></select></label>
+    <label>Mapa OSM<select id="date"><option value="">25 dic 2026</option><option value="2024">1 ene 2024</option></select></label>
+    <label>Terreno<select id="terrain"><option value="">Plano</option><option>GEDTM30</option><option>ANADEM</option></select></label>
     ${Object.entries(names).map(([id,name])=>`<label>${name}<input type="checkbox" value="${id}" ${shown(id)?"checked":""}></label>`).join("")}
-    <p>Elige una superficie. Los dos modelos usan el mismo cauce estimado. Al aplicar se recarga la vista.</p>
+    <p>2024 usa el plano. El relieve y el recorrido corresponden al ensayo de 2026. Al aplicar se recarga la vista.</p>
+    <details id="history"><summary style="cursor:pointer;padding:8px 0">Historial peatonal · 2024 → 2026</summary><p></p></details>
     <p><a href="${new URL("../experiments/terrain/",import.meta.url)}">Fuentes y uso no comercial del perfil del río</a></p>
     <footer><button id="cancel">Cancelar</button><button id="apply">Aplicar</button></footer></dialog>`;
   document.body.append(host);
-  const dialog = root.querySelector("dialog"), select = root.querySelector("select");
+  const dialog = root.querySelector("dialog"), select = root.querySelector("#terrain");
+  const date=root.querySelector("#date");
+  date.onchange=()=>{
+    select.disabled=!!date.value;
+    if(date.value)select.value="";
+  };
+  root.querySelector("#walk").hidden=historical;
+  historyList(root,restore);
   const open = root.querySelector("#open");
   root.querySelector("#walk").onclick = walk;
   const probe=root.querySelector("#probe");
@@ -75,8 +85,9 @@ export function layers(model, camera, restore, walk, inspect) {
   const style=document.createElement("style");
   style.textContent="body.walking > :is(header,footer,nav,aside,section,#caption,#layers){display:none!important}";
   document.head.append(style);
-  open.textContent = "Capas · " + (model || "Plano");
+  open.textContent = "Capas · " + (historical?"2024":model || "Plano");
   open.onclick = () => {
+    date.value=historical?"2024":""; date.onchange();
     select.value = model || "";
     for (const input of root.querySelectorAll("input")) input.checked = shown(input.value);
     dialog.showModal();
@@ -85,7 +96,8 @@ export function layers(model, camera, restore, walk, inspect) {
   root.querySelector("#apply").onclick = () => {
     const url = new URL(location.href);
     const off = [...root.querySelectorAll("input:not(:checked)")].map(i=>i.value);
-    for (const [k,v] of [["terrain",select.value],["hide",off.join(",")]]) {
+    url.searchParams.delete("walk");
+    for (const [k,v] of [["snapshot",date.value],["terrain",select.value],["hide",off.join(",")]]) {
       if (v) url.searchParams.set(k,v);
       else url.searchParams.delete(k);
     }
