@@ -1,5 +1,6 @@
 """Exercise the local WebAssembly renderer via a real HTTP subpath."""
 
+import hashlib
 import http.server
 import io
 import os
@@ -60,5 +61,7 @@ with sync_playwright() as pw:
         if sum(delta.histogram()[24:]) > 10000:
             break
     assert not errors and sum(delta.histogram()[24:]) > 10000
+    for angle, image in [(0, before), (90, after)]:
+        print(f"{angle}° RGB crop SHA-256", hashlib.sha256(image.tobytes()).hexdigest())
     print("PASS: city visible and orbit changes the view")
     browser.close()

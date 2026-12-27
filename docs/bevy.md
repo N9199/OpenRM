@@ -20,9 +20,27 @@ Both applications read exactly the same 289,080-byte scene v1 and the same 820-b
 | Bevy release with names | 71,022,345 | 9,481,465 |
 | Bevy release without names | 28,776,988 | 6,235,557 |
 
-The smaller Bevy build still costs **21.1 times** the compressed startup bytes here. The WASM module alone accounts for 6,118,800 compressed bytes. One useful build change was removing the name section in wasm-bindgen. That saved 42,245,357 raw bytes and 3,245,908 gzip bytes with no change to the scene. Retain names in a separate debugging build if stack traces are needed.
+## Smaller WebAssembly builds
 
-Test conditions were Rust 1.101.0, Bevy 0.20.1, WebGL 2, wasm-bindgen 0.2.131, release opt-level s, no additional wasm-opt pass or fat link-time optimization. The library uses a subset of Bevy features. This figure is a measured configuration, not a lower bound. The next optimization test would compare fat LTO, one codegen unit, opt-level z, and a size pass in Binaryen separately. Track compile time, output, time to first frame and runtime speed. On slow connections the fixed engine cost matters more than further scene compression. Repeat visitors and a native install have different tradeoffs.
+The historical baseline above is [14b2236](https://github.com/N9199/OpenRM/tree/14b2236e9745651e3478bb6180554b274c8d0d52/experiments/bevy). That release already had Cargo's size-oriented `s` setting, disabled Bevy defaults, stripped debug information and removed the WASM name section. The named `wasm-release` profile follows [Bevy 0.20.1's example](https://docs.rs/crate/bevy/0.20.1/source/Cargo.toml) with `z`, fat LTO and one codegen unit. These three settings were changed together. This experiment cannot attribute the effect to any one flag. [Cargo's profile reference](https://doc.rust-lang.org/cargo/reference/profiles.html#opt-level) explains the vectorization tradeoff. Rust 1.101.0 already reports panic abort on this target.
+
+| Build | Module bytes | Module gzip | Module Brotli | Whole app gzip |
+| --- | ---: | ---: | ---: | ---: |
+| Original s | 28,381,305 | 6,118,800 | 4,336,973 | 6,235,557 |
+| s + Binaryen Oz | 20,798,304 | 6,213,675 | 4,492,286 | 6,330,432 |
+| s + function folding | 23,160,468 | 6,355,638 | 4,470,349 | 6,472,395 |
+| wasm-release | 15,765,083 | 4,178,781 | 3,203,056 | 4,295,454 |
+| wasm-release + Binaryen Oz | 13,545,216 | 4,143,060 | 3,183,999 | 4,259,733 |
+| wasm-release, trimmed features | 14,840,359 | 3,878,377 | 2,962,349 | 3,994,876 |
+| Trimmed + Binaryen Oz | 12,642,204 | 3,839,249 | 2,953,911 | 3,955,748 |
+
+Gzip uses Python gzip level 9, Brotli uses Node zlib quality 9. These are local compression estimates. Brotli delivery would depend on the host. Whole app includes the generated JavaScript bindings, HTML, scene and policy module. Binaryen version 134.a ran after wasm-bindgen 0.2.131. The function folding run used `--duplicate-function-elimination --merge-similar-functions --reorder-functions`. Every variant in the table removed symbol names.
+
+The smaller raw file sometimes compresses worse. On the original release, Binaryen saved 7.58 MB of uncompressed code but increased the gzip transfer by 94,875 bytes. With the new Rust profile and the original feature set it saved 35,721 gzip bytes. Retain the optional pass when profiling a particular deployment.
+
+The new default is the trimmed wasm-release build. That cuts whole-app gzip by 35.9% without a Binaryen dependency. The final optional pass saves another 39,128 gzip bytes while reducing the raw module by 2,198,155 bytes. The original default_app group requested the logging and state plugins and automatic reflection registration, none of which this mesh viewer needs. The trimmed variant requests only the asynchronous executor and asset support from that group. The full-app feature restores it. Do not assume the same change is safe for a project that deserializes reflected scenes.
+
+Both sampled 460 × 250 RGB crops matched the original pixel for pixel across all listed variants in Chromium with SwiftShader, before and after a 90° turn. This covers only those two views. No CPU or frame-time improvement is implied. Reproduce the builds using the [experiment instructions](../experiments/bevy/README.md).
 
 The local software-rendered Chromium test checks 1,542 display records, samples the centre of the scene and verifies that a 90° turn changes the image. It does not validate each triangle, measure FPS or establish device compatibility. The manual CI workflow is separate from deployment.
 

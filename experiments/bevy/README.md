@@ -28,3 +28,25 @@ python3 experiments/bevy/size.py
 The smoke test serves the checkout on loopback, verifies the record count, checks for a nonempty rendered city in the centre of the frame and compares pixels after rotating. It uses software WebGL. The size script reports raw and gzip bytes per startup resource. These figures exclude HTTP overhead and assume a cold cache.
 
 The optional **Check Bevy experiment** Actions workflow runs on manual dispatch only. It contains no deployment step or Pages write permission. The separate Pages workflow stages only the existing static application.
+
+## Reproduce the size comparison
+
+Run these at the repository root. Each build replaces the local pkg files. Run the smoke test after each build to compare the two camera views on the same machine. The printed hashes are specific to your browser and renderer.
+
+```sh
+# Earlier settings, s and the default_app feature group
+PROFILE=release bash experiments/bevy/build.sh --features full-app
+
+# Bevy's WebAssembly size profile with the earlier feature group
+bash experiments/bevy/build.sh --features full-app
+
+# Compare an optional Binaryen pass after generating the bindings
+WASM_OPT=wasm-opt bash experiments/bevy/build.sh
+
+# Restore the normal experimental build
+bash experiments/bevy/build.sh
+```
+
+The default experiment uses z, fat LTO and one codegen unit. These settings increase link cost. The smaller feature set keeps the asynchronous executor and assets and drops the explicit request for Bevy's default_app group. Use full-app to restore its logging plugin, states and automatic type registration when needed. Some dependencies still use logging internally. This switch does not enable all of Bevy's default features.
+
+Binaryen is optional. The comparison used version 134.a with -Oz, preserving the input module's target features. Enabling every proposed WebAssembly feature produced a file our Node runtime could not validate. See the [measurements](../../docs/bevy.md) before choosing a post-processing pass.
