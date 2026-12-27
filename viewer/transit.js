@@ -12,7 +12,8 @@ export async function transitMarkers(T, scene, terrain, release, kinds) {
   for(const point of data.points){
     const {kind,x,z}=point;
     if(!kinds.includes(kind))continue;
-    const ref=point.tags.ref||"", key=kind+":"+ref;
+    const lift=point.tags.elevator==="yes";
+    const ref=lift?"↕":point.tags.ref||"", key=kind+":"+ref;
     if(!materials.has(key)){
       const canvas=document.createElement("canvas");
       canvas.width=canvas.height=128;
@@ -58,6 +59,15 @@ export async function transitMarkers(T, scene, terrain, release, kinds) {
     icon.renderOrder=kind==="metro"?3:2;
     icon.position.set(x,(terrain?.sample([10*x,10*z])||0)+2.6,z);
     icon.userData.point=point;
+    if(lift && point.id===4259498951){
+      // Keep the node at its source position. Mount the sign above the lift
+      // enclosure in plan, and on the southeast face for pedestrians.
+      icon.position.y+=5.6;
+      icon.userData.sign=icon.position.clone();
+      icon.userData.sign.x+=1.35;
+      icon.userData.sign.z+=1.65;
+      icon.userData.sign.y-=5.8;
+    }
     icon.userData.anchor=icon.position.clone();
     const entry=terrain?.nav.metro?.find(m=>m.node===point.id);
     if(entry){

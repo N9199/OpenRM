@@ -42,6 +42,41 @@ export function groundIndex({nav, heights}, rows) {
   const along=(x,z,d)=>(x-d.a[0])*d.ux+(z-d.a[1])*d.uz;
   const across=(x,z,d)=>Math.abs((x-d.a[0])*d.uz-(z-d.a[1])*d.ux);
   const near=(lines,x,z,r)=>lines.some(line=>line.some((b,i)=>i && segment(x,z,line[i-1],b)<r));
+  // Index vertical paths separately. An underpass and the sidewalk above
+  // share x,z, so proximity alone must never transfer the walker.
+  const routes=new Map(),gates=[];
+  for(const r of nav.routes||[]){
+    if(r.mode==="private")continue;
+    for(let j=1;j<r.path.length;j++){
+      const leg=axis({...r,a:r.path[j-1],b:r.path[j],lo:r.y[j-1],hi:r.y[j]});
+      if(!leg.len)continue;
+      if(j===1 && r.ends.includes(0))gates.push(leg);
+      const pad=r.width/2+1;
+      for(let i=cell(Math.min(leg.a[0],leg.b[0])-pad);i<=cell(Math.max(leg.a[0],leg.b[0])+pad);i++)
+        for(let k=cell(Math.min(leg.a[1],leg.b[1])-pad);k<=cell(Math.max(leg.a[1],leg.b[1])+pad);k++){
+          const id=key(i,k);
+          if(!routes.has(id))routes.set(id,[]);
+          routes.get(id).push(leg);
+        }
+    }
+  }
+  function support(x,z,group,margin){
+    let best=Infinity,hit;
+    for(const leg of routes.get(key(cell(x),cell(z)))||[]){
+      const t=along(x,z,leg);
+      if(!group && leg.mode==="portal" && t>(margin?0:.35) && t<leg.len && across(x,z,leg)<leg.width/2)
+        return null;
+      if(leg.group!==group)continue;
+      const d=segment(x,z,leg.a,leg.b);
+      if(d>=best || d>leg.width/2-margin)continue;
+      if(leg.mode==="hill" && (t<0 || t>leg.len))continue;
+      best=d;
+      const f=Math.max(0,Math.min(1,t/leg.len));
+      const y=leg.lo+(leg.hi-leg.lo)*f;
+      hit={x,y,z,kind:leg.mode,upper:group||false};
+    }
+    return hit;
+  }
   const accesses=(nav.metro||[]).map(m=>{
     let length=0;
     const legs=m.path.slice(1).map((b,i)=>{
@@ -76,6 +111,13 @@ export function groundIndex({nav, heights}, rows) {
   }
   function floor(x,z,upper=false,margin=0.35) {
     if(!Number.isFinite(x+z)||Math.max(Math.abs(x),Math.abs(z))>radius)return null;
+    if(typeof upper==="string"){
+      const hit=support(x,z,upper,margin);
+      if(hit)return hit;
+      if(!margin && gates.some(g=>g.group===upper && along(x,z,g)<0 && along(x,z,g)>-0.4 &&
+          across(x,z,g)<g.width/2))return {y:grade(x,z)};
+      return null;
+    }
     if(upper && flight && across(x,z,flight)<=flight.width/2){
       const t=along(x,z,flight);
       // A small overlap at the angled joint keeps the support continuous.
@@ -104,6 +146,8 @@ export function groundIndex({nav, heights}, rows) {
     if(near(nav.canals,x,z,3.5) && !near(nav.crossings,x,z,5.5) && !near(nav.footbridges||[],x,z,1.15))return null;
     const entry=metro(x,z,margin);
     if(entry!==undefined)return entry;
+    const path=support(x,z,"",0);
+    if(path!==undefined)return path;
     const base=grade(x,z);
     const y=transition?base+(transition.y-base)*transition.weight:base;
     return {x,y,z,kind:overWater?"bridge":"land",upper:false};
@@ -142,6 +186,8 @@ export function groundIndex({nav, heights}, rows) {
       if(msg)return msg;
     }
     if(at.kind==="metro")return "Metro · acceso "+at.ref+" · profundidad estimada · fin del modelo";
+    if(at.kind==="hill")return "Escalera · desnivel estimado";
+    if(typeof upper==="string")return upper.startsWith("under")?"Paso inferior · ensayo":"Paso elevado · ensayo";
     if(at.kind==="flight")return "Escalera · pendiente estimada";
     if(flight && segment(x,z,flight.a,flight.b)<2.2)return "";
     if(near(nav.stairs,x,z,2.2))return "Escalera · acceso sin verificar";
@@ -158,6 +204,13 @@ export function groundIndex({nav, heights}, rows) {
         const t=along(x,z,flight), prev=along(at.x,at.z,flight);
         if(prev<0 && t>=0)upper=true;
         if(prev>=0 && t<0)upper=false;
+      }
+      for(const gate of gates){
+        if(upper && upper!==gate.group)continue;
+        if(across(x,z,gate)>gate.width/2-0.36)continue;
+        const t=along(x,z,gate),prev=along(at.x,at.z,gate);
+        if(!upper && prev<=0 && t>0)upper=gate.group;
+        else if(upper && prev>=0 && t<0)upper=false;
       }
       const next=place(x,z,upper);
       if(!next || Math.abs(next.y-at.y)>0.56) break;

@@ -33,7 +33,15 @@ export async function load(model, scene) {
   for (const [id,,,,ring] of scene.buildings) {
     const h = ring.map(sample).sort((a,b) => a-b);
     const mid = Math.floor(h.length / 2);
-    bases[id] = [(h[mid] + h[Math.floor((h.length-1)/2)]) / 2, h[0] - 0.6];
+    // Keep the roof datum stable. Sample long edges for dips between corners.
+    let low = h[0];
+    if (central) ring.forEach(([x,z], i) => {
+      const [u,v] = ring[(i+1)%ring.length];
+      const count = Math.ceil(Math.hypot(u-x,v-z)/25); // decimetres, half a texel
+      for (let j=1;j<count;j++)
+        low = Math.min(low, sample([x+(u-x)*j/count,z+(v-z)*j/count]));
+    });
+    bases[id] = [(h[mid] + h[Math.floor((h.length-1)/2)]) / 2, low - 0.6];
   }
   // Compact the disposable triangle buffer before either engine uploads it.
   const floats = new Float32Array(bytes);
@@ -41,7 +49,14 @@ export async function load(model, scene) {
   let read = 0, write = 0;
   for (const [kind, count] of meta.ranges) {
     const end = read + count * 12;
-    if (shown(kind)) {
+    // Centro park triangles replace bare terrain. Hiding parks removes their tint.
+    if (central && kind==="park" && !shown(kind)) {
+      const sand = [225,217,197].map(v => (v/255)**2.2);
+      for(let i=read;i<end;i+=12) floats.set(sand,i+9);
+      ranges.push(["land",count]);
+      if(write!==read) floats.copyWithin(write,read,end);
+      write+=end-read;
+    } else if (shown(kind)) {
       ranges.push([kind, count]);
       if (write !== read) floats.copyWithin(write, read, end);
       write += end - read;

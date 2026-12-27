@@ -59,7 +59,7 @@ if (canvas.getContext("webgl2", { antialias: true })) {
 else initMap();
 
 async function init3D() {
-  const renderer = new T.WebGLRenderer({ canvas, antialias: true });
+  const renderer = new T.WebGLRenderer({ canvas, antialias: true, logarithmicDepthBuffer:true });
   renderer.setPixelRatio(Math.min(1.6, devicePixelRatio));
   renderer.shadowMap.enabled = true;
   renderer.shadowMap.type = T.PCFShadowMap;
@@ -430,6 +430,9 @@ async function init3D() {
     river:[[-291,185,132],[-541,22,-67]],
     tower:[[24,220,-198],[354,23,83]],
     plan:[[0,1700,0.1],[0,0,0]],
+    sanborja:[[-181,85,550],[-123,14,481]],
+    lira:[[-303,58,699],[-310,13,646]],
+    cristobal:[[0,110,750],[525,100,-890]],
     lastarria:[[-76,158,560],[-278,18,306]],
     bellavista:[[580,196,17],[239,21,-304]]
   });
@@ -675,7 +678,7 @@ for (let b of document.querySelectorAll("nav button"))
   };
 $(terrain && !central ? "river" : "home").click();
 const preset=new URLSearchParams(location.search).get("view");
-if(terrain && (central?["lastarria","bellavista","river","tower","plan"]:["canal","tobalaba"]).includes(preset))reset(preset);
+if(terrain && (central?["lastarria","bellavista","river","tower","plan","sanborja","lira","cristobal"]:["canal","tobalaba"]).includes(preset))reset(preset);
 
 const linked = rows.find((row) => row[0] === initialWay);
 if (linked) {

@@ -2,7 +2,7 @@
 
 [Santa Lucía](https://n9199.github.io/OpenRM/?area=centro) · [Lastarria](https://n9199.github.io/OpenRM/?area=centro&view=lastarria) · [Bellas Artes](https://n9199.github.io/OpenRM/?area=centro&view=river) · [Baquedano](https://n9199.github.io/OpenRM/?area=centro&view=tower) · [Bellavista](https://n9199.github.io/OpenRM/?area=centro&view=bellavista)
 
-Choose **Capas → Sector → Santa Lucía · Bellavista → Aplicar** in Three.js. **Caminar** offers five starts in that order, also available through `&walk=1` to `&walk=5`. Use **Ficha** to inspect an object. The district includes only the portion of Bellavista inside the square. Changing sectors resets the view and layer defaults. The two areas are separate, with no continuous route between them.
+Choose **Capas → Sector → Santa Lucía · Bellavista → Aplicar** in Three.js. **Caminar** offers five district starts in that order, also available through `&walk=1` to `&walk=5`. Use **Ficha** to inspect an object. The district includes only the portion of Bellavista inside the square. Changing sectors resets the view and layer defaults. The two areas are separate, with no continuous route between them.
 
 ## Evidence
 
@@ -37,9 +37,22 @@ These are geometric checks, not measures of real-world accuracy. The path total 
 
 Centro contains 4,299 building and part records. Only 95 use explicit heights and 224 use levels. The remaining 3,980 use a 7 m placeholder, including the Bellas Artes museum and GAM. Ten clipped or complex footprints are flagged for review. The pilot represents building massing. Courtyards, façades, detailed monuments and station interiors are incomplete.
 
-The 2,226 ground records include paths, steps, cycleways, parks, streets and the river. Step markings follow mapped paths over the estimated terrain. The Mapocho uses a 30 m assumed channel and a linear water surface falling 9 m/km towards the west. The compiler requires at least 1.5 m of modelled separation at sampled bank edges and bridge vertices. This is an illustrative clearance check. It does not establish flood levels, a navigable route or a surveyed profile.
+The 2,230 ground records include paths, steps, cycleways, parks, streets and the river. Unresolved steps retain markings on estimated terrain. The Mapocho uses a 30 m assumed channel and a linear water surface falling 9 m/km towards the west. The compiler requires at least 1.5 m of modelled separation at sampled bank edges and bridge vertices. This is an illustrative clearance check. It does not establish flood levels, a navigable route or a surveyed profile.
 
-The viewer has 14 Metro entrance points and 110 bus markers. It shows 1,498 schematic street objects from 1,503 observations after suppressing five trees inside footprints. Metro descents, historical comparisons, review submissions and the Bevy experiment remain confined to Costanera. Personal display edits are stored by sector.
+The viewer has 14 Metro entrance points and 110 bus markers. It shows 1,498 schematic street objects from 1,503 observations after suppressing five trees inside footprints. Historical comparisons, review submissions and the Bevy experiment remain confined to Costanera. Personal display edits are stored by sector.
+
+## Santa Lucía and San Borja walkthrough
+
+[Steps](https://n9199.github.io/OpenRM/?area=centro&walk=6) · [San Borja](https://n9199.github.io/OpenRM/?area=centro&walk=7) · [Foot underpass](https://n9199.github.io/OpenRM/?area=centro&walk=8) · [Carabineros](https://n9199.github.io/OpenRM/?area=centro&walk=9) · [U. Católica B](https://n9199.github.io/OpenRM/?area=centro&walk=1180651093)
+
+The 883b040 walkthrough showed flat stripes at Santa Lucía and Universidad Católica, a street-level path across San Borja and flickering pale patches on San Cristóbal. Logarithmic depth reduced distant artifacts in the overview, but the walking camera still showed patches. Centro now partitions park and bare soil on the same terrain triangles. Hiding parks restores the soil colour. Building skirts sample perimeter dips every 2.5 m or less without changing the median roof datum.
+
+The [level compiler](../experiments/terrain/levels.py) keeps estimates separate from observations. The older satellite screenshots prompted inspection only. No imagery was traced or bundled.
+
+- 55 mapped stair ways pass terrain, slope and conflict checks. The sample on 675439117 gains about 1 m. The coarse elevation grid cannot resolve individual steps. Rendered treads approximate 16.5 cm risers. Movement follows continuous slopes.
+- Nine entrances share an endpoint with stairs. Apply a trial descent of 45% of path length capped at 3.2 m. Stop at the mapped endpoint. Five other entrances have no such descent. Elevator-tagged entrance 4259498951 lies in building 1180651089. The link is inferred. No lift operation or underground station is simulated.
+- San Borja stairs 1180651099 connect to 1180651105, then 1180651104 rises to 1180651107. Trial deck elevations are 14.70 and 15.35 m above the local datum. The walker switches levels at approach lines and uses separate supports when underneath. Pasarela PUC 1171264964 over Lira and stair 287979534 are display only.
+- The pedestrian passage 162513730 and road corridors 1180651139 and 23321627/1181253233 use estimated portals. Carabineros de Chile 1190175785 has a raised deck. Road tests check geometry only. Access, widths, exact landings, headroom and connections beyond these segments remain unverified.
 
 ## Reproduction
 
@@ -53,3 +66,5 @@ node tests/district.mjs
 ```
 
 Serve the staged Pages product for both sectors. The source tree keeps compiled products out of version control. The test walks 20 m forward and back from all five starts, checks a museum footprint and the map boundary, rejects open water and crosses Pío Nono.
+
+Run `python tests/centro_tour.py OUTPUT_DIRECTORY` with Playwright and Chromium against staged `_site`. Set CHROMIUM to override the browser path. Frames 01–05 follow the hill path, 06–08 sample ground views and 09–20 use the free camera. Compare 13 and 16 for a 3 cm lateral translation. The Node tests also check the hill climb, nine Metro round trips, deck and street separation, and each tunnel from portal to portal.

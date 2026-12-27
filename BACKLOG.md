@@ -18,7 +18,9 @@ Snapshot of 27 December 2026. [Pilot guide and decisions](docs/pilot.md). The [t
 
 - [x] Apply common street decisions and publish the [two-area review](docs/centro.md). Verify five Centro walking starts and Pío Nono.
 - [ ] Inspect the 162 Centro and 46 Costanera building–asphalt candidates by grade, arcade, bridge and width source. Trace original way pairs before modifying collision.
-- [ ] Review Centro hill paths, relation courtyards, GAM and museum heights. Check bridge decks and Metro entrances before inferring descents.
+- [x] Replay Santa Lucía and free-camera views. Separate park terrain, model 55 terrain stair ways, nine Metro descents and selected San Borja levels. See [assumptions and tests](docs/centro.md).
+- [ ] Verify San Borja and Lira deck heights, portal positions, private boundaries, the UC lift association and the five unlinked Metro entrances. Check side access and railing collisions. Compare hill motion on iOS hardware.
+- [ ] Review unresolved Centro hill paths, relation courtyards, GAM and museum heights.
 - [ ] Keep San Carlos open. Check the outlet against measured sections and the tunnel portal independently of the river fit.
 
 - [x] Compare roof overlap, multi-polygon coverage and code centres. Record competing matches and uncertainty in the [integration review](docs/datasets.md).

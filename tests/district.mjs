@@ -38,3 +38,48 @@ const start=idx.place(254.4,25.4);
 const end=idx.move(start,0.9,-45.1);
 assert.ok(end.z<-19.6,"Pío Nono traversal");
 console.log("PASS five Centro starts, map bounds, museum, river and Pío Nono");
+
+function traverse(points) {
+  let at=idx.place(...points[0]);
+  assert.ok(at,"invalid start "+points[0]);
+  const path=[at];
+  for(const [x,z] of points.slice(1)){
+    at=idx.move(at,x-at.x,z-at.z);
+    assert.ok(Math.hypot(at.x-x,at.z-z)<0.6,"blocked near "+[x,z]);
+    path.push(at);
+  }
+  return path;
+}
+function approach([[x,z],[u,v]]){
+  const f=Math.min(.4,1.25/Math.hypot(x-u,z-v));
+  return [x+(x-u)*f,z+(z-v)*f];
+}
+assert.equal(nav.metro.length,9);
+for(const {path} of nav.metro){
+  const steps=traverse([approach(path),...path,...path.slice().reverse(),approach(path)]);
+  assert.equal(steps[path.length].kind,"metro");
+  assert.ok(steps[path.length].y<steps[0].y-.5);
+  assert.equal(steps.at(-1).kind,"land");
+}
+const legs=id=>nav.routes.find(r=>r.way===id).path;
+const hill=traverse(legs(675439117));
+assert.ok(hill.at(-1).y-hill[0].y>.9);
+const borja=[approach(legs(1180651099)),...[1180651099,1180651105,1180651104,1180651107].flatMap(legs)];
+const crossing=traverse([...borja,...borja.slice().reverse()]);
+assert.equal(crossing[borja.length-1].kind,"deck");
+assert.equal(crossing.at(-1).kind,"land");
+const street=idx.place(-112.85,502.95);
+const deck=idx.place(-112.85,502.95,"borja");
+assert.ok(deck.y>street.y+2);
+assert.equal(idx.move(street,.25,0).kind,"land");
+assert.ok(!nav.routes.some(r=>r.way===1171264964),"private PUC");
+const tunnels=nav.routes.filter(r=>r.mode==="passage");
+assert.equal(tunnels.length,3);
+for(const {group,path} of tunnels){
+  const [a,b]=nav.routes.filter(r=>r.group===group&&r.mode==="portal").map(r=>r.path);
+  const mid=path[0].map((v,i)=>(v+path[1][i])/2);
+  const steps=traverse([approach(a),...a,path[0],mid,...path.slice(1),...b.slice().reverse(),approach(b)]);
+  assert.ok(steps.some(s=>s.kind==="passage"));
+  assert.equal(steps.at(-1).kind,"land");
+}
+console.log("PASS Santa Lucía, nine Metro returns, San Borja levels and three underpasses");

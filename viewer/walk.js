@@ -6,8 +6,19 @@ export const crossings = new Map([[20946920,"Suecia"],[23476839,"Los Leones"],
   [14810222,"Padre Letelier"],[110768615,"Nueva Tobalaba (OSM)"],[35610253,"Nueva Tajamar (OSM)"],[159710318,"Pasarela · ensayo"],[159710317,"Escalera · Costanera"],[985856806,"Metro Tobalaba · C"],[1569689111,"Metro Tobalaba · A"],[1569689113,"Metro Tobalaba · D"],[1167248715,"Metro Los Leones · A"]]);
 
 export function pedestrian({scene, terrain, view, pose, restore, info}) {
-  const starts=scene.starts;
+  const starts=scene.starts && [...scene.starts,
+    [6,"Santa Lucía · escalera",-470.6,563.76,0.58],
+    [7,"San Borja · pasarela",-139.6,460.25,2.47],
+    [8,"San Borja · paso inferior",-6.1,559.12,-2.23],
+    [9,"Carabineros de Chile",-27.5,449.6,-2.26]
+  ];
   const options=starts?new Map(starts.map(([id,name])=>[id,name])):crossings;
+  if(starts){
+    for(const m of terrain?.nav.metro||[]){
+      const name=({1180651093:"U. Católica · B",1152739832:"Santa Lucía · Norte",1152739836:"Santa Lucía · Sur",1149758394:"Bellas Artes"})[m.way];
+      options.set(m.way,"Metro · "+(name||m.ref+" · "+m.way));
+    }
+  }
   let hint="", grid, at, yaw, pitch, previous, last, frame, dragging, stick, blocked;
   const keys=new Set();
   const host=document.createElement("div");
@@ -65,11 +76,11 @@ export function pedestrian({scene, terrain, view, pose, restore, info}) {
   }
   function start(){
     const id=Number($("select").value);
-    if(starts){
+    if(starts?.some(r=>r[0]===id)){
       const [,name,x,z,angle]=starts.find(r=>r[0]===id);
       at=grid.place(x,z);
       if(!at){exit();return;}
-      yaw=angle;pitch=id===1?-0.28:-0.08;blocked=false;hint=name+" · recorrido experimental";draw();
+      yaw=angle;pitch=id===1?-0.28:id===6?0.04:id===7?0.18:id===8?-0.35:-0.08;blocked=false;hint=name+" · recorrido experimental";draw();
       return;
     }
     const entry=terrain.nav.metro?.find(m=>m.way===id);
@@ -80,7 +91,7 @@ export function pedestrian({scene, terrain, view, pose, restore, info}) {
       const approach=Math.min(2,0.4*Math.hypot(u-x,v-z));
       at=grid.place(x-approach*Math.sin(yaw),z+approach*Math.cos(yaw))||grid.place(x,z);
       if(!at){exit();return;}
-      pitch=approach<1.5?-0.60:-0.41;hint="Metro · acceso "+entry.ref+" · profundidad estimada";blocked=false;draw();
+      pitch=starts?-0.58:approach<1.5?-0.60:-0.41;hint="Metro · acceso "+entry.ref+" · profundidad estimada";blocked=false;draw();
       return;
     }
     if(terrain.nav.flight?.id===id){
@@ -155,7 +166,7 @@ export function pedestrian({scene, terrain, view, pose, restore, info}) {
       console.warn("No se pudo iniciar el recorrido",error);
       return false;
     }
-    const custom=locationHint && grid.place(locationHint.x,locationHint.z,!!locationHint.upper);
+    const custom=locationHint && grid.place(locationHint.x,locationHint.z,locationHint.upper||false);
     if(locationHint && !custom)return false;
     previous=Array.from(view());
     document.body.classList.add("walking"); hud.hidden=false;

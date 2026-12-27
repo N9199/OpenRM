@@ -9,6 +9,7 @@ import numpy as np
 from pyproj import Transformer
 import shapely as s
 
+import levels
 from envelope import compile_plan
 from streets import audit, bars, partition, width
 
@@ -50,6 +51,10 @@ def polygons(geom):
 omitted=[]
 for i,version,t,p,refs in data["ways"]:
     closed=refs[0]==refs[-1] and len(p)>3
+    if i in levels.TUNNELS:
+        tags[i]=dict(t,version=version)
+        scene["ground"].append(["walk" if t["highway"]=="footway" else "road",dm(p),i])
+        continue
     if t.get("location")=="underground" or t.get("tunnel","no")!="no" or t.get("indoor")=="yes":
         continue
     part=t.get("building:part","no")!="no"
@@ -85,6 +90,7 @@ for i,version,t,p,refs in data["ways"]:
     for line in s.get_parts(s.LineString(p).intersection(extent)):
         if line.geom_type!="LineString" or line.length<0.2:continue
         scene["ground"].append([k,dm(line.coords),i])
+        if i in levels.UPPER:continue
         if k=="river":
             shapes[k].append(line.buffer(15))
             continue
@@ -126,7 +132,6 @@ for i,v,t,p in data["points"]:
     else:continue
     points.append(dict(id=i,version=v,x=p[0],z=p[1],kind=kind,tags=t))
 save("street",dict(base,observations=objects))
-save("transit",dict(base,points=points))
 print("buildings, ground, objects, transit",len(scene["buildings"]),len(scene["ground"]),len(objects),len(points),flush=True)
 # Viewpoint anchors, separate from any claim of surveyed street access.
 scene["starts"]=[[1,"Santa Lucía",-474,553,2.8],[2,"Lastarria",-278,417,0.04],
@@ -191,8 +196,17 @@ assert np.min(grade(edges)-wet(edges))>1.5
 top=vertices(edges,grade(edges))
 bottom=vertices(edges,wet(edges)-0.4)
 emit("wall",np.stack([top[::2],top[1::2],bottom[1::2],top[::2],bottom[1::2],bottom[::2]],axis=1),"ae906d")
-areas["land"]=land
-for k,color,lift in [("land","e1d9c5",0),("park","91b67d",0.05),("road","9aabb1",0.12),
+holes=levels.build(data,scene,nav,grade,emit,vertices,surface)
+# A single surface per hillside avoids depth ties even at distant viewpoints.
+areas["land"]=land.difference(areas["park"])
+for kind in ("land","park","walk","steps","road","major","cycle","zebra"):
+    areas[kind]=areas[kind].difference(holes)
+for m in nav["metro"]:
+    point=next(p for p in points if p["id"]==m["node"])
+    point["stairs"]=dict(way=m["way"],version=tags[m["way"]]["version"])
+save("transit",dict(base,points=points))
+print("linked entrances",len(nav["metro"]),"routes",len(nav["routes"]),flush=True)
+for k,color,lift in [("land","e1d9c5",0),("park","91b67d",0),("road","9aabb1",0.12),
                      ("major","788b98",0.12),("walk","f9edd4",0.18),("cycle","bb7961",0.2),
                      ("steps","b3956f",0.23),("zebra","ffffff",0.21),("bridge","8d979f",0.27)]:
     p=surface(areas[k])

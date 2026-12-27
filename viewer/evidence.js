@@ -4,11 +4,11 @@ import {contains,segment} from "./ground.js";
 import {resolve} from "./model.js";
 import {shown} from "./layers.js";
 
-const title={cycle:"Ciclovía",zebra:"Cruce demarcado",sanCarlos:"Canal San Carlos",sanBed:"Lecho del canal",canalWall:"Muro del canal",nosing:"Escalera de Metro",metro:"Escalera de Metro",lining:"Acceso al Metro",flight:"Escalera de la pasarela",steps:"Escalera",viaduct:"Pasarela elevada",parapet:"Pretil de pasarela",land:"Suelo",bridge:"Puente",rail:"Pretil",stripe:"Demarcación",girder:"Viga",
+const title={lip:"Borde de peldaño",portal:"Rampa de paso inferior",ramp:"Acceso a desnivel",passage:"Paso inferior",tread:"Peldaño",riser:"Contrahuella",cheek:"Muro lateral",handrail:"Pasamanos",cycle:"Ciclovía",zebra:"Cruce demarcado",sanCarlos:"Canal San Carlos",sanBed:"Lecho del canal",canalWall:"Muro del canal",nosing:"Escalera de Metro",metro:"Escalera de Metro",lining:"Acceso al Metro",flight:"Escalera de la pasarela",steps:"Escalera",viaduct:"Pasarela elevada",parapet:"Pretil de pasarela",land:"Suelo",bridge:"Puente",rail:"Pretil",stripe:"Demarcación",girder:"Viga",
   wall:"Talud del cauce",water:"Agua",bed:"Lecho",walk:"Vía peatonal",major:"Avenida",road:"Calle",
   park:"Área verde",canal:"Canal",river:"Río"};
 const width={cycle:1.15,bridge:5.5,road:3.5,major:6,walk:1.15,river:17,canal:3.5};
-const category=k=>({zebra:"walk",sanCarlos:"canal",sanBed:"canal",canalWall:"canal",nosing:"walk",metro:"walk",lining:"walk",flight:"walk",steps:"walk",viaduct:"walk",parapet:"walk",rail:"bridge",stripe:"bridge",girder:"bridge",bed:"river",wall:"river",water:"river"}[k]||k);
+const category=k=>({lip:"walk",portal:"walk",ramp:"bridge",passage:"walk",tread:"walk",riser:"walk",cheek:"walk",handrail:"walk",zebra:"walk",sanCarlos:"canal",sanBed:"canal",canalWall:"canal",nosing:"walk",metro:"walk",lining:"walk",flight:"walk",steps:"walk",viaduct:"walk",parapet:"walk",rail:"bridge",stripe:"bridge",girder:"bridge",bed:"river",wall:"river",water:"river"}[k]||k);
 const report="https://repositoriodirplan.mop.gob.cl/biblioteca/handle/20.500.12140/25855";
 const root=new URL("../",import.meta.url);
 const repo="https://github.com/N9199/OpenRM";
@@ -145,6 +145,7 @@ export function inspector(scene,terrain,rows,edits={},plan,pickShell) {
     heading("Registro de origen");
     p((mm?mm/1000+" m en OSM":"Sin altura en OSM")+" · "+(levels?levels+" pisos":"Sin pisos registrados"));
     osm(id);
+    if(central && id===1180651089)p("El nodo OSM 4259498951 registra un ascensor en esta huella. Asociación inferida. Altura y funcionamiento sin verificar.");
     heading("Representación");
     const [height,type]=resolve(row,edits);
     p(height+" m · "+["altura etiquetada","estimación de 3,2 m por piso","valor supuesto","ensayo local","corrección revisada"][type]);
@@ -182,6 +183,7 @@ export function inspector(scene,terrain,rows,edits={},plan,pickShell) {
     begin();
     put("h2",(kind==="metro"?"Acceso al Metro":"Parada de bus")+(tags.ref?" · "+tags.ref:""));
     if(tags.name)p(tags.name);
+    if(tags.elevator==="yes")p("Ascensor registrado en OSM. Funcionamiento sin verificar.");
     if(stairs){
       osm(stairs.way);
       p(terrain?.nav.metro?.some(m=>m.node===id)?"Escalera descendente estimada. Interior sin modelar.":"Escalera vinculada en OSM. Descenso sin modelar en esta vista.");
@@ -196,7 +198,8 @@ export function inspector(scene,terrain,rows,edits={},plan,pickShell) {
     begin();
     if(!hit){p("Sin superficie a la vista. Apunta hacia el suelo.");return;}
     const {x,y,z,kind}=hit;
-    const candidates=nearby(scene,x,z,kind);
+    const elevated=central && ["viaduct","parapet"].includes(kind);
+    const candidates=nearby(scene,x,z,elevated?"bridge":kind);
     const k=kind||candidates[0]?.k||"land";
     put("h2",k==="stripe"?"Puente · demarcación central":title[k]||k);
     if(k==="metro"||k==="lining"||k==="nosing"){
@@ -204,12 +207,13 @@ export function inspector(scene,terrain,rows,edits={},plan,pickShell) {
       if(m)put("a","Metro · acceso "+m.ref+" · nodo "+m.node,"https://www.openstreetmap.org/node/"+m.node);
       p("Conexión cartográfica. Ancho, profundidad y peldaños estimados. Sin acceso al interior.");
     }
-    if(k==="flight")p("Escalera OSM 159710317. Sentido de subida registrado. Ancho, altura y 30 peldaños ilustrativos. Sin acceso interior verificado.");
+    if(!central && k==="flight")p("Escalera OSM 159710317. Sentido de subida registrado. Ancho, altura y 30 peldaños ilustrativos. Sin acceso interior verificado.");
     if(k==="steps")p("Escalera registrada. Marcas ilustrativas. Sin cotas ni acceso interior verificados.");
-    if(k==="viaduct" || k==="parapet")p("Viaducto peatonal OSM. Altura de ensayo de 5 m sobre los extremos. Escalera al oriente. Acceso al edificio sin verificar.");
+    if(central && ["viaduct","parapet","girder","ramp","passage","cheek","handrail","lip","portal","tread","riser"].includes(k))p("Ensayo de desniveles. Geometría y alturas estimadas. No acredita acceso público.");
+    if(!central && (k==="viaduct" || k==="parapet"))p("Viaducto peatonal OSM. Altura de ensayo de 5 m sobre los extremos. Escalera al oriente. Acceso al edificio sin verificar.");
     p("UTM 19S · "+Math.round(x+scene.origin[0])+" E · "+Math.round(scene.origin[1]-z)+" N");
     if(terrain)p("Cota del modelo · "+(datum+y).toFixed(1)+" m aprox.");
-    if(terrain && walkHere && !document.body.classList.contains("walking") && shown("bridge") && shown("buildings") &&
+    if(terrain && !(central && ["viaduct","flight","bridge","metro","nosing"].includes(k)) && walkHere && !document.body.classList.contains("walking") && shown("bridge") && shown("buildings") &&
        ["viaduct","flight","metro","nosing","steps","land","bridge","road","major","walk","park","stripe","cycle"].includes(k)) {
       const button=put("button","Caminar desde aquí");
       button.onclick=()=>{
