@@ -151,3 +151,9 @@ Snapshot of 27 December 2026. [Pilot guide and decisions](docs/pilot.md). The [t
 - [x] [Separate roof, enclosure, deck and lower clearance](experiments/structures/LEVELS.md) on the San Borja sample. Fit deck heights and UC roof forms, test two mapped through-streets and repeat four drone checks.
 - [ ] Measure deck slopes and stair runs near the northern bend, find support columns and compare underside heights with the inferred plane. Validate Manterola and Arrieta widths and clearance.
 - [ ] Extend the trial beyond single-owner cells only after testing multi-owner passages, vertical overlap, closed gates and partial-height obstructions.
+
+## Partial walls and connected passages · 27 December 2026
+
+- [x] [San Borja detail trial](experiments/structures/DETAILS.md) with OSM wall recovery, switchable inferred posts, a three-building service route, paired renders and drone edge controls.
+- [ ] Check the positions of the northern deck supports, gate openings beside Universidad Católica and wall heights with oblique field evidence before treating supports as obstacles.
+- [ ] Validate service clearance and access at Huérfanos. Extend the adjacent-host approach to overlapping cells, enclosed courts and independent interior floors.

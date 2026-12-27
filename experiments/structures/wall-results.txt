@@ -1,0 +1,4 @@
+fau 0 0 no comparison
+uav0 1 6 contrast [26.7, 17.7, 8.6] wins 2
+uav2 2 63 contrast [20.9, 31.8, 47.8] wins 25
+uav3 2 85 contrast [20.9, 22.7, 22.9] wins 26
