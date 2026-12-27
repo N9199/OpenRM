@@ -83,7 +83,11 @@ export function notebook(panel,capture,restore){
       const draft=key?await store(["drafts"],"readonly",s=>s.get(key)):null;
       const image=key?await store(["images"],"readonly",s=>s.get(key)):null;
       if(key&&!draft)throw Error("Missing draft");
-      await restore(draft,image);
+      if(await restore(draft,image)===false){
+        id=crypto.randomUUID();last=null;
+        state.textContent="No se pudo abrir la foto. El borrador original se conserva.";
+        return;
+      }
       id=key||crypto.randomUUID();last=image||null;
       state.textContent=draft?"Borrador recuperado · contexto original conservado":"Nuevo borrador";
       await list();

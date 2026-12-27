@@ -72,8 +72,7 @@ export function photoMap(host,area,scene,meta,photo){
     for(const [k,v] of Object.entries(attrs))el.setAttribute(k,v);
     svg.append(el);return el;
   }
-  const grid=grids[area],north=Math.atan2(grid[3],-grid[5])/rad;
-  const vector=(angle,r)=>[r*Math.sin((angle+north)*rad),-r*Math.cos((angle+north)*rad)];
+  const vector=(angle,r)=>direction(area,angle).map(k=>k*r);
   function update(box){
     const override=input.value.trim().replace(",",".");
     const camera=override?{...meta,bearing:+override,ref:+override>=0&&+override<360?"T":null}:meta;
@@ -100,4 +99,10 @@ export function photoMap(host,area,scene,meta,photo){
   let current=null;
   input.oninput=()=>update(current);
   return box=>{current=box;update(box);};
+}
+
+// Convert true bearings to the same grid used by the private preview.
+export function direction(area,degrees){
+  const g=grids[area],a=degrees*rad+Math.atan2(g[3],-g[5]);
+  return [Math.sin(a),-Math.cos(a)];
 }

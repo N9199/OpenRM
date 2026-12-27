@@ -1,3 +1,5 @@
+import {matching} from "./triangulate.js";
+import {openPhoto,isHeif} from "./heif.js";
 import {photoMap} from "./photo-map.js";
 import {capture} from "./capture.js";
 import {notebook,reviewer} from "./notebook.js";
@@ -33,7 +35,7 @@ export function fieldNote(dialog,area,release,target,candidates=[],scene){
       <label>Fecha de captura u observación · opcional<input type="date" name="observed"></label>
       <label>Reutilización <select name="rights">${options({unknown:"Sin verificar",private:"Solo privado",own:"Material propio"})}</select></label>
       <label><input name="anchor" type="checkbox" checked> Incluir selección del mapa como contexto</label>
-      <label>Foto local · opcional<input type="file" accept="image/*"></label>
+      <label>Foto local · opcional<input type="file" accept="image/*,image/heic,image/heif,.heic,.heif"></label>
       <div hidden class="photo">
         <button type="button" hidden class="day"></button>
         <p>El borrador guarda la foto original con sus metadatos en este navegador. No se envía. La fecha sugerida solo se exporta si la eliges. El JSON no incluye GPS del archivo.</p>
@@ -54,6 +56,7 @@ export function fieldNote(dialog,area,release,target,candidates=[],scene){
       <p class="result" aria-live="polite"></p>
     </form>`;
   dialog.append(panel);
+  if(scene)matching(panel,area,scene);
   reviewer(dialog,area,release,target,candidates);
   const $=q=>panel.querySelector(q),form=$("form"),f=form.elements;
   const original={area,release,target};
@@ -68,7 +71,7 @@ export function fieldNote(dialog,area,release,target,candidates=[],scene){
     const locked=subjects.size>0;
     file.disabled=locked || busy;
     $(".reset").hidden=locked || (!busy && !file.value);
-    add.disabled=!!first || busy;
+    add.disabled=!!first || busy || (!!file.value&&!photo);
     save.disabled=!!first || busy || !rows.size;
     $(".count").textContent=subjects.size+" objetos · "+rows.size+" observaciones";
     $(".result").textContent="";
@@ -114,11 +117,11 @@ export function fieldNote(dialog,area,release,target,candidates=[],scene){
     try{
       const bytes=await image.arrayBuffer();
       const digest=await crypto.subtle.digest("SHA-256",bytes);
-      const bitmap=await createImageBitmap(image,{imageOrientation:"from-image"});
+      const bitmap=await openPhoto(image,bytes);
       if(token!==ticket){bitmap.close();return;}
       const {width,height}=bitmap,scale=Math.min(1,1000/Math.max(width,height));
       canvas.width=Math.max(1,Math.round(width*scale));canvas.height=Math.max(1,Math.round(height*scale));
-      ctx.drawImage(bitmap,0,0,canvas.width,canvas.height);bitmap.close();
+      try{ctx.drawImage(bitmap.image??bitmap,0,0,canvas.width,canvas.height);}finally{bitmap.close();}
       preview=ctx.getImageData(0,0,canvas.width,canvas.height);
       const meta=capture(bytes),day=meta.day,use=$(".day");
       use.hidden=!day;
@@ -128,10 +131,10 @@ export function fieldNote(dialog,area,release,target,candidates=[],scene){
       photo={type:"photo",sha256:Array.from(new Uint8Array(digest),n=>n.toString(16).padStart(2,"0")).join(""),width,height};
       updateCamera=photoMap($(".camera"),area,scene,meta,photo);
       updateCamera?.(null);
-      status.textContent=width+" × "+height+" · foto local";
+      status.textContent=width+" × "+height+(isHeif(bytes)?" · HEIC/HEIF":"")+" · foto local"+(meta.position?"":" · Sin GPS en la copia recibida");
       $(".photo").hidden=false;busy=false;refresh();
     }catch{
-      if(token===ticket){busy=false;refresh();status.textContent="No se pudo leer. Quita la foto y prueba con JPEG.";}
+      if(token===ticket){busy=false;refresh();status.textContent="No se pudo leer la imagen. Para HEIC usa Safari 17 o posterior y el original en Archivos. También puedes elegir JPEG.";}
     }
   };
   canvas.onclick=e=>{
@@ -209,7 +212,7 @@ export function fieldNote(dialog,area,release,target,candidates=[],scene){
   const fields=["source","agent","observed","rights","viewpoint","label"];
   const changed=notebook(panel,()=>{
     if(busy)return;
-    return {context,serial,previous,submission,box,first,image:imageBlob,anchor:f.anchor.checked,
+    return {context,serial,previous,submission,box,first,photo,image:imageBlob,anchor:f.anchor.checked,
       fields:Object.fromEntries(fields.map(k=>[k,f[k].value])),
       subjects:Array.from(subjects.values(),({id,label,box})=>({id,label,box})),
       rows:Array.from(rows,([id,r])=>({id,subject:r.subject.id,prop:r.prop.value,
@@ -219,7 +222,10 @@ export function fieldNote(dialog,area,release,target,candidates=[],scene){
     $(".reset").onclick();form.reset();subjects.clear();rows.clear();$(".subjects").replaceChildren();
     serial=0;previous="";submission=undefined;context=original;refresh();
     if(!draft)return;
-    if(image)await decode(image);
+    if(image){
+      await decode(image);
+      if(!photo)return false;
+    }
     context=draft.context;serial=draft.serial;previous=draft.previous;submission=draft.submission;
     for(const s of draft.subjects){box=s.box;makeSubject(s.id,s.label,false);}
     for(const data of draft.rows){
