@@ -16,6 +16,9 @@ Snapshot of 27 December 2026. [Pilot guide and decisions](docs/pilot.md). The [t
 
 ## Evidence intake
 
+- [x] Field phases 1–2. [Version 2](docs/ingress.md) supports photo and manual assets, reusable boxes, local subjects, typed observations and relationships. Keep the private test imagery and annotations out of Git.
+- [ ] Validate street, window and roof captures against known scales and check viewpoint-specific occlusion. Add draft recovery and independent review per observation.
+
 - [x] [Review the model](docs/ingress.md), collect direct station memberships, test full-width tunnel cover and add local manual notes with photo regions.
 - [ ] Verify GTFS lift associations at Santa Lucía A, Los Leones C and E, Tobalaba C and Pedro de Valdivia ASC03. Check the 16 station graphs without direct walkway reach.
 - [ ] Bind notes to versioned evidence, support separate review of individual claims and preserve independent observers. Link profile IDs to rendered triangles.

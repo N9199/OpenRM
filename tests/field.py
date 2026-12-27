@@ -23,3 +23,45 @@ for bad in [dict(note,target=dict(note["target"],east=0)),
     raise AssertionError("invalid note accepted")
 assert db.execute("select count(*) from notes").fetchone()[0]==2
 print("PASS replay, conflicting notes, rollback, photo bounds and CRS")
+
+from copy import deepcopy
+from field import validate_bundle
+
+asset=dict(type="photo",viewpoint="street",width=800,height=600,sha256="b"*64)
+bundle=dict(kind="openrm:field:2",id="original",area=None,release=None,target=None,
+    source="fixture",observed=None,rights="private",asset=asset,
+    activity=dict(method="manual",agent="first"),
+    selectors=[dict(id="crop",type="box",coordinates=[0,.2,.9,.7])],
+    subjects=[dict(id=k,label=k,selectors=["crop"]) for k in ("deck","flight")],
+    observations=[dict(id=str(i),subject="flight",selectors=["crop"],property="visible_steps",
+                       value=i,basis="visible",uncertainty="") for i in range(100)])
+edge=dict(bundle["observations"][0],id="link",property="connects_to",value="deck",
+          basis="inferred",uncertainty="Landing occluded")
+bundle["observations"].append(edge)
+second=dict(bundle,id="second",activity=dict(method="manual",agent="second"))
+ingest(db,[bundle,bundle,second])
+assert db.execute("select count(*) from observations").fetchone()==(202,)
+assert db.execute("select count(*) from assets").fetchone()==(1,)
+for view in ["street","window","rooftop","satellite","aerial","unknown"]:
+    validate_bundle(dict(bundle,asset=dict(asset,viewpoint=view)))
+manual=dict(bundle,id="manual",asset=dict(type="field_note"),
+            selectors=[dict(id="crop",type="whole",coordinates=None)])
+ingest(db,[manual])
+for patch in [dict(value="ghost"),dict(value="flight"),dict(subject="ghost"),dict(id="1"),
+              dict(selectors=["other"]),dict(uncertainty=""),dict(property="bogus"),
+              dict(property="visible_steps",value=True),dict(property="width_range_mm",value=[20,1])]:
+    bad=deepcopy(bundle)
+    bad["observations"][-1].update(patch)
+    try:
+        validate_bundle(bad)
+    except ValueError:
+        continue
+    raise AssertionError(patch)
+for bad in [dict(bundle,source="changed"),dict(bundle,id="bad",asset=dict(asset,height=4))]:
+    try:
+        ingest(db,[dict(manual,id="temp"),bad])
+    except ValueError:
+        continue
+    raise AssertionError("identity conflict accepted")
+assert db.execute("select count(*) from observations").fetchone()==(303,)
+print("PASS v2 multi-subject, 100 claims plus link, shared root, distinct agents, manual and rollback")
