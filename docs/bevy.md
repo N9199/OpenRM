@@ -69,3 +69,30 @@ The module is built with the Rust wasm32-unknown-unknown target and a matching w
 2. Compare one batch per 250 m cell with one district-wide batch. Keep a table of triangle intervals for each cell. Test building selection across a tile boundary, then update one height while the camera moves. Assert that unrelated cells keep their digest and the selected source ID survives.
 3. Compare the same path on both engines, using the same decorations and scripted motion. Record transfer bytes, time to first selectable building, p95 frame time, peak memory and idle GPU use. Test real iOS Safari, Android Chrome and a native build before claiming parity.
 4. Promote Bevy when the walk or simulation solves a concrete problem for contributors or planners. Avoid maintaining two complete editors. Keep the evidence panel in HTML and send only selection, viewpoint and scenario changes across the boundary.
+
+## Pages build caching · 27 December 2026
+
+The [shared action](../.github/actions/build-bevy/action.yml) uses two exact cache keys scoped to the runner OS and architecture. Both workflows call it. Keep the same locked build, size profile and browser tests. The cache is disposable.
+
+| Change | Expected work with populated caches |
+| --- | --- |
+| Viewer JavaScript, HTML, CSS, scene, terrain, size report | Restore the matching pair of JS bindings and WASM. Skip Rust setup and Cargo. |
+| Rust source under experiments/bevy/src | Restore locked dependency outputs. Run Cargo and wasm-bindgen again. Fat LTO still runs. |
+| Manifest, lockfile, Cargo configuration, build script, tool pins or action | Rebuild and populate both caches. |
+| Missing or evicted entries | Rebuild the missing artifacts from the checkout. |
+
+Keys use Git tree entries, including filenames and blob IDs. There is no fallback to an older module. If Rust begins embedding assets from outside src, add those inputs to the package digest. Include any new compiler flags in the action or its key. To force a refresh, delete the corresponding Actions cache entries. The job summary records SHA-256 for both files. Compare the fingerprints before comparing timings.
+
+The size report reads current web files on both paths. It includes the shared layer controls for new measurements. Historical tables above retain their original inputs. Terrain assembly, source validation and mobile layer tests still run on every Pages build.
+
+### Initial measurements
+
+GitHub-hosted ubuntu-24.04, one run per condition, rounded seconds. Elapsed time spans the first build job log entry through deploy job cleanup, including the gap between runners. It excludes time in the queue before the build starts. The Bevy column spans action setup through the start of Playwright installation. Cache uploads happen in post-job cleanup.
+
+| Pages run | Bevy step | Elapsed |
+| --- | ---: | ---: |
+| [Before caching](https://github.com/N9199/OpenRM/actions/runs/52054623722) | 247 s | 299 s |
+| [Populate empty caches](https://github.com/N9199/OpenRM/actions/runs/52055436935) | 259 s | 327 s |
+| [Reuse web artifacts](https://github.com/N9199/OpenRM/actions/runs/52056001589) | 1.4 s | 55 s |
+
+The second and third runs produced identical SHA-256 values for both web assets. The warm run changed the size report and workflow path filters. It restored 3,513,974 compressed bytes and skipped the 315,103,576-byte dependency cache. Mobile testing, including installation, took 24.5 s. These are observations of individual runs. The benefit for a Rust-only source change remains unmeasured.

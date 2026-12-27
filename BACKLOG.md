@@ -43,3 +43,8 @@ Snapshot of 27 December 2026. The [terrain comparison](experiments/terrain/READM
 - [ ] Test a complete correction cycle from field evidence through review, journal entry, rebuild and comparison with the prior release.
 - [ ] Evaluate transit, curb observations and unmatched building candidates independently before adding them as dated overlays.
 - [ ] Compare live layer updates with the current reload on iPhone, including peak memory and viewpoint drift.
+
+## Deployment · 27 December 2026
+
+- [x] [Measure finished Bevy artifact reuse](docs/bevy.md#initial-measurements) on Pages with both mobile renderers tested.
+- [ ] On the next Rust source edit, record dependency restore time, crates recompiled and final link time. Compare with a clean build under the same locked profile.
