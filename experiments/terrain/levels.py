@@ -63,8 +63,11 @@ def build(data,scene,nav,grade,emit,vertices,surface):
                 quad("riser",pt(l[k],y[k]),pt(r[k],y[k]),pt(r[k],y[k+1]),pt(l[k],y[k+1]))
                 for edge in (l,r):
                     x,z=edge[k:k+2]
-                    top=lambda p,t: height(p)+0.85 if mode=="metro" else (height(p)+0.18 if mode=="hill" else t-0.28)
+                    top=lambda p,t: height(p)+0.85 if mode=="metro" else (height(p) if mode=="hill" else t-0.28)
                     quad("lining" if mode=="metro" else "cheek",pt(x,h),pt(z,h),pt(z,top(z,y[k+1])),pt(x,top(x,y[k])))
+                    if mode=="hill":
+                        # Close the cut up to the adjacent path on cross-slopes.
+                        quad("cheek",pt(x,height(x)),pt(z,height(z)),pt(z,height(z)+.18),pt(x,height(x)+.18))
                     if mode!="hill":
                         rail=lambda p,t:height(p)+0.85 if mode=="metro" else t+0.9
                         ha,hb=rail(x,y[k]),rail(z,y[k+1])
@@ -77,7 +80,13 @@ def build(data,scene,nav,grade,emit,vertices,surface):
             quad("lining",pt(a,ys[-1]),pt(b,ys[-1]),pt(b,height(b)+.85),pt(a,height(a)+.85))
         for idx in ([0] if mode=="metro" else [0,-1] if mode=="hill" else []):
             a,b=left[idx],right[idx]
-            quad("cheek",pt(a,ys[idx]+.18),pt(b,ys[idx]+.18),pt(b,height(b)-.3),pt(a,height(a)-.3))
+            # The two sides of a landing can straddle the tread elevation.
+            # Cover both terrain and path heights across the full width.
+            edge=np.linspace(a,b,9)
+            for x,z in zip(edge,edge[1:]):
+                lo=lambda q:min(ys[idx]+.17,height(q))-.015
+                hi=lambda q:max(ys[idx]+.17,height(q)+.18)
+                quad("cheek",pt(x,lo(x)),pt(z,lo(z)),pt(z,hi(z)),pt(x,hi(x)))
         return True
 
     for i,v,t,p,refs in data["ways"]:
