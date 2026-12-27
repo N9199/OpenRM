@@ -1,6 +1,6 @@
 # Relieve • Bevy browser experiment
 
-This is a local rendering test, isolated from the published viewer. See [the design assessment](../../docs/bevy.md). It uses the same OSM data and policy as Relieve. The generated WebAssembly, JavaScript bindings and Cargo target directory stay out of git.
+[Try the live experiment](https://n9199.github.io/OpenRM/experiments/bevy/). Drag the slider to orbit the city. See [the design assessment](../../docs/bevy.md). It uses the same OSM data and policy as Relieve. The generated WebAssembly, JavaScript bindings and Cargo target directory stay out of git.
 
 ## Try it
 
@@ -27,7 +27,7 @@ python3 experiments/bevy/size.py
 
 The smoke test serves the checkout on loopback, verifies the record count, checks for a nonempty rendered city in the centre of the frame and compares pixels after rotating. It uses software WebGL. The size script reports raw and gzip bytes per startup resource. These figures exclude HTTP overhead and assume a cold cache.
 
-The optional **Check Bevy experiment** Actions workflow runs on manual dispatch only. It contains no deployment step or Pages write permission. The separate Pages workflow stages only the existing static application.
+The optional **Check Bevy experiment** Actions workflow runs on manual dispatch only. It contains no deployment step or Pages write permission. The separate Pages workflow builds this experiment from source and stages it under experiments/bevy/ alongside the main viewer.
 
 ## Reproduce the size comparison
 

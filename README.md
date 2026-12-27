@@ -18,7 +18,7 @@ The simulation uses metres in EPSG:32719. The local origin is 350670 E, 6301153 
 
 [Open Relieve](https://n9199.github.io/OpenRM/) · [Gran Torre Costanera](https://n9199.github.io/OpenRM/#way=1179710949) · [Deployment history](https://github.com/N9199/OpenRM/actions/workflows/pages.yml)
 
-GitHub Actions checks the source scene and deploys the static viewer after relevant changes on main. The [experimental Bevy renderer](experiments/bevy/) is a separate local build. See [the comparison](docs/bevy.md).
+GitHub Actions checks the source scene and deploys the static viewer after relevant changes on main. The [Bevy experiment](https://n9199.github.io/OpenRM/experiments/bevy/) loads separately, so visiting the main map incurs no WebAssembly download. See the [build instructions](experiments/bevy/). See [the comparison](docs/bevy.md).
 
 Serve this repository at its root. No API keys, external tiles, package installation or build step are needed for the viewer.
 

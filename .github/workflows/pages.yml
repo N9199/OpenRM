@@ -5,6 +5,8 @@ on:
     branches: [main]
     paths:
       - ".github/workflows/pages.yml"
+      - ".github/actions/build-bevy/**"
+      - "experiments/bevy/**"
       - "index.html"
       - "viewer/**"
       - "vendor/**"
@@ -21,7 +23,8 @@ concurrency:
 
 jobs:
   build:
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
     steps:
       - uses: actions/checkout@v6
         with:
@@ -34,6 +37,14 @@ jobs:
           cp viewer/{app.js,model.js,style.css} _site/viewer/
           cp vendor/{OrbitControls.js,three.core.min.js,three.module.min.js,THREE-LICENSE} _site/vendor/
           cp data/costanera/scene.json _site/data/costanera/
+      - uses: ./.github/actions/build-bevy
+      - name: Stage the Bevy experiment separately
+        run: |
+          dest=_site/experiments/bevy
+          mkdir -p "$dest/pkg"
+          cp experiments/bevy/index.html "$dest/"
+          cp experiments/bevy/pkg/{relieve.js,relieve_bg.wasm} "$dest/pkg/"
+          test -s "$dest/pkg/relieve_bg.wasm"
       - uses: actions/upload-pages-artifact@v4
         with:
           path: _site
