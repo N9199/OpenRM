@@ -3,11 +3,18 @@ import { shown } from "../../viewer/layers.js";
 export async function load(model, scene) {
   if (!["GEDTM30", "ANADEM"].includes(model)) throw Error("Unknown terrain");
   const url = new URL("./generated/" + model, import.meta.url);
+  const digest=new URL(import.meta.url).searchParams.get("data");
+  const retry=new URL(location.href).searchParams.has("retry");
+  const fetchAsset=async ext=>{
+    const response=await fetch(url+ext+(digest?"?v="+digest:""),{cache:retry?"reload":"default"});
+    if(!response.ok)throw Error(model+ext+" "+response.status);
+    return response;
+  };
   const [meta, texture, bytes, nav] = await Promise.all([
-    fetch(url + ".json").then((r) => r.json()),
-    fetch(url + ".heights").then((r) => r.arrayBuffer()),
-    fetch(url + ".bin").then((r) => r.arrayBuffer()),
-    fetch(url + ".nav.json").then(r=>r.json()),
+    fetchAsset(".json").then((r) => r.json()),
+    fetchAsset(".heights").then((r) => r.arrayBuffer()),
+    fetchAsset(".bin").then((r) => r.arrayBuffer()),
+    fetchAsset(".nav.json").then(r=>r.json()),
   ]);
   if (nav.model!==model || nav.release!==scene.release || scene.release !== meta.release || bytes.byteLength !== meta.triangles * 48 ||
       meta.side !== 301 || texture.byteLength !== meta.side ** 2 * 4)

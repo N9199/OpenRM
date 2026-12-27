@@ -105,14 +105,23 @@ export function pedestrian({scene, terrain, view, pose, restore, info}) {
     if(!terrain || !shown("bridge") || !shown("buildings")){
       const url=new URL(location.href);
       url.searchParams.set("terrain",terrain?.model||"GEDTM30");
+      const version=new URL(import.meta.url).searchParams.get("v");
+      if(version)url.searchParams.set("viewer",version);
       url.searchParams.set("walk","1");
       const off=(url.searchParams.get("hide")||"").split(",").filter(k=>k && k!=="bridge" && k!=="buildings");
       if(off.length)url.searchParams.set("hide",off.join(","));
       else url.searchParams.delete("hide");
-      location.assign(url); return;
+      if(url.href===location.href)location.reload();
+      else location.assign(url);
+      return true;
     }
     if(!hud.hidden)return;
-    grid??=groundIndex(terrain,visible(scene.buildings));
+    try {
+      grid??=groundIndex(terrain,visible(scene.buildings));
+    } catch(error) {
+      console.warn("No se pudo iniciar el recorrido",error);
+      return false;
+    }
     const custom=locationHint && grid.place(locationHint.x,locationHint.z,!!locationHint.upper);
     if(locationHint && !custom)return false;
     previous=Array.from(view());
@@ -194,7 +203,6 @@ export function pedestrian({scene, terrain, view, pose, restore, info}) {
   });
   $("select").onchange=start;
   action($("#info"),()=>{clear();info.point(Array.from(view()));});
-  if(terrain && shown("bridge") && shown("buildings") && new URLSearchParams(location.search).get("walk")==="1")enter();
   info.setWalk(enter);
   return ()=>enter();
 }

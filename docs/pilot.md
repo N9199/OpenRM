@@ -71,6 +71,10 @@ A [renderer workflow](../.github/workflows/renderer.yml) compiles or restores th
 
 [Geographic packaging](../pipelines/package_data.py) has no dependency on Rust or browser code. It produces a scene-v1 manifest, per-file SHA-256 values and a digest of the ordered file map. The data build caches the historical projection and triangle surfaces by their inputs. It always replays the review log and verifies walking. Two local assemblies from the same inputs yielded identical files. This measures repeatability of packaging, not cross-platform equality of GIS compilation.
 
+### Walking camera and browser cache
+
+The layer panel restores the saved orbit before starting a requested walk. Salir returns to that orbit. The Pages staging step stamps relative viewer imports with one build fingerprint. Terrain downloads use the independent data digest. Failed walking data loads offer Reintentar. The staged mobile test compares actual frames on entry, exit, reload with a saved orbit, and retry after a missing navigation file.
+
 ### Reproduce locally
 
 The following commands use the archived 2024 subset and the 2026 journal. Run them from the repository root. Choose a fresh destination for each package.

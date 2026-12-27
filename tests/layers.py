@@ -62,4 +62,55 @@ with sync_playwright() as pw:
             assert int(page.locator("canvas").get_attribute("data-triangles")) == 58246
         assert not errors, errors
         page.close()
+    # Compare the central scene, excluding the controls. An active HUD and
+    # changing coordinates alone do not prove that the walking frame is visible.
+    import io
+    from PIL import Image, ImageChops, ImageStat
+
+    page = browser.new_page(viewport={"width":375,"height":812},has_touch=True,is_mobile=True)
+    errors = []
+    page.on("pageerror", lambda err: errors.append(str(err)))
+    base = f"http://127.0.0.1:{server.server_port}/{root.name}/"
+    def frame():
+        return Image.open(io.BytesIO(page.screenshot(clip=dict(x=10,y=240,width=350,height=340)))).convert("RGB")
+
+    def difference(a,b):
+        return sum(ImageStat.Stat(ImageChops.difference(a,b)).mean)/3
+
+    if os.environ.get("OPENRM_SITE"):
+        # Simulate an incompatible cached module at the old unversioned URL.
+        page.route("**/terrain/surface.js",lambda r:r.fulfill(body="throw Error('stale')",content_type="text/javascript"))
+    page.goto(base+"?terrain=GEDTM30")
+    page.locator("#walk").wait_for()
+    orbit=frame()
+    page.locator("#walk").tap()
+    page.locator("#hud").wait_for()
+    street=frame()
+    assert difference(orbit,street)>12
+    page.locator("#exit").tap()
+    page.locator("#hud").wait_for(state="hidden")
+    assert difference(orbit,frame())<3
+
+    page.goto(base)
+    page.locator("#walk").tap()
+    page.wait_for_url("**/*walk=1*")
+    page.locator("#hud").wait_for()
+    assert difference(street,frame())<3
+    page.evaluate("""() => sessionStorage.setItem("openrm:nextView",JSON.stringify({
+        url:location.href,view:[-620,510,660,-10,80,-110],preset:"home"}))""")
+    page.reload()
+    page.locator("#hud").wait_for()
+    assert difference(street,frame())<3
+    page.locator("#exit").tap()
+    page.locator("#hud").wait_for(state="hidden")
+    assert difference(street,frame())>12
+
+    page.route("**/*.nav.json*",lambda r:r.fulfill(status=404,body="missing"),times=1)
+    page.goto(base+"?terrain=GEDTM30&walk=1")
+    page.locator("#walkError").wait_for()
+    page.locator("#retry").tap()
+    page.locator("#hud").wait_for()
+    assert difference(street,frame())<3
+    assert not errors,errors
+    print("PASS camera transition, orbit restoration, flat entry, saved view and data retry")
     browser.close()

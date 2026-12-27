@@ -41,6 +41,9 @@ export function layers(model, camera, restore, walk, inspect) {
       #apply{background:#125357;color:white}
     </style>
     <div id="tools"><button id="open" aria-haspopup="dialog"></button><button id="walk">Caminar</button><button id="probe">Ficha</button></div>
+    <div id="walkError" role="alert" hidden style="position:fixed;z-index:6;left:12px;bottom:100px;max-width:calc(100vw - 60px);padding:14px;background:#fffef7;border-radius:14px">
+      No se pudo iniciar el recorrido. <button id="retry">Reintentar</button>
+    </div>
     <dialog aria-labelledby="title"><h2 id="title">Capas</h2>
     <label>Mapa OSM<select id="date"><option value="">25 dic 2026</option><option value="2024">1 ene 2024</option></select></label>
     <label>Terreno<select id="terrain"><option value="">Plano</option><option>GEDTM30</option><option>ANADEM</option></select></label>
@@ -59,7 +62,18 @@ export function layers(model, camera, restore, walk, inspect) {
   root.querySelector("#walk").hidden=historical;
   historyList(root,restore);
   const open = root.querySelector("#open");
-  root.querySelector("#walk").onclick = walk;
+  const error=root.querySelector("#walkError");
+  function startWalk(){
+    error.hidden=walk()!==false;
+  }
+  root.querySelector("#walk").onclick=startWalk;
+  root.querySelector("#retry").onclick=()=>{
+    const url=new URL(location.href);
+    url.searchParams.set("walk","1");
+    url.searchParams.set("terrain",model||"GEDTM30");
+    url.searchParams.set("retry",Date.now());
+    location.replace(url);
+  };
   const probe=root.querySelector("#probe");
   const canvas=document.querySelector("canvas");
   function cancel(){
@@ -110,4 +124,11 @@ export function layers(model, camera, restore, walk, inspect) {
     } catch {}
     location.assign(url);
   };
+  // Restore the previous orbit first. Walking must be the final camera
+  // assignment, and Salir should return to the restored orbit.
+  const params=new URLSearchParams(location.search);
+  if(!historical && params.get("walk")==="1"){
+    if(!model && params.has("terrain"))error.hidden=false;
+    else startWalk();
+  }
 }

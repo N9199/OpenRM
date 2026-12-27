@@ -7,6 +7,7 @@ on:
       - ".github/workflows/pages.yml"
       - ".github/actions/build-data/**"
       - "pipelines/package_data.py"
+      - "pipelines/version_viewer.py"
       - "experiments/bevy/index.html"
       - "experiments/bevy/renderer.lock"
       - "experiments/terrain/**"
@@ -80,9 +81,11 @@ jobs:
           cp experiments/bevy/pkg/{relieve.js,relieve_bg.wasm} "$dest/$RENDERER_TAG/"
           cp experiments/bevy/renderer.lock "$dest/"
           (cd "$dest/$RENDERER_TAG" && tail -n +2 ../renderer.lock | sha256sum --strict -c -)
+      - name: Version staged viewer imports and terrain requests
+        run: python pipelines/version_viewer.py _site
       - name: Check mobile layer switching in both engines
         run: |
-          python -m pip install playwright==1.62.0
+          python -m pip install playwright==1.62.0 pillow==13.0.0
           python -m playwright install chromium --only-shell
           OPENRM_SITE=_site python tests/layers.py
           python tests/pilot.py
