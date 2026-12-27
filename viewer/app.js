@@ -1,3 +1,5 @@
+import { inspector } from "./evidence.js";
+import { pedestrian } from "./walk.js";
 import { layers, shown } from "./layers.js";
 import * as T from "../vendor/three.module.min.js";
 import { OrbitControls } from "../vendor/OrbitControls.js";
@@ -44,13 +46,27 @@ function init3D() {
   const scene = new T.Scene(),
     camera = new T.PerspectiveCamera(44, 1, 1, 6000);
   const controls = new OrbitControls(camera, canvas);
-  mountLayers = () => layers(terrain?.model,
-    () => [...camera.position.toArray(), ...controls.target.toArray()],
-    view => {
-      camera.position.fromArray(view);
-      controls.target.fromArray(view, 3);
-      controls.update();
-    });
+  const view = () => [...camera.position.toArray(), ...controls.target.toArray()];
+  const restore = values => {
+    controls.enabled=true;
+    camera.near=1; camera.updateProjectionMatrix();
+    camera.position.fromArray(values);
+    controls.target.fromArray(values,3);
+    controls.update(); draw();
+  };
+  const pose = values => {
+    controls.enabled=false;
+    camera.near=0.12; camera.updateProjectionMatrix();
+    camera.position.fromArray(values);
+    controls.target.fromArray(values,3);
+    camera.lookAt(controls.target);
+    draw();
+  };
+  const info = inspector(data,terrain,rows,edits);
+  $("record").onclick=()=>info.building(selected);
+  $("record").hidden=false;
+  mountLayers = () => layers(terrain?.model, view, restore,
+    pedestrian({scene:data,terrain,view,pose,restore,inspectPoint:info.point}), info.point);
   controls.maxPolarAngle = Math.PI * 0.486;
   controls.maxDistance = 2300;
   controls.minDistance = 22;

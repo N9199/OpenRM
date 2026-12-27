@@ -5,9 +5,8 @@ on:
     branches: [main]
     paths:
       - ".github/workflows/pages.yml"
-      - ".github/actions/build-bevy/**"
-      - "experiments/bevy/**"
-      - "!experiments/bevy/**/*.md"
+      - "experiments/bevy/index.html"
+      - "experiments/bevy/renderer.lock"
       - "experiments/terrain/**"
       - "!experiments/terrain/**/*.md"
       - "index.html"
@@ -16,6 +15,8 @@ on:
       - "data/costanera/**"
       - "tests/scene.py"
       - "tests/layers.py"
+      - "tests/walk.mjs"
+      - "pipelines/tags.py"
   workflow_dispatch:
 
 permissions:
@@ -38,9 +39,11 @@ jobs:
           python3 tests/scene.py
           mkdir -p _site/{viewer,vendor,data/costanera}
           cp index.html _site/
-          cp viewer/{app.js,layers.js,model.js,style.css} _site/viewer/
+          cp viewer/*.js viewer/style.css _site/viewer/
           cp vendor/{OrbitControls.js,three.core.min.js,three.module.min.js,THREE-LICENSE} _site/vendor/
           cp data/costanera/scene.json _site/data/costanera/
+          python3 pipelines/tags.py > data/costanera/tags.json
+          cp data/costanera/tags.json _site/data/costanera/
       - uses: actions/setup-python@v6
         with:
           python-version: "3.12"
@@ -54,7 +57,20 @@ jobs:
           cp "$t"/{index.html,surface.js} "_site/$t/"
           cp "$t"/generated/{ANADEM,GEDTM30}.{bin,json,heights} "_site/$t/generated/"
           echo '<a href="../">Fuentes y licencias · Kimen solo para uso no comercial con atribución</a>' > "_site/$t/generated/index.html"
-      - uses: ./.github/actions/build-bevy
+      - name: Verify walking surfaces
+        run: node tests/walk.mjs
+      - name: Fetch the pinned renderer independently of data and Cargo
+        working-directory: experiments/bevy
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        run: |
+          set -euo pipefail
+          tag=$(head -1 renderer.lock)
+          [[ "$tag" =~ ^renderer-[0-9a-f]{40}$ ]]
+          gh release download "$tag" -p relieve.js -p relieve_bg.wasm -D pkg
+          (cd pkg && tail -n +2 ../renderer.lock | sha256sum --strict -c -)
+          echo "RENDERER_TAG=$tag" >> "$GITHUB_ENV"
       - name: Check mobile layer switching in both engines
         run: |
           python -m pip install playwright==1.62.0
@@ -63,10 +79,11 @@ jobs:
       - name: Stage the Bevy experiment separately
         run: |
           dest=_site/experiments/bevy
-          mkdir -p "$dest/pkg"
-          cp experiments/bevy/index.html "$dest/"
-          cp experiments/bevy/pkg/{relieve.js,relieve_bg.wasm} "$dest/pkg/"
-          test -s "$dest/pkg/relieve_bg.wasm"
+          mkdir -p "$dest/$RENDERER_TAG"
+          sed "s@./pkg/relieve.js@./$RENDERER_TAG/relieve.js@" experiments/bevy/index.html > "$dest/index.html"
+          cp experiments/bevy/pkg/{relieve.js,relieve_bg.wasm} "$dest/$RENDERER_TAG/"
+          cp experiments/bevy/renderer.lock "$dest/"
+          (cd "$dest/$RENDERER_TAG" && tail -n +2 ../renderer.lock | sha256sum --strict -c -)
       - uses: actions/upload-pages-artifact@v4
         with:
           path: _site

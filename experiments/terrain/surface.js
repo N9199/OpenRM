@@ -28,10 +28,12 @@ export async function load(model, scene) {
   }
   // Compact the disposable triangle buffer before either engine uploads it.
   const floats = new Float32Array(bytes);
+  const ranges = [];
   let read = 0, write = 0;
   for (const [kind, count] of meta.ranges) {
     const end = read + count * 12;
     if (shown(kind)) {
+      ranges.push([kind, count]);
       if (write !== read) floats.copyWithin(write, read, end);
       write += end - read;
     }
@@ -47,7 +49,7 @@ export async function load(model, scene) {
   else document.querySelector("header").append(link);
   return {
     surface: floats.subarray(0, write),
-    model, bases,
+    model, bases, ranges,
     river: [-398, 24, 39, -340, -4, -27],
   };
 }

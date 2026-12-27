@@ -1,0 +1,144 @@
+import { crossing, groundIndex } from "./ground.js";
+import { visible } from "./model.js";
+import { shown } from "./layers.js";
+
+export const crossings = new Map([[20946920,"Suecia"],[23476839,"Los Leones"],
+  [14810222,"Padre Letelier"],[110768615,"Nueva Tobalaba (OSM)"],[35610253,"Nueva Tajamar (OSM)"]]);
+
+export function pedestrian({scene, terrain, view, pose, restore, inspectPoint}) {
+  let grid, at, yaw, pitch, previous, last, frame, dragging, stick, blocked;
+  const keys=new Set();
+  const host=document.createElement("div");
+  host.id="pedestrian";
+  document.body.append(host);
+  const root=host.attachShadow({mode:"open"});
+  root.innerHTML=`
+    <style>
+      *{box-sizing:border-box;font:600 14px system-ui;color:#123d42}
+      [hidden]{display:none!important}
+      #hud{position:fixed;inset:0;z-index:10;touch-action:none;user-select:none;-webkit-user-select:none}
+      #bar,#bottom{position:absolute;left:12px;right:12px;display:flex;justify-content:space-between;gap:8px;align-items:center}
+      #bar{top:max(12px, env(safe-area-inset-top));align-items:start}
+      #bottom{bottom:max(22px, env(safe-area-inset-bottom));align-items:end}
+      button,select,#walkStatus,#pad{border:0;background:#fffef7f5;box-shadow:0 2px 16px #10293126;border-radius:14px;padding:12px;min-height:44px;cursor:pointer}
+      select{font-size:16px;width:min(58vw,280px)}
+      #walkStatus{position:absolute;left:12px;top:calc(max(12px, env(safe-area-inset-top)) + 52px);font-size:12px;line-height:1.5;pointer-events:none;min-height:auto;padding:8px 12px}
+      #pad{border:2px solid #fff9;width:118px;height:118px;position:relative;border-radius:50%;background:#123d4277;touch-action:none}
+      #pad:before{content:"▲";color:white;position:absolute;top:6px;left:51px}
+      #knob{width:46px;height:46px;border-radius:50%;background:#fffef7;position:absolute;left:34px;top:34px;pointer-events:none}
+      #info{background:#105853;color:white}
+      #target{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);border-radius:50%;border:2px solid white;box-shadow:0 0 0 1px #164846;width:10px;height:10px;pointer-events:none}
+      #credit{font-size:11px;text-align:right;max-width:51vw;background:#fffef7eb;border-radius:12px;padding:9px}
+      a{font-size:11px}
+      @media(max-height:450px){#walkStatus{top:62px}#bottom{bottom:8px}}
+    </style>
+    <div hidden id="hud" aria-label="Recorrido a pie">
+      <div id="bar"><select aria-label="Inicio del recorrido">${[...crossings].map(([id,name])=>`<option value="${id}">${name}</option>`).join("")}</select><button id="exit">Salir</button></div>
+      <div id="walkStatus"></div><div id="target"></div>
+      <div id="bottom">
+        <div id="pad" role="group" aria-label="Arrastra para caminar o usa WASD"><span id="knob"></span></div>
+        <div id="credit"><button id="info">Inspeccionar</button><br><br>
+        <a href="https://www.openstreetmap.org/copyright">© OpenStreetMap · ODbL</a><br>
+        <a href="${new URL("../experiments/terrain/",import.meta.url)}">Fuentes · Uso no comercial</a></div>
+      </div>
+    </div>`;
+  const $=s=>root.querySelector(s), hud=$("#hud"), pad=$("#pad");
+  function draw(){
+    const {x,y,z}=at, c=32*Math.cos(pitch);
+    pose([x,y+1.65,z,x+c*Math.sin(yaw),y+1.65+32*Math.sin(pitch),z-c*Math.cos(yaw)]);
+    const state=blocked?"Paso bloqueado":at.kind==="bridge"?"Sobre el puente":"En tierra";
+    const label=state+" · "+terrain.model+" · "+(612+y).toFixed(1)+" m aprox.";
+    if($("#walkStatus").textContent!==label) $("#walkStatus").textContent=label;
+    hud.dataset.x=x.toFixed(2); hud.dataset.z=z.toFixed(2); hud.dataset.surface=at.kind;
+  }
+  function start(){
+    const id=Number($("select").value);
+    const spawn=crossing(scene,id,-3);
+    at=grid.place(spawn.x,spawn.z);
+    if(!at){exit();return;}
+    yaw=spawn.yaw; pitch=-0.105; blocked=false; draw();
+    $("#walkStatus").textContent="Arrastra para mirar · Mueve el círculo o usa WASD";
+  }
+  function tick(now){
+    const dt=Math.min(0.08,(now-last)/1000); last=now;
+    const right=+keys.has("d")-keys.has("a")+(stick?.x||0);
+    const forward=+keys.has("w")-keys.has("s")-(stick?.z||0);
+    const turn=+keys.has("arrowright")-keys.has("arrowleft");
+    const tilt=+keys.has("arrowup")-keys.has("arrowdown");
+    if(turn||tilt||right||forward) {
+      yaw+=turn*dt*1.6;
+      pitch=Math.max(-1.35,Math.min(1.35,pitch+tilt*dt));
+      const dist=dt*(keys.has("shift")?4:1.65)/Math.max(1,Math.hypot(right,forward));
+      const dx=dist*(Math.cos(yaw)*right+Math.sin(yaw)*forward);
+      const dz=dist*(Math.sin(yaw)*right-Math.cos(yaw)*forward);
+      const next=grid.move(at,dx,dz);
+      blocked=!!(dx||dz)&&at===next;
+      at=next; draw();
+    }
+    frame=requestAnimationFrame(tick);
+  }
+  function clear(){
+    keys.clear(); dragging=stick=null; $("#knob").style.transform="";
+  }
+  function exit(){
+    if(hud.hidden)return;
+    cancelAnimationFrame(frame); clear(); hud.hidden=true;
+    document.body.classList.remove("walking");
+    restore(previous);
+    const url=new URL(location.href);
+    url.searchParams.delete("walk"); history.replaceState(null,"",url);
+  }
+  function enter(){
+    if(!terrain || !shown("bridge") || !shown("buildings")){
+      const url=new URL(location.href);
+      url.searchParams.set("terrain",terrain?.model||"GEDTM30");
+      url.searchParams.set("walk","1");
+      url.searchParams.delete("hide");
+      location.assign(url); return;
+    }
+    if(!hud.hidden)return;
+    grid??=groundIndex(terrain,visible(scene.buildings));
+    previous=Array.from(view());
+    document.body.classList.add("walking"); hud.hidden=false;
+    start(); last=performance.now();
+    if(!hud.hidden) frame=requestAnimationFrame(tick);
+  }
+  function drag(e){
+    if(stick?.id===e.pointerId){
+      const r=pad.getBoundingClientRect(), x=e.clientX-r.left-r.width/2,z=e.clientY-r.top-r.height/2;
+      const d=Math.max(36,Math.hypot(x,z));
+      stick.x=x/d;stick.z=z/d;
+      $("#knob").style.transform="translate("+36*stick.x+"px,"+36*stick.z+"px)";
+    }else if(dragging?.pointerId===e.pointerId){
+      yaw-=(e.clientX-dragging.clientX)*0.005;
+      pitch=Math.max(-1.35,Math.min(1.35,pitch+(e.clientY-dragging.clientY)*0.005));
+      dragging=e;draw();
+    }
+  }
+  hud.onpointerdown=e=>{
+    if(e.target.closest("button,select,a,#credit"))return;
+    if(e.target===pad)stick={id:e.pointerId};
+    else dragging=e;
+    hud.setPointerCapture(e.pointerId);drag(e);
+  };
+  hud.onpointermove=drag;
+  hud.onlostpointercapture=hud.onpointercancel=hud.onpointerup=e=>{
+    if(stick?.id===e.pointerId){stick=null;$("#knob").style.transform="";}
+    if(dragging?.pointerId===e.pointerId)dragging=null;
+  };
+  addEventListener("blur",clear);
+  addEventListener("keydown",e=>{
+    if(hud.hidden || document.querySelector("dialog[open]") || e.ctrlKey||e.metaKey||e.altKey)return;
+    const k=e.key.toLowerCase();
+    if(k==="escape"){e.stopImmediatePropagation();exit();return;}
+    if(e.composedPath()[0].tagName==="SELECT" && k.startsWith("arrow"))return;
+    if(["w","s","a","d","shift","arrowup","arrowdown","arrowleft","arrowright"].includes(k)){
+      e.stopImmediatePropagation();e.preventDefault();keys.add(k);
+    }
+  },true);
+  addEventListener("keyup",e=>keys.delete(e.key.toLowerCase()));
+  $("#exit").onclick=exit; $("select").onchange=start;
+  $("#info").onclick=()=>{clear();inspectPoint(Array.from(view()));};
+  if(terrain && shown("bridge") && shown("buildings") && new URLSearchParams(location.search).get("walk")==="1")enter();
+  return enter;
+}

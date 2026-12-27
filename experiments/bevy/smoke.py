@@ -99,7 +99,7 @@ with sync_playwright() as pw:
             page.locator("#"+view).tap()
             before = changed(before, view)
         assert page.url.endswith("#way=1179710949")
-        page.locator("aside button").tap()
+        page.locator("aside button[aria-label]").tap()
         page.touchscreen.tap(195, 375)
         page.locator("aside").wait_for(state="visible", timeout=3000)
         assert page.locator("aside a").get_attribute("href").endswith(

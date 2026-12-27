@@ -7,7 +7,7 @@ const group = {major:"road", river:"water", canal:"water", rail:"bridge", girder
 const hidden = new Set(new URLSearchParams(location.search).get("hide")?.split(","));
 export const shown = kind => !Object.hasOwn(names, group[kind] ?? kind) || !hidden.has(group[kind] ?? kind);
 
-export function layers(model, camera, restore) {
+export function layers(model, camera, restore, walk, inspect) {
   const key = "openrm:nextView";
   try {
     const saved = JSON.parse(sessionStorage.getItem(key));
@@ -27,8 +27,8 @@ export function layers(model, camera, restore) {
     <style>
       *{box-sizing:border-box;font: 15px system-ui;color:#103c41}
       button,select{cursor:pointer;background:#fffef7;border:0;border-radius:12px;font-weight:650;padding:11px 14px}
-      #open{position:fixed;z-index:4;box-shadow:0 3px 14px #12374725;${bevy?"top:10px;right:10px":"right:24px;top:94px"}}
-      @media(max-width:740px){#open{${bevy?"top:137px;":"left:10px;right:auto;top:116px;"}font-size:13px}}
+      #tools{display:flex;gap:5px;position:fixed;z-index:4;box-shadow:0 3px 14px #12374725;${bevy?"top:10px;right:10px":"right:24px;top:94px"}}
+      @media(max-width:740px){#tools{${bevy?"top:137px;":"left:10px;right:auto;top:116px;"}}#tools button{font-size:12px;padding:9px 7px}}
       dialog{border:none;border-radius:20px;padding:20px;background:#fffef7;width:min(340px,94vw);max-height:90dvh;overflow:auto}
       dialog::backdrop{background:#09293166}
       h2{font-size:22px;font-weight:700;margin:0 0 12px}
@@ -39,7 +39,7 @@ export function layers(model, camera, restore) {
       p,a{font-size:13px;line-height:1.4}
       #apply{background:#125357;color:white}
     </style>
-    <button id="open" aria-haspopup="dialog"></button>
+    <div id="tools"><button id="open" aria-haspopup="dialog"></button><button id="walk">Caminar</button><button id="probe">Ficha</button></div>
     <dialog aria-labelledby="title"><h2 id="title">Capas</h2>
     <label>Terreno<select><option value="">Plano</option><option>GEDTM30</option><option>ANADEM</option></select></label>
     ${Object.entries(names).map(([id,name])=>`<label>${name}<input type="checkbox" value="${id}" ${shown(id)?"checked":""}></label>`).join("")}
@@ -49,6 +49,32 @@ export function layers(model, camera, restore) {
   document.body.append(host);
   const dialog = root.querySelector("dialog"), select = root.querySelector("select");
   const open = root.querySelector("#open");
+  root.querySelector("#walk").onclick = walk;
+  const probe=root.querySelector("#probe");
+  const canvas=document.querySelector("canvas");
+  function cancel(){
+    canvas.removeEventListener("pointerdown",probePoint,true);
+    canvas.style.cursor="";
+    probe.textContent="Ficha";
+  }
+  function probePoint(e){
+    e.preventDefault();
+    e.stopImmediatePropagation();
+    cancel();
+    inspect(Array.from(camera()),(2*e.clientX-innerWidth)/innerHeight,1-2*e.clientY/innerHeight);
+  }
+  probe.onclick=()=>{
+    if(canvas.style.cursor==="crosshair")return cancel();
+    probe.textContent="Toca el mapa";
+    canvas.style.cursor="crosshair";
+    canvas.addEventListener("pointerdown",probePoint,true);
+  };
+  root.querySelector("#walk").addEventListener("click",cancel);
+  open.addEventListener("click",cancel);
+  host.id="layers";
+  const style=document.createElement("style");
+  style.textContent="body.walking > :is(header,footer,nav,aside,section,#caption,#layers){display:none!important}";
+  document.head.append(style);
   open.textContent = "Capas · " + (model || "Plano");
   open.onclick = () => {
     select.value = model || "";

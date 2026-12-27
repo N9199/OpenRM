@@ -1,0 +1,176 @@
+import {contains,segment} from "./ground.js";
+import {resolve} from "./model.js";
+import {shown} from "./layers.js";
+
+const title={land:"Suelo",bridge:"Puente",rail:"Pretil",stripe:"Demarcación",girder:"Viga",
+  wall:"Talud del cauce",water:"Agua",bed:"Lecho",walk:"Vía peatonal",major:"Avenida",road:"Calle",
+  park:"Área verde",canal:"Canal",river:"Río"};
+const width={bridge:5.5,road:3.5,major:6,walk:1.15,river:17,canal:3.5};
+const category=k=>({rail:"bridge",stripe:"bridge",girder:"bridge",bed:"river",wall:"river",water:"river"}[k]||k);
+const report="https://repositoriodirplan.mop.gob.cl/biblioteca/handle/20.500.12140/25855";
+const root=new URL("../",import.meta.url);
+const repo="https://github.com/N9199/OpenRM";
+const cache=new Map();
+function read(path){
+  if(!cache.has(path)) cache.set(path,fetch(new URL(path,root)).then(r=>{
+    if(!r.ok) throw Error(r.status);
+    return r.json();
+  }).catch(e=>{cache.delete(path);throw e;}));
+  return cache.get(path);
+}
+
+function nearby(scene,x,z,kind) {
+  const list=[];
+  for(const [k,points,id] of scene.ground){
+    if(kind && category(kind)!==k || !kind && !shown(k))continue;
+    const ring=points.map(([a,b])=>[a/10,b/10]);
+    let d=Infinity;
+    if(k==="park") d=contains(x,z,ring)?0:Infinity;
+    else for(let n=1;n<ring.length;n++) d=Math.min(d,segment(x,z,ring[n-1],ring[n]));
+    if(d<=(width[k]||0)+0.25) list.push({id,d,k});
+  }
+  return list.sort((a,b)=>a.d-b.d);
+}
+
+// Intersect the visible triangles on demand. Camera vectors use a 44° vertical FOV.
+function trace(values,terrain,rows,edits,u,v) {
+  const [x,y,z,X,Y,Z]=values;
+  const yaw=Math.atan2(X-x,z-Z), pitch=Math.atan2(Y-y,Math.hypot(X-x,Z-z));
+  const sn=Math.sin(yaw),cs=Math.cos(yaw),sp=Math.sin(pitch),cp=Math.cos(pitch);
+  const scale=Math.tan(22*Math.PI/180);
+  const dx=sn*(cp-v*scale*sp)+u*scale*cs, dy=sp+v*scale*cp,dz=-cs*(cp-v*scale*sp)+u*scale*sn;
+  let best=6000,result;
+  function hit(t,kind,row){
+    if(t>0.01 && t<best) {
+      best=t; result={x:x+t*dx,y:y+t*dy,z:z+t*dz,kind,row};
+    }
+  }
+  if(terrain) {
+    const a=terrain.surface;
+    let i=0;
+    for(const [kind,count] of terrain.ranges) {
+      for(let n=0;n<count;n++,i+=12) {
+        const ax=a[i],ay=a[i+1],az=a[i+2],bx=a[i+3]-ax,by=a[i+4]-ay,bz=a[i+5]-az;
+        const cx=a[i+6]-ax,cy=a[i+7]-ay,cz=a[i+8]-az;
+        const px=dy*cz-dz*cy,py=dz*cx-dx*cz,pz=dx*cy-dy*cx;
+        const det=bx*px+by*py+bz*pz;
+        if(Math.abs(det)<1e-9)continue;
+        const fx=x-ax,fy=y-ay,fz=z-az;
+        const r=(fx*px+fy*py+fz*pz)/det;
+        if(r<0||r>1)continue;
+        const qx=fy*bz-fz*by,qy=fz*bx-fx*bz,qz=fx*by-fy*bx;
+        const s=(dx*qx+dy*qy+dz*qz)/det;
+        if(s<0||r+s>1)continue;
+        hit((cx*qx+cy*qy+cz*qz)/det,kind);
+      }
+    }
+  } else if(dy<0 && Math.max(Math.abs(x-y*dx/dy),Math.abs(z-y*dz/dy))<=750)hit(-y/dy,null);
+  for(const row of rows) {
+    const [base,low]=terrain?.bases[row[0]]||[0,0];
+    const high=base+resolve(row,edits)[0], t=(high-y)/dy;
+    const ring=row[4].map(([a,b])=>[a/10,b/10]);
+    if(t>0 && t<best && contains(x+t*dx,z+t*dz,ring))hit(t,"building",row);
+    let [ax,az]=ring.at(-1);
+    for(const [bx,bz] of ring){
+      const ex=bx-ax, ez=bz-az, det=dx*ez-dz*ex;
+      const f=((ax-x)*dz-(az-z)*dx)/det;
+      const depth=((ax-x)*ez-(az-z)*ex)/det;
+      if(f>=0 && f<=1 && y+depth*dy>=low && y+depth*dy<=high)hit(depth,"building",row);
+      ax=bx;az=bz;
+    }
+  }
+  return result;
+}
+
+export function inspector(scene,terrain,rows,edits={}) {
+  const dialog=document.createElement("dialog");
+  dialog.id="evidence";
+  dialog.setAttribute("aria-label","Ficha de evidencia");
+  document.body.append(dialog);
+  const css=document.createElement("style");
+  css.textContent=`
+    #evidence{background:#fffef7;color:#163d40;border:0;border-radius:20px;width:min(415px,94vw);padding:22px;max-height:86dvh;font:15px/1.45 system-ui;overflow-wrap:anywhere}
+    #evidence::backdrop{background:#0d303666}
+    #evidence h2{font-size:23px;margin:6px 0 12px}
+    #evidence h3{font-size:13px;text-transform:uppercase;letter-spacing:1px;color:#136856;margin:18px 0 4px}
+    #evidence p{margin:5px 0} #evidence a{color:#0c6860;text-decoration:underline;display:block;padding:6px 0}
+    #evidence button{border:0;color:white;background:#135650;padding:10px 14px;border-radius:12px;font:600 14px system-ui;cursor:pointer;min-height:42px}
+    #evidence input,#evidence textarea{width:100%;padding:8px;border:1px solid #9bb5b3;font:16px system-ui;border-radius:8px}
+    #evidence label{display:block;margin:12px 0}
+    #evidence form{padding-top:8px;margin-top:8px}
+  `;
+  document.head.append(css);
+  let serial=0;
+  function put(tag,text,url){
+    const e=document.createElement(tag);e.textContent=text;
+    if(url){e.href=url;e.target="_blank";e.rel="noopener";}
+    dialog.append(e); return e;
+  }
+  const p=text=>put("p",text), heading=text=>put("h3",text);
+  const osm=id=>put("a","OSM · historial de la vía "+id,"https://www.openstreetmap.org/way/"+id+"/history");
+  function begin(){
+    serial++;
+    dialog.replaceChildren();
+    const close=put("button","Cerrar");close.style.float="right";close.onclick=()=>dialog.close();
+    heading("OpenRM · "+scene.release);
+    if(!dialog.open)dialog.showModal();
+    dialog.scrollTop=0;
+  }
+  function sources(){
+    if(terrain){
+      heading("Relieve · "+terrain.model);
+      p("Grilla de 30 m filtrada e interpolada. Las cotas locales usan un cero provisional de 612 m.");
+      put("a","Créditos y condiciones · perfil no comercial",new URL("experiments/terrain/",root));
+    }
+    put("a","© colaboradores de OpenStreetMap · ODbL","https://www.openstreetmap.org/copyright");
+  }
+  function building(row){
+    begin();
+    const [id,name,mm,levels,,part]=row;
+    put("h2",name||((part?"Parte ":"Edificio ")+id));
+    heading("Registro de origen");
+    p((mm?mm/1000+" m en OSM":"Sin altura en OSM")+" · "+(levels?levels+" pisos":"Sin pisos registrados"));
+    osm(id);
+    heading("Representación");
+    const [height,type]=resolve(row,edits);
+    p(height+" m · "+["altura etiquetada","estimación de 3,2 m por piso","valor supuesto","ensayo local","corrección revisada"][type]);
+    if(terrain)p("Base estimada "+(612+terrain.bases[id][0]).toFixed(1)+" m · mediana de los vértices.");
+    sources();
+  }
+  async function point(view,u=0,v=0){
+    const hit=trace(view,terrain,rows,edits,u,v);
+    if(hit?.row)return building(hit.row);
+    begin();
+    if(!hit){p("Sin superficie a la vista. Apunta hacia el suelo.");return;}
+    const {x,y,z,kind}=hit;
+    const candidates=nearby(scene,x,z,kind);
+    const k=kind||candidates[0]?.k||"land";
+    put("h2",title[k]||k);
+    p("UTM 19S · "+Math.round(x+350670)+" E · "+Math.round(6301153-z)+" N");
+    if(terrain)p("Cota del modelo · "+(612+y).toFixed(1)+" m aprox.");
+    if(k==="land")p(terrain?"Terreno suavizado y ajustado junto al río.":"Plano de referencia sin altimetría.");
+    if(category(k)==="river" && terrain){
+      p("Perfil longitudinal adaptado de las figuras 22, 29 y 35. Fuera de cobertura se supone una caída de 12 m/km. Ancho y taludes ilustrativos. El agua se dibuja 35 cm sobre el lecho.");
+      put("a","INH · MOP · DOH, 2017 · Kimen",report);
+    }
+    if(category(k)==="bridge" && terrain){
+      const name=({14810222:"Padre Letelier",20946920:"Suecia",23476839:"Los Leones"})[candidates[0]?.id];
+      p(name?"Correspondencia propuesta con "+name+" de la tabla 3. Rasante interpolada en tres puntos. Ancho y pretiles estimados.":"Geometría esquemática. No se asignó una rasante medida a esta vía.");
+      put("a","INH · MOP · DOH, 2017 · Tabla 3",report);
+    }
+    if(["walk","major","road","canal"].includes(k))p("Ancho visual supuesto · "+(width[k]*2)+" m. No acredita acceso peatonal.");
+    if(candidates.length) {
+      heading("Vías candidatas por proximidad");
+      p("La cercanía al eje o polígono no confirma la identidad.");
+      for(const c of candidates.slice(0,5)){
+        const line=p((title[c.k]||c.k)+" · "+c.d.toFixed(1)+" m");
+        osm(c.id);
+        read("data/costanera/tags.json").then(tags=>{
+          if(tags[c.id])line.textContent+=" · "+Object.entries(tags[c.id]).map(([a,b])=>a+"="+b).join(" · ");
+        }).catch(()=>line.textContent+=" · etiquetas no disponibles");
+      }
+    }
+    sources();
+  }
+  return {building,point};
+}

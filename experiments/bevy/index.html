@@ -163,6 +163,7 @@
   </header>
   <aside hidden>
     <button aria-label="Cerrar">×</button><a></a>
+    <button id="record" style="width:auto;font-size:13px;float:none;padding:5px">Ficha</button>
     <p></p>
   </aside>
   <footer>
@@ -183,6 +184,8 @@
     </p>
   </footer>
   <script type="module">
+    import { inspector } from "../../viewer/evidence.js";
+    import { pedestrian } from "../../viewer/walk.js";
     import { layers, shown } from "../../viewer/layers.js";
     import { visible, resolve, colors } from "../../viewer/model.js";
     const status = document.querySelector("#status");
@@ -238,12 +241,13 @@
       draw();
     }
 
-    function controls(api, rows, terrain) {
+    function controls(api, rows, terrain, data) {
       const canvas = document.querySelector("#view");
       const nav = document.querySelector("nav");
       const panel = document.querySelector("aside");
       const link = panel.querySelector("a");
       const viewer = document.querySelector("header a");
+      const info = inspector(data,terrain,rows);
       function inspect(row) {
         const hash = row ? "#way=" + row[0] : "";
         history.replaceState(
@@ -254,6 +258,7 @@
         viewer.href = "../../" + location.search + hash;
         panel.hidden = !row;
         if (!row) return;
+        document.querySelector("#record").onclick=()=>info.building(row);
         const [id, name, , levels] = row;
         const [height, source] = resolve(row, {});
         link.textContent = name || (row[5] ? "Parte " : "Edificio ") + id;
@@ -304,7 +309,9 @@
         api.look_at(x - d * 0.56, y + d * 0.6, z + d * 0.7, x, y, z);
         inspect(linked);
       } else preset(terrain ? "river" : "home");
-      layers(terrain?.model, () => api.current_view(), view => api.look_at(...view));
+      const view = () => api.current_view();
+      const pose = values => api.look_at(...values);
+      layers(terrain?.model, view, pose, pedestrian({scene:data,terrain,view,pose,restore:pose,inspectPoint:info.point}), info.point);
       nav.hidden = false;
       document.querySelector("label").hidden = true;
 
@@ -414,7 +421,7 @@
             document.querySelector("header b").textContent = "Bevy · Sin relieve";
           }
         }
-        controls(api, rows, terrain);
+        controls(api, rows, terrain, data);
         status.textContent = blocks.length + " registros · WebGL 2";
         api.start(JSON.stringify({ blocks, ground: terrain ? [] : data.ground.filter(([kind]) => shown(kind)) }), terrain?.surface);
       }
