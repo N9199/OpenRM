@@ -1,0 +1,58 @@
+{
+  "128-plain": {
+    "kept": 90.933,
+    "exposure": 0.0,
+    "mae": 0.033,
+    "steps": 6.0,
+    "size": 12288.0
+  },
+  "128-noise": {
+    "kept": 90.933,
+    "exposure": 0.0,
+    "mae": 0.062,
+    "steps": 5.802,
+    "size": 12288.0
+  },
+  "64-plain": {
+    "kept": 89.867,
+    "exposure": 0.0,
+    "mae": 0.056,
+    "steps": 3.167,
+    "size": 3072.0
+  },
+  "64-noise": {
+    "kept": 89.867,
+    "exposure": 0.0,
+    "mae": 0.088,
+    "steps": 3.24,
+    "size": 3072.0
+  },
+  "32-plain": {
+    "kept": 87.617,
+    "exposure": 0.0,
+    "mae": 0.125,
+    "steps": 1.583,
+    "size": 768.0
+  },
+  "32-noise": {
+    "kept": 87.617,
+    "exposure": 0.0,
+    "mae": 0.161,
+    "steps": 1.594,
+    "size": 768.0
+  },
+  "16-plain": {
+    "kept": 82.825,
+    "exposure": 0.0,
+    "mae": 0.294,
+    "steps": 0.75,
+    "size": 192.0
+  },
+  "16-noise": {
+    "kept": 82.825,
+    "exposure": 0.0,
+    "mae": 0.337,
+    "steps": 0.76,
+    "size": 192.0
+  }
+}

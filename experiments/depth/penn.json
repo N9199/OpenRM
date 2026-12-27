@@ -1,0 +1,197 @@
+{
+  "images": 170,
+  "instances": 423,
+  "median_ms": [
+    199.3,
+    658.9
+  ],
+  "rows": {
+    "64-coarse": {
+      "person_pixels_pct": 100.0,
+      "instances_any": 423,
+      "instances_1pct": 423,
+      "instances_10pct": 423,
+      "images_any": 170,
+      "background_kept_pct": 100.0,
+      "relative_mae": 0.0049,
+      "mean_dense_bytes": 3444,
+      "valid_cells": 585408
+    },
+    "64-person": {
+      "person_pixels_pct": 2.7354,
+      "instances_any": 414,
+      "instances_1pct": 231,
+      "instances_10pct": 33,
+      "images_any": 169,
+      "background_kept_pct": 90.14,
+      "relative_mae": 0.00369,
+      "mean_dense_bytes": 3444,
+      "valid_cells": 445716
+    },
+    "64-pad": {
+      "person_pixels_pct": 0.4736,
+      "instances_any": 77,
+      "instances_1pct": 39,
+      "instances_10pct": 4,
+      "images_any": 61,
+      "background_kept_pct": 75.4,
+      "relative_mae": 0.0035,
+      "mean_dense_bytes": 3444,
+      "valid_cells": 373821
+    },
+    "64-box": {
+      "person_pixels_pct": 0.1426,
+      "instances_any": 21,
+      "instances_1pct": 12,
+      "instances_10pct": 2,
+      "images_any": 18,
+      "background_kept_pct": 57.01,
+      "relative_mae": 0.00349,
+      "mean_dense_bytes": 3444,
+      "valid_cells": 284624
+    },
+    "64-static": {
+      "person_pixels_pct": 0.0133,
+      "instances_any": 12,
+      "instances_1pct": 2,
+      "instances_10pct": 0,
+      "images_any": 11,
+      "background_kept_pct": 34.79,
+      "relative_mae": 0.00294,
+      "mean_dense_bytes": 3444,
+      "valid_cells": 175089
+    },
+    "32-coarse": {
+      "person_pixels_pct": 100.0,
+      "instances_any": 423,
+      "instances_1pct": 423,
+      "instances_10pct": 423,
+      "images_any": 170,
+      "background_kept_pct": 100.0,
+      "relative_mae": 0.00879,
+      "mean_dense_bytes": 860,
+      "valid_cells": 146176
+    },
+    "32-person": {
+      "person_pixels_pct": 1.6249,
+      "instances_any": 361,
+      "instances_1pct": 138,
+      "instances_10pct": 19,
+      "images_any": 167,
+      "background_kept_pct": 85.19,
+      "relative_mae": 0.00625,
+      "mean_dense_bytes": 860,
+      "valid_cells": 105593
+    },
+    "32-pad": {
+      "person_pixels_pct": 0.337,
+      "instances_any": 53,
+      "instances_1pct": 29,
+      "instances_10pct": 3,
+      "images_any": 43,
+      "background_kept_pct": 70.75,
+      "relative_mae": 0.00608,
+      "mean_dense_bytes": 860,
+      "valid_cells": 88190
+    },
+    "32-box": {
+      "person_pixels_pct": 0.098,
+      "instances_any": 12,
+      "instances_1pct": 8,
+      "instances_10pct": 1,
+      "images_any": 11,
+      "background_kept_pct": 53.46,
+      "relative_mae": 0.00608,
+      "mean_dense_bytes": 860,
+      "valid_cells": 67165
+    },
+    "32-static": {
+      "person_pixels_pct": 0.0102,
+      "instances_any": 6,
+      "instances_1pct": 2,
+      "instances_10pct": 0,
+      "images_any": 6,
+      "background_kept_pct": 30.75,
+      "relative_mae": 0.00493,
+      "mean_dense_bytes": 860,
+      "valid_cells": 38993
+    },
+    "32-noisy": {
+      "person_pixels_pct": 0.098,
+      "instances_any": 12,
+      "instances_1pct": 8,
+      "instances_10pct": 1,
+      "images_any": 11,
+      "background_kept_pct": 53.46,
+      "relative_mae": 0.01713,
+      "mean_dense_bytes": 860,
+      "valid_cells": 67165
+    },
+    "32-oracle": {
+      "person_pixels_pct": 0.0,
+      "instances_any": 0,
+      "instances_1pct": 0,
+      "instances_10pct": 0,
+      "images_any": 0,
+      "background_kept_pct": 89.75,
+      "relative_mae": 0.00661,
+      "mean_dense_bytes": 860,
+      "valid_cells": 110520
+    },
+    "16-coarse": {
+      "person_pixels_pct": 100.0,
+      "instances_any": 423,
+      "instances_1pct": 423,
+      "instances_10pct": 423,
+      "images_any": 170,
+      "background_kept_pct": 100.0,
+      "relative_mae": 0.01543,
+      "mean_dense_bytes": 215,
+      "valid_cells": 36560
+    },
+    "16-person": {
+      "person_pixels_pct": 0.7956,
+      "instances_any": 234,
+      "instances_1pct": 70,
+      "instances_10pct": 7,
+      "images_any": 138,
+      "background_kept_pct": 75.22,
+      "relative_mae": 0.01075,
+      "mean_dense_bytes": 215,
+      "valid_cells": 23617
+    },
+    "16-pad": {
+      "person_pixels_pct": 0.1779,
+      "instances_any": 29,
+      "instances_1pct": 13,
+      "instances_10pct": 2,
+      "images_any": 25,
+      "background_kept_pct": 61.61,
+      "relative_mae": 0.0107,
+      "mean_dense_bytes": 215,
+      "valid_cells": 19532
+    },
+    "16-box": {
+      "person_pixels_pct": 0.073,
+      "instances_any": 6,
+      "instances_1pct": 4,
+      "instances_10pct": 1,
+      "images_any": 6,
+      "background_kept_pct": 47.32,
+      "relative_mae": 0.01072,
+      "mean_dense_bytes": 215,
+      "valid_cells": 15156
+    },
+    "16-static": {
+      "person_pixels_pct": 0.002,
+      "instances_any": 2,
+      "instances_1pct": 0,
+      "instances_10pct": 0,
+      "images_any": 2,
+      "background_kept_pct": 24.33,
+      "relative_mae": 0.00859,
+      "mean_dense_bytes": 215,
+      "valid_cells": 7918
+    }
+  }
+}

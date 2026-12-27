@@ -1,0 +1,70 @@
+<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'">
+<title>OpenRM · Depth and privacy</title>
+<style>
+*{box-sizing:border-box}body{font:16px/1.48 system-ui;color:#162f35;background:#f8f7f1;max-width:960px;padding:20px;margin:auto}
+h1,h2{font:normal clamp(30px,4vw,46px)/1.1 Georgia;margin:20px 0 10px}h2{font-size:28px}
+header,nav,.pair,.metrics{display:flex;align-items:center;gap:12px;flex-wrap:wrap;justify-content:space-between}
+header,small,figcaption{font:bold 12px/1.5 system-ui;letter-spacing:.7px}figure{flex:1;margin:0;min-width:255px}
+nav{padding:12px 0}label,select{font:inherit}select{border:1px solid #becaca;border-radius:8px;background:white;color:inherit;padding:7px}
+input{accent-color:#08695c}canvas{width:100%;image-rendering:pixelated;border-radius:8px;background:#15333a}strong{font-weight:650}
+.metrics{background:#14383b;color:#e9eee6;padding:18px;border-radius:10px}.metrics div{flex:1;min-width:120px;font-size:14px}
+b{display:block;font-size:24px;color:#e2c175}section{border-top:1px solid #c5d2d1;margin:25px 0;padding-top:5px}
+table{border-collapse:collapse;width:100%;font:14px/1.4 system-ui;font-variant-numeric:tabular-nums}td,th{text-align:right;padding:9px 4px;border-bottom:1px solid #cbd6d5}
+td:first-child,th:first-child{text-align:left}tr.active{background:#daece4}.scroll{overflow:auto}footer{font-size:13px;color:#466269}p{max-width:82ch}
+#warning{background:#f4e9da;padding:12px 16px;border-radius:6px}
+@media(max-width:600px){body{padding:14px}.pair{display:grid;grid-template-columns:1fr}figure{min-width:0}table{font-size:13px}}
+</style>
+<header>OPENRM / DEPTH STUDY <span>27 DEC 2026</span></header>
+<h1>How much detail should leave the phone?</h1>
+<p>Test the same six-step entrance with two simulated pedestrians and a sign. Bright yellow is near, dark teal is far. Grey cells have no depth value. Only synthetic geometry and aggregate statistics are in this file.</p>
+<nav>
+<label>Grid <select id="grid"><option>16</option><option selected>32</option><option>64</option><option>128</option></select> columns</label>
+<label>Mask <select id="mask"><option value="none">None</option><option value="outline">Exact outline</option><option value="box" selected>Padded box</option></select></label>
+<label><input type="checkbox" id="noise"> Vary noise</label>
+<label><input type="checkbox" id="miss"> Miss one person</label>
+</nav>
+<div class="pair">
+<figure><figcaption>REFERENCE · 128 × 96 · UNMASKED</figcaption><canvas id="before"></canvas></figure>
+<figure><figcaption id="cap">FILTERED</figcaption><canvas id="after"></canvas></figure>
+</div>
+<div class="metrics" id="stats"></div>
+<p id="warning"></p>
+<p>The camera faces a recessed entrance. Six stair fronts are 38 cm apart and rise 16 cm each. Each cell stores mean depth rounded to 10 cm. Any contact with a mask removes the entire cell. Noise uses a 5 cm standard deviation, rising to 25 cm beside omitted cells. Try the outline at 128 columns, then switch to boxes.</p>
+<section><h2>How much stair detail survives?</h2>
+<p>These averages use padded boxes, both people detected and 24 vertical grid alignments. A depth probe passes if the value at a known stair front is within 12 cm. This measures whether a known feature survived, not whether a model could discover a staircase.</p>
+<table><thead><tr><th>Grid</th><th>Payload</th><th>Mean error</th><th>Probes passing / 6</th></tr></thead><tbody id="steps"></tbody></table>
+<p>Payload counts the raw one-byte cells, including missing values. Error is the mean absolute deviation on retained background pixels. A missing cell counts as a failed probe.</p></section>
+<section><h2>What did the detector miss?</h2>
+<p id="sample"></p>
+<div class="scroll"><table><thead><tr><th>Filter</th><th>Person pixels exposed</th><th>Any overlap</th><th>≥1% overlap</th><th>Background kept</th></tr></thead><tbody id="real"></tbody></table></div>
+<p>Any overlap and ≥1% overlap count instances, not unique people. Exposure counts labelled person pixels inside cells that would be sent. This is a test of direct overlap only. A masked outline, neighbouring values, metadata or repeated observations can reveal more. “Static only” also discards cells outside selected built-environment classes. “Perfect labels” uses the human annotations as a diagnostic control.</p>
+<p id="noiseResult"></p></section>
+<footer>Relieve-Trama · OpenRM. Penn-Fudan pedestrian benchmark, SegFormer B0 and Depth Anything V2 Small. No source photographs, person masks, private metadata or live network calls. Noise is a simulation without a differential privacy guarantee.</footer>
+<script>
+const cases=__CASES__,bench=__BENCH__,geom=__GEOM__;
+const get=id=>document.getElementById(id);
+function paint(id,n,encoded){
+ const canvas=get(id),raw=atob(encoded);canvas.width=n;canvas.height=n*3/4;
+ const c=canvas.getContext("2d"),img=c.createImageData(n,n*3/4);
+ for(let i=0;i<raw.length;i++){
+  const v=raw.charCodeAt(i),t=Math.max(0,Math.min(1,(v-37)/105));
+  img.data.set(v===255?[166,168,170,255]:[255-235*t,219-155*t,96+25*Math.sin(t*Math.PI)-22*t,255],4*i);
+ }
+ c.putImageData(img,0,0);
+}
+paint("before",128,cases["128-none-0-0"][0]);
+function update(){
+ const n=+get("grid").value,mode=get("mask").value,noise=+get("noise").checked,miss=+get("miss").checked;
+ const [raw,v]=cases[[n,mode,noise,miss].join("-")];
+ paint("after",n,raw);get("cap").textContent="FILTERED · "+n+" × "+n*3/4;
+ get("stats").innerHTML=[[v.size+" B","Grid size"],[v.kept+"%","Background kept"],[v.exposure+"%","Sensitive pixels exposed"],[v.steps+" / 6","Stair probes passing"]].map(([a,b])=>'<div><b>'+a+'</b>'+b+'</div>').join("");
+ get("warning").textContent=mode==="none"?"Coarsening mixes the people into the cells. It removes no sensitive pixels.":miss?"The smaller pedestrian was missed. Noise changes depth values but leaves their spatial support intact.":mode==="outline"?"Depth is removed, but the missing cells can trace a person’s outline.":"Boxes obscure body shape while still revealing approximate positions and sizes. This simulation assumes perfect detection.";
+ get("steps").innerHTML=[128,64,32,16].map(k=>{const g=geom[k+(noise?"-noise":"-plain")];return '<tr class="'+(k===n?"active":"")+'"><td>'+k+' × '+k*3/4+'</td><td>'+g.size+' B</td><td>'+(g.mae*100).toFixed(1)+' cm</td><td>'+g.steps.toFixed(2)+'</td></tr>'}).join("");
+ const r=n===128?64:n;
+ get("sample").textContent="At "+r+" columns, with aspect ratio preserved, across "+bench.images+" Penn-Fudan images and "+bench.instances+" annotated pedestrian instances (345 original and 78 additions). The real-image study uses predicted relative depth. It has no ground-truth distances."+(r!==n?" The real-image study stops at 64 columns.":"");
+ get("real").innerHTML=Object.entries({coarse:"Grid only",person:"Outline",pad:"Padded outline",box:"Padded boxes",static:"Static only",...(r===32?{noisy:"Boxes + noise",oracle:"Perfect labels"}:{})}).map(([k,name])=>{const e=bench.rows[r+'-'+k];return '<tr class="'+((mode==="none"?"coarse":mode==="outline"?"person":noise&&r===32?"noisy":"box")===k?"active":"")+'"><td>'+name+'</td><td>'+e.person_pixels_pct+'%</td><td>'+e.instances_any+"</td><td>"+e.instances_1pct+'</td><td>'+e.background_kept_pct+'%</td></tr>'}).join("");
+ get("noiseResult").textContent="At 32 columns, adding noise changed mean absolute error against the bounded relative-depth model from "+bench.rows['32-box'].relative_mae+" to "+bench.rows['32-noisy'].relative_mae+" while leaving direct exposure unchanged. These errors are unitless.";
+}
+document.querySelectorAll('input,select').forEach(e=>e.onchange=update);update()
+</script></html>
