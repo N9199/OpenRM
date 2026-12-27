@@ -19,6 +19,7 @@ on:
       - "tests/scene.py"
       - "tests/layers.py"
       - "tests/walk.mjs"
+      - "tests/pan.mjs"
       - "pipelines/tags.py"
       - "pipelines/history.py"
       - "pipelines/seed.py"
@@ -83,6 +84,8 @@ jobs:
           (cd "$dest/$RENDERER_TAG" && tail -n +2 ../renderer.lock | sha256sum --strict -c -)
       - name: Version staged viewer imports and terrain requests
         run: python pipelines/version_viewer.py _site
+      - name: Check frame-based desktop movement
+        run: node tests/pan.mjs
       - name: Check mobile layer switching in both engines
         run: |
           python -m pip install playwright==1.62.0 pillow==13.0.0

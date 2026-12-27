@@ -1,3 +1,4 @@
+import {keyboardPan} from "./pan.js";
 import {exterior} from "./shell.js";
 import { snapshot, historical } from "./snapshots.js";
 import { inspector } from "./evidence.js";
@@ -65,6 +66,7 @@ function init3D() {
     controls.update(); draw();
   };
   const pose = values => {
+    if (controls.enabled) stopPan();
     controls.enabled=false;
     camera.near=0.20; camera.updateProjectionMatrix();
     camera.position.fromArray(values);
@@ -340,20 +342,17 @@ function init3D() {
     let hit = ray.intersectObject(blocks)[0];
     return hit && blocks.userData.rows[hit.faceIndex];
   };
-  window.addEventListener("keydown", (e) => {
-    if (document.querySelector("dialog[open]") || e.target.tagName === "INPUT" || !["w", "s", "a", "d"].includes(e.key))
-      return;
-    const v = camera.getWorldDirection(V(0, 0, 0));
-    v.y = 0;
-    v.normalize();
-    if ("ad".includes(e.key)) v.cross(camera.up);
-    v.multiplyScalar(
-      ("wa".includes(e.key) ? 1 : -1) *
-        (e.key === "a" || e.key === "d" ? -1 : 1) *
-        14,
-    );
-    controls.target.add(v);
-    camera.position.add(v);
+  const direction = V(0, 0, 0);
+  const stopPan = keyboardPan(() => controls.enabled, (forward, right, dt) => {
+    camera.getWorldDirection(direction);
+    direction.y = 0;
+    direction.normalize();
+    const { x, z } = direction;
+    // Pan more slowly close to a building than in the city overview.
+    const speed = Math.min(300, Math.max(12, camera.position.distanceTo(controls.target) * 0.28));
+    direction.set(x * forward - z * right, 0, z * forward + x * right).multiplyScalar(speed * dt);
+    controls.target.add(direction);
+    camera.position.add(direction);
     controls.update();
   });
   resize();
