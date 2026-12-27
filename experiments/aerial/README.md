@@ -1,5 +1,7 @@
 # From raster evidence to review · 27 December 2026
 
+[Revision 2 · Reviewed changes, three validation surveys and reproducibility](VALIDATION.md)
+
 Run at repository root after generating Centro. Imagery stays outside the public build.
 Use Python 3.12 with numpy 2.5.5, rasterio 1.5.2, scipy 1.18.1 and shapely 2.2.0.
 

@@ -127,3 +127,9 @@ Snapshot of 27 December 2026. [Pilot guide and decisions](docs/pilot.md). The [t
 - [ ] P1 · Track dependencies and shared photo support. Give both districts typed anchors, vertical references and product provenance including tags. Migrate one Centro level rule and test both walking directions.
 - [ ] P1 · Repeat local multi-view fitting with calibrated, consented street views and hard negatives. Measure changing illumination, pose error, false alarms, abstentions and stronger linked-release attacks. Keep raw trials private.
 - [ ] P2 · Compare per-district rebuilds against whole-product digests and verify renderer capability flags against each data schema.
+
+## Aerial validation · 27 December
+
+- [x] [FAU revision 2](experiments/aerial/VALIDATION.md) with review withdrawal, three external survey controls, paired renders and unchanged navigation.
+- [ ] Request the FAU flight index and overlapping frames or a calibrated DSM/DTM pair. Confirm licence, ground control and vertical datum first. Providencia coverage is separate.
+- [ ] Label additional stratified controls with a second reader. Investigate Ñuñoa image smearing and Santo Domingo roof displacement. Keep unresolved time differences and ground-level access out of collision.
