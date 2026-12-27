@@ -15,10 +15,11 @@ server = http.server.ThreadingHTTPServer(
     ("127.0.0.1", 0), http.server.SimpleHTTPRequestHandler
 )
 threading.Thread(target=server.serve_forever, daemon=True).start()
+fallback = os.getenv("TEST_FALLBACK") == "1"
 with sync_playwright() as pw:
     browser = pw.chromium.launch(
         executable_path=os.getenv("CHROMIUM"),
-        args=[
+        args=["--disable-webgl", "--no-proxy-server"] if fallback else [
             "--use-gl=angle",
             "--use-angle=swiftshader",
             "--enable-unsafe-swiftshader",
@@ -34,6 +35,8 @@ with sync_playwright() as pw:
         if m.type == "error":
             errors.append(m.text)
 
+    requested = []
+    page.on("request", lambda req: requested.append(req.url))
     page.on("console", message)
     page.on("pageerror", lambda e: errors.append(str(e)))
     page.goto(f"http://127.0.0.1:{server.server_port}/experiments/bevy/")
@@ -51,7 +54,9 @@ with sync_playwright() as pw:
         if errors or min(hi - lo for lo, hi in before.getextrema()) > 40:
             break
     print(page.inner_text("#status"), before.getextrema(), str(errors)[:600])
-    assert not errors and "1542" in page.inner_text("#status")
+    expected = "Vista 2D" if fallback else "1542 registros · WebGL 2"
+    assert not errors and expected in page.inner_text("#status")
+    assert any(url.endswith(".wasm") for url in requested) == (not fallback)
     assert min(hi - lo for lo, hi in before.getextrema()) > 40
     page.locator("input").fill("90")
     for _ in range(12):

@@ -87,23 +87,74 @@
     </p>
   </footer>
   <script type="module">
-    import { visible, resolve } from "../../viewer/model.js";
+    import { visible, resolve, colors } from "../../viewer/model.js";
     const status = document.querySelector("#status");
+    const range = document.querySelector("input");
+    range.disabled = true;
+
+    // Probe a separate canvas so wgpu can choose its own context attributes.
+    function supportsGL() {
+      const gl = document.createElement("canvas").getContext("webgl2");
+      gl?.getExtension("WEBGL_lose_context")?.loseContext();
+      return Boolean(gl);
+    }
+
+    function mapFallback(blocks, ground) {
+      const canvas = document.querySelector("#view");
+      const ctx = canvas.getContext("2d");
+      status.textContent = "Vista 2D · Bevy requiere WebGL 2";
+      function draw() {
+        const scale = Math.min(2, devicePixelRatio);
+        canvas.width = innerWidth * scale;
+        canvas.height = innerHeight * scale;
+        ctx.translate(canvas.width / 2, canvas.height / 2);
+        ctx.rotate(-range.valueAsNumber * Math.PI / 180);
+        const unit = Math.min(canvas.width, canvas.height) / 15500;
+        ctx.scale(unit, unit);
+        function trace(points) {
+          ctx.beginPath();
+          for (const [x, z] of points) ctx.lineTo(x, z);
+        }
+        for (const [kind, points] of ground) {
+          trace(points);
+          if (kind === "park") {
+            ctx.fillStyle = "#98c599";
+            ctx.fill();
+          } else {
+            ctx.lineWidth = { river: 340, walk: 23, major: 120 }[kind] ?? 70;
+            ctx.strokeStyle = ["river", "canal"].includes(kind) ? "#49a6c4" : "#f8f6ee";
+            ctx.stroke();
+          }
+        }
+        for (const [ring, , source] of blocks) {
+          trace(ring);
+          ctx.fillStyle = colors[source];
+          ctx.fill();
+        }
+      }
+      range.oninput = draw;
+      range.disabled = false;
+      addEventListener("resize", draw);
+      draw();
+    }
+
     try {
-      const { default: init, start, orbit } = await import("./pkg/relieve.js");
-      const [data] = await Promise.all([
-        fetch("../../data/costanera/scene.json").then((r) => r.json()),
-        init(),
-      ]);
+      const data = await fetch("../../data/costanera/scene.json").then(r => r.json());
       if (data.version !== 1) throw Error("Versión de escena incompatible");
       const blocks = visible(data.buildings).map((r) => [
         r[4],
         ...resolve(r, {}),
       ]);
-      const range = document.querySelector("input");
-      range.oninput = () => orbit(range.valueAsNumber);
-      status.textContent = blocks.length + " registros · WebGL 2";
-      start(JSON.stringify({ blocks, ground: data.ground }));
+      if (!supportsGL()) {
+        mapFallback(blocks, data.ground);
+      } else {
+        const { default: init, start, orbit } = await import("./pkg/relieve.js");
+        await init();
+        range.oninput = () => orbit(range.valueAsNumber);
+        range.disabled = false;
+        status.textContent = blocks.length + " registros · WebGL 2";
+        start(JSON.stringify({ blocks, ground: data.ground }));
+      }
     } catch (error) {
       if (!String(error).includes("Using exceptions for control flow")) {
         status.textContent =

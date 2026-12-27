@@ -1,6 +1,6 @@
 # Relieve • Bevy browser experiment
 
-[Try the live experiment](https://n9199.github.io/OpenRM/experiments/bevy/). Drag the slider to orbit the city. See [the design assessment](../../docs/bevy.md). It uses the same OSM data and policy as Relieve. The generated WebAssembly, JavaScript bindings and Cargo target directory stay out of git.
+[Try the live experiment](https://n9199.github.io/OpenRM/experiments/bevy/). Drag the slider to orbit the city. Browsers without WebGL 2 show a rotating 2D map and skip the WASM download. See [the design assessment](../../docs/bevy.md). It uses the same OSM data and policy as Relieve. The generated WebAssembly, JavaScript bindings and Cargo target directory stay out of git.
 
 ## Try it
 
@@ -22,6 +22,7 @@ After building, execute from the repository root. Set CHROMIUM to use a local Ch
 ```sh
 uv run --with playwright==1.62.0 python -m playwright install chromium
 uv run --with playwright==1.62.0 --with pillow==13.0.0 python experiments/bevy/smoke.py
+TEST_FALLBACK=1 uv run --with playwright==1.62.0 --with pillow==13.0.0 python experiments/bevy/smoke.py
 python3 experiments/bevy/size.py
 ```
 
