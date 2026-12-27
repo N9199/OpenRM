@@ -156,9 +156,9 @@ def surface_rules(flat=False):
             for start in np.arange(0,line.length-0.2,0.85):
                 a,b=[np.array(line.interpolate(t).coords[0]) for t in (start,min(start+0.42,line.length))]
                 shapes["zebra"].append(s.LineString([a,b]).buffer(1.15,cap_style="flat"))
-            continue
+            # Keep the approach on each side. Asphalt clips only the middle.
         width={"walk":2.3,"bridge":11,"canal":7}.get(k) or street_width(i,k)
-        shapes[k].append(line.buffer(width/2,cap_style="flat",join_style="bevel"))
+        shapes[k].append(line.buffer(width/2,cap_style="round" if k=="walk" else "flat",quad_segs=2,join_style="bevel"))
     # Resolve intersections once. Roads share an asphalt surface, with the
     # primary class owning overlaps. Preserve the landing around mapped stairs.
     base=extent if flat else plaza

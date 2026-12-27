@@ -62,9 +62,11 @@ export function pedestrian({scene, terrain, view, pose, restore, info}) {
     if(entry){
       const [[x,z],[u,v]]=entry.path;
       yaw=Math.atan2(u-x,z-v);
-      at=grid.place(x-3*Math.sin(yaw),z+3*Math.cos(yaw))||grid.place(x,z);
+      // A distant approach hides the treads behind the top lip on short flights.
+      const approach=Math.min(2,0.4*Math.hypot(u-x,v-z));
+      at=grid.place(x-approach*Math.sin(yaw),z+approach*Math.cos(yaw))||grid.place(x,z);
       if(!at){exit();return;}
-      pitch=-0.30;hint="Metro · acceso "+entry.ref+" · profundidad estimada";blocked=false;draw();
+      pitch=approach<1.5?-0.60:-0.41;hint="Metro · acceso "+entry.ref+" · profundidad estimada";blocked=false;draw();
       return;
     }
     if(terrain.nav.flight?.id===id){

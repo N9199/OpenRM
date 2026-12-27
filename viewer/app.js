@@ -396,7 +396,7 @@ async function init3D() {
   addEventListener("resize", resize);
   controls.addEventListener("change", requestDraw);
   const views = {
-    canal: [[-231,83,-126],[-231,0,-136]],
+    canal: [[-225,123,-134],[-225,0,-144]],
     tobalaba: [[303,94,3],[303,18,-5]],
     home: [
       [-620, 510, 660],

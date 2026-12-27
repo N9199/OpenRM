@@ -60,8 +60,8 @@ with sync_playwright() as pw:
         else:
             assert page.locator("#plan").get_attribute("class") == "active"
             canvas = page.locator("canvas")
-            assert int(canvas.get_attribute("data-total-triangles")) == 59640
-            assert 0 < int(canvas.get_attribute("data-triangles")) <= 59640
+            assert int(canvas.get_attribute("data-total-triangles")) == 60506
+            assert 0 < int(canvas.get_attribute("data-triangles")) <= 60506
         assert not errors, errors
         page.close()
     # Compare the central scene, excluding the controls. An active HUD and
