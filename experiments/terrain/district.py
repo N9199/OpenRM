@@ -9,6 +9,7 @@ import numpy as np
 from pyproj import Transformer
 import shapely as s
 
+import aerial
 import levels
 from envelope import compile_plan
 from streets import audit, bars, partition, width
@@ -165,13 +166,18 @@ for feature in lifts["features"]:
 # Keep raster hypotheses separate from OSM nodes, routing and collisions.
 fau=json.loads((folder/"fau.json").read_text())
 assert fau["origin"]==area["origin"] and fau["archive"]==data["source"]
+fau=aerial.reviewed(folder,fau)
 court=s.Polygon(fau["forecourt"])
+if "apron" in fau:
+    apron=s.Polygon(fau["apron"])
+    assert apron.is_valid and extent.contains(apron)
+    court=court.union(apron)
 assert court.is_valid and extent.contains(court)
 blocked=s.union_all([s.Polygon(np.asarray(b[4])/10).buffer(.2) for b in scene["buildings"]
                      if s.Polygon(np.asarray(b[4])/10).intersects(court.buffer(1))])
 paving=court.difference(blocked.union(s.union_all(list(areas.values()))))
 fau["added_m2"]=round(paving.area,1)
-print("FAU",fau["added_m2"],"m² additional paving",len(fau["canopy"]),"crowns")
+print("FAU",fau["added_m2"],"m² additional paving",len(fau.get("patches",[])),"new patches")
 save("street",dict(base,observations=objects,aerial=fau))
 print("buildings, ground, objects, transit",len(scene["buildings"]),len(scene["ground"]),len(objects),len(points),flush=True)
 # Viewpoint anchors, separate from any claim of surveyed street access.

@@ -25,6 +25,7 @@ runs:
       shell: bash
       run: |
         python tests/scene.py
+        python tests/aerial.py
         python tests/review.py
         node tests/walk.mjs
         node tests/district.mjs

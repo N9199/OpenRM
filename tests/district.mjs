@@ -126,6 +126,9 @@ console.log("PASS Racamalac both ways, separate street, basin and Teatro Puente"
 const aerial=get("street").aerial;
 assert.equal(aerial.archive,scene.source);
 assert.equal(aerial.canopy.length,15);
-assert.ok(aerial.added_m2>1700 && aerial.added_m2<1750);
+assert.equal(aerial.added_m2,aerial.apron?2054.6:1737.2);
+if(aerial.review)assert.equal(aerial.review.scope,"display");
+if(aerial.apron)assert.equal(aerial.apron.length,10);
+if(aerial.patches)assert.equal(aerial.patches.length,118);
 assert.ok(meta.ranges.some(([kind,n])=>kind==="forecourt"&&n>0));
 console.log("PASS FAU inferred layer distinct from OSM observations");

@@ -1,0 +1,44 @@
+{
+  "fau": {
+    "title": "Universidad de Chile (Facultad de Arquitectura y Urbanismo) - 04-11-2022",
+    "date": "2022-11-04",
+    "meta": "643e96a12155f00005463500",
+    "url": "https://oin-hotosm-temp.s3.amazonaws.com/643e96582155f000054634fe/0/643e96582155f000054634ff.tif",
+    "sha256": "93949eb82cbda786cd8bee639e59eb94d065e827b39b4033d36701f8b2c14095"
+  },
+  "uav0": {
+    "title": "ñuñoa salvador 2",
+    "date": "2021-12-13",
+    "meta": "61b7874048bdac0007a71b1e",
+    "url": "https://oin-hotosm-temp.s3.amazonaws.com/61b7870c48bdac0007a71b1c/0/61b7870c48bdac0007a71b1d.tif",
+    "sha256": "2b1dc8dd3a7cf0a891d1dd95e4b678a1b83b0229b558da91d6aa3162dea12930"
+  },
+  "uav2": {
+    "title": "Plaza de Bolsillo Santo Domingo con Teatinos",
+    "date": "2023-10-22",
+    "meta": "65c05f8eacb04c0001db20a1",
+    "url": "https://oin-hotosm-temp.s3.us-east-1.amazonaws.com/65c05eb0acb04c0001db209f/0/65c05eb0acb04c0001db20a0.tif",
+    "sha256": "b8c16e9bc339d32f010e198250fb372529c1fa95981c6d5f29fd1080f8bfce36"
+  },
+  "uav3": {
+    "title": "sucre salvador",
+    "date": "2021-12-13",
+    "meta": "61d4908089c86000078daf72",
+    "url": "https://oin-hotosm-temp.s3.amazonaws.com/61d4902a89c86000078daf70/0/61d4902a89c86000078daf71.tif",
+    "sha256": "fab070c478bc4c8b7ad6b962e096ef84144600234beda61e988e5350296fb6cd"
+  },
+  "st8": {
+    "title": "SECTRA",
+    "date": "2012-05-09",
+    "meta": "59e62b923d6412ef7220a1a7",
+    "url": "https://oin-hotosm-temp.s3.amazonaws.com/5911ceeed4280a0010309023/0/89aa49c8-f924-4155-bb9c-b8deca7529a3.tif",
+    "sha256": "f460062f05bc88e57e54d93da7304320b62c42a547af047ee17da815c05d855e"
+  },
+  "st9": {
+    "title": "SECTRA Santiago 179",
+    "date": "2012-04-26",
+    "meta": "59e62b913d6412ef7220a141",
+    "url": "https://oin-hotosm-temp.s3.amazonaws.com/59014988d4280a0010308ff0/0/fed3f846-c16c-4501-827b-c1397d743b45.tif",
+    "sha256": "1e2e3ef557eedbebeed99fba6ae8affbb3e38151cd5242be75ed4b3a3af20d45"
+  }
+}

@@ -52,6 +52,13 @@ export async function streetObjects(T,scene,terrain,release,buildings){
     add("pole",0x725844,x,y+r*.45,z,.21,r*1.2,.21);
     add("crown",0x598651,x,y+r*1.24,z,r,r*.9,r);
   }
+  // A patch can span several crowns. Only its projected extent is inferred.
+  if(shown("aerial"))for(const [x,z,r] of data.aerial?.patches??[]){
+    const y=terrain?.sample([10*x,10*z])||0;
+    const variant=Math.floor(10*Math.abs(x+z))%4;
+    add("crown",[0x487858,0x5a8653,0x658e51,0x739552][variant],
+        x,y+r*(.77+.02*variant),z,r,r*1.12,r);
+  }
   for(const {type,color,matrices} of batches.values()){
     const geo=type==="pole"?new T.CylinderGeometry(1,1,1,6):type==="crown"?new T.IcosahedronGeometry(1,0):new T.BoxGeometry();
     const mesh=new T.InstancedMesh(geo,new T.MeshLambertMaterial({color,flatShading:true}),matrices.length);

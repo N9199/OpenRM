@@ -18,6 +18,7 @@ on:
       - "data/costanera/**"
       - "data/centro/**"
       - "tests/district.mjs"
+      - "tests/aerial.py"
       - "tests/scene.py"
       - "tests/layers.py"
       - "tests/walk.mjs"
