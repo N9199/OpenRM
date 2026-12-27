@@ -18,7 +18,7 @@ Snapshot of 27 December 2026. [Pilot guide and decisions](docs/pilot.md). The [t
 
 - [x] Compare roof overlap, multi-polygon coverage and code centres. Record competing matches and uncertainty in the [integration review](docs/datasets.md).
 - [x] Separate asphalt and Metro landings, mark crossings and connect the open San Carlos outlet in both relief models.
-- [ ] Verify Luis Thayer Ojeda kerb lines against a dated plan. Replace the temporary axis shift and check crossing endpoints. Obtain the Providencia tree inventory coordinates and evaluate the national cycleway layer for duplicate geometry.
+- [ ] Verify Luis Thayer Ojeda kerb lines against a dated plan. Replace the temporary axis shift and check crossing endpoints. Obtain the Providencia tree inventory coordinates and compare the 14 existing SECTRA lines against OSM for duplicate geometry.
 
 - [ ] **G01** Verify that the historical station axis and the current river alignment correspond. Reconcile the report's UTM 18S label with Santiago's 19S location. Check vertical offsets independently before treating either grid as a survey.
 - [ ] **G02** Resolve Tajamar Oriente and Poniente against plans and way history. The two crossings are schematic until then. Check approaches and the 14 pedestrian bridge ways previously classified as walks across the pilot.

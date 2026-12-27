@@ -48,7 +48,11 @@ A point records a location. A line records a path or axis. Neither fixes an obje
 * **Shared surfaces.** Union each class, reserve the four landings, give avenues priority over minor asphalt and remove asphalt from paths. Check for residual overlaps at build time. Paint bars only for the 67 marked or zebra ways, clipped to asphalt. The stripe pattern is illustrative. The 313 crossing nodes are a different representation and remain in the extract. No traffic lights placed from junction centres. The flat 2026 WebGL view reuses these decisions with solid landings. If the compiled file is unavailable it falls back to simple strips.
 * **Canal San Carlos.** Way 195234374 meets Mapocho way 1557777157 at node 607196182. Cut five open reaches through terrain, leaving tunnel interiors unmodelled. Assume 7 m width, target 1.2 m below the low bank upstream and draw the bed 0.35 m below water. The last reach transitions to the river water profile. Check contact across the mouth, elevation agreement and total ground area. Five mapped footbridges allow passage. The flat view has no elevation model. Neither depth nor flow is measured.
 * **Signs.** Original schematic symbols follow the [Metro three diamonds](https://www.portalchile.org/detalle-marca/metro-de-santiago-948437) and [DTPM stop sign conventions](https://dtpm.cl/descargas/manuales/Manual%20de%20paradas%20DTPM%20%2806-03-26%29%20alta.pdf#page=25). Letters and codes are OSM refs. These icons omit routes and are not agency-issued artwork.
-* **Next sources.** [Providencia's response](https://firma.providencia.cl/dsign/cgi/sdoc.exe/sdoc/document?id=GIs%2B0F%2BWoeWWGgMH3p07gA%3D%3D) documents a 2022 urban tree inventory. Check coordinate availability and reuse conditions. The [cycleway catalogue entry](https://datos.gob.cl/dataset/categoria-geoespacial-transporte/resource/29cb547e-16b3-4054-bef6-f849d91f87dc) lists a shapefile. Check pilot extent, vintage and duplicates before importing. Neither source is bundled.
+* **Next sources.** [Providencia's response](https://firma.providencia.cl/dsign/cgi/sdoc.exe/sdoc/document?id=GIs%2B0F%2BWoeWWGgMH3p07gA%3D%3D) documents a 2022 urban tree inventory. Check coordinate availability and reuse conditions. The [cycleway catalogue entry](https://datos.gob.cl/dataset/categoria-geoespacial-transporte/resource/29cb547e-16b3-4054-bef6-f849d91f87dc) describes May 2024. The [Geoportal record](https://geoportal.cl/geoportal/catalog/36392/ciclovias) now links to a [ZIP](https://drive.google.com/uc?export=download&id=1dauGTYrvR2SgUm7436kUZyt7TkJ0bMZP) labelled CICLOVnac_dic25. Neither source is bundled.
+
+### SECTRA cycleways
+
+The pinned archive has 4,419 records. Clip in UTM 19S and union within each stage. The pilot includes 14 existing records (5,452 m), eight in design (4,920 m) and two planned (677 m). These are mapped line lengths. Do not count design and planned lines as present infrastructure. The two existing Luis Thayer Ojeda records run from Providencia to San Pío X and onward to Pocuro. The closest line is 22.2 m from the rounded Tobalaba A stair endpoint and does not constrain its kerb. Confirm the archive date, distribution terms and duplication with OSM before rendering.
 
 ### Footprint comparison
 
@@ -77,6 +81,7 @@ uv run --with numpy==2.5.5 --with shapely==2.2.0 python pipelines/audit_integrat
 uv run --with pyproj==3.8.0 python pipelines/check_heights.py "$MS_TILE"
 uv run --with pyproj==3.8.0 --with shapely==2.2.0 python pipelines/overlap.py "$GBA_TILE" --rows < "$GBA_POLYGON" > /tmp/matches.jsonl
 uv run --with pyproj==3.8.0 --with shapely==2.2.0 --with openlocationcode==1.0.1 python pipelines/atlas.py "$GBA_TILE" --overlap /tmp/matches.jsonl
+uv run --with pyproj==3.8.0 --with shapely==2.2.0 --with pyshp==2.3.1 python pipelines/cycleways.py "$CYCLE_ZIP"
 node tests/walk.mjs
 node tests/access.mjs
 ```
