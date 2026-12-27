@@ -16,6 +16,11 @@ Snapshot of 27 December 2026. [Pilot guide and decisions](docs/pilot.md). The [t
 
 ## Geometry and provenance
 
+- [x] Apply common street decisions and publish the [two-area review](docs/centro.md). Verify five Centro walking starts and Pío Nono.
+- [ ] Inspect the 162 Centro and 46 Costanera building–asphalt candidates by grade, arcade, bridge and width source. Trace original way pairs before modifying collision.
+- [ ] Review Centro hill paths, relation courtyards, GAM and museum heights. Check bridge decks and Metro entrances before inferring descents.
+- [ ] Keep San Carlos open. Check the outlet against measured sections and the tunnel portal independently of the river fit.
+
 - [x] Compare roof overlap, multi-polygon coverage and code centres. Record competing matches and uncertainty in the [integration review](docs/datasets.md).
 - [x] Separate asphalt and Metro landings, mark crossings and connect the open San Carlos outlet in both relief models.
 - [ ] Verify Luis Thayer Ojeda kerb lines against a dated plan. Replace the temporary axis shift and check crossing endpoints. Obtain the Providencia tree inventory coordinates and compare the 14 existing SECTRA lines against OSM for duplicate geometry.

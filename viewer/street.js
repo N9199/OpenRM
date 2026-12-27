@@ -1,13 +1,14 @@
+import {asset,area} from "./snapshots.js";
 import {contains} from "./ground.js";
 
 // Mapped point positions with symbolic, unmeasured dimensions. No collisions.
 export async function streetObjects(T,scene,terrain,release,buildings){
-  const url=new URL("../data/costanera/street.json",import.meta.url);
+  const url=asset("street.json");
   url.searchParams.set("v",new URL(import.meta.url).searchParams.get("v")||release);
   const result=await fetch(url);
   if(!result.ok)throw Error("Street "+result.status);
   const data=await result.json();
-  if(data.release!==release)throw Error("Street snapshot mismatch");
+  if(data.release!==release || (data.id||"costanera")!==area)throw Error("Street snapshot mismatch");
   const batches=new Map();
   function add(type,color,x,y,z,w,h,d){
     const key=type+color;

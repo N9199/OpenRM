@@ -20,7 +20,8 @@ const cell = x => Math.floor(x/15);
 const key = (i,j) => i*4096+j;
 // The collision product has no reference to draw buffers or visible layers.
 export function groundIndex({nav, heights}, rows) {
-  if(nav?.version!==1 || heights.length!==301*301) throw Error("Invalid walking data");
+  const radius=nav?.radius??750, side=2*radius/5+1;
+  if(nav?.version!==1 || !Number.isInteger(side) || heights.length!==side*side) throw Error("Invalid walking data");
   const buildings=new Map();
   for(const row of rows) {
     const ring=row[4].map(([x,z])=>[x/10,z/10]);
@@ -69,12 +70,12 @@ export function groundIndex({nav, heights}, rows) {
     }
   }
   function grade(x,z){
-    const u=x/5+150,v=z/5+150,i=Math.min(299,Math.floor(u)),j=Math.min(299,Math.floor(v));
-    const row=k=>heights[k*301+i]*(1-u+i)+heights[k*301+i+1]*(u-i);
+    const u=(x+radius)/5,v=(z+radius)/5,i=Math.min(side-2,Math.floor(u)),j=Math.min(side-2,Math.floor(v));
+    const row=k=>heights[k*side+i]*(1-u+i)+heights[k*side+i+1]*(u-i);
     return row(j)*(1-v+j)+row(j+1)*(v-j);
   }
   function floor(x,z,upper=false,margin=0.35) {
-    if(!Number.isFinite(x+z)||Math.max(Math.abs(x),Math.abs(z))>750)return null;
+    if(!Number.isFinite(x+z)||Math.max(Math.abs(x),Math.abs(z))>radius)return null;
     if(upper && flight && across(x,z,flight)<=flight.width/2){
       const t=along(x,z,flight);
       // A small overlap at the angled joint keeps the support continuous.
@@ -98,15 +99,17 @@ export function groundIndex({nav, heights}, rows) {
       return {x,y,z,kind:upper?"viaduct":"bridge",upper};
     }
     if(upper || contains(x,z,nav.bank))return null;
+    const overWater=nav.channels?.some(r=>contains(x,z,r));
+    if(overWater && !nav.spans.some(r=>contains(x,z,r)))return null;
     if(near(nav.canals,x,z,3.5) && !near(nav.crossings,x,z,5.5) && !near(nav.footbridges||[],x,z,1.15))return null;
     const entry=metro(x,z,margin);
     if(entry!==undefined)return entry;
     const base=grade(x,z);
     const y=transition?base+(transition.y-base)*transition.weight:base;
-    return {x,y,z,kind:"land",upper:false};
+    return {x,y,z,kind:overWater?"bridge":"land",upper:false};
   }
   function reason(x,z,upper=false){
-    if(Math.max(Math.abs(x),Math.abs(z))>749.66)return "Límite del piloto";
+    if(Math.max(Math.abs(x),Math.abs(z))>radius-0.34)return "Límite del piloto";
     for(const d of decks){
       if(!!d.upper!==upper)continue;
       const t=along(x,z,d),side=across(x,z,d);
@@ -131,7 +134,7 @@ export function groundIndex({nav, heights}, rows) {
   }
   function warning(at,dx,dz) {
     const {x,z,upper}=at;
-    const margin=750-Math.max(Math.abs(x),Math.abs(z));
+    const margin=radius-Math.max(Math.abs(x),Math.abs(z));
     if(margin<18)return "Límite del piloto · "+Math.round(margin)+" m · Gira";
     const len=Math.hypot(dx,dz);
     if(len)for(const r of [0.05,0.18,0.38,0.65]){

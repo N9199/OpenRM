@@ -2,7 +2,7 @@ import {transitMarkers} from "./transit.js";
 import {tileMesh} from "./tiles.js";
 import {keyboardPan} from "./pan.js";
 import {exterior} from "./shell.js";
-import { snapshot, historical } from "./snapshots.js";
+import { snapshot, historical, central, asset } from "./snapshots.js";
 import { inspector } from "./evidence.js";
 import { pedestrian } from "./walk.js";
 import { layers, shown, pointLayers } from "./layers.js";
@@ -14,7 +14,15 @@ const data = await snapshot();
 if(historical)document.querySelector("footer span").textContent="01 ENE 2024 · Archivo OSM · Plano";
 const rows = shown("buildings") ? visible(data.buildings) : [];
 let mountLayers;
-const key = "openrm:CO:" + data.release;
+if(central){
+  $("tower").textContent="Baquedano";
+  $("river").textContent="Bellas Artes";
+  $("home").textContent="Santa Lucía";
+  document.title="Relieve · Santiago Centro";
+  document.querySelector("h1").textContent="Santa Lucía–Lastarria";
+  document.querySelector("footer span").textContent="25 DIC 2026 · 2 × 2 km · Ensayo";
+}
+const key = (central?"openrm:centro:":"openrm:CO:") + data.release;
 let selected,
   edits = {},
   evidence = false,
@@ -30,7 +38,7 @@ const initialWay = Number(
 );
 let terrain,plan;
 if (canvas.getContext("webgl2", { antialias: true })) {
-  const model = new URLSearchParams(location.search).get("terrain");
+  const model = central?"GEDTM30":new URLSearchParams(location.search).get("terrain");
   if (model && !historical) {
     try {
       terrain = await (await import("../experiments/terrain/surface.js")).load(model, data);
@@ -40,7 +48,7 @@ if (canvas.getContext("webgl2", { antialias: true })) {
     }
   }
   if(rows.length){
-    const url=new URL("../experiments/terrain/generated/shell-"+data.release+".json",import.meta.url);
+    const url=central?asset("shell.json"):new URL("../experiments/terrain/generated/shell-"+data.release+".json",import.meta.url);
     const response=await fetch(url);
     if(response.ok)plan=await response.json();
     if(plan?.release!==data.release)plan=null;
@@ -111,7 +119,7 @@ async function init3D() {
   mountLayers = () => layers(terrain?.model, view, restore,
     pedestrian({scene:data,terrain,view,pose,restore,info}), info.point);
   controls.maxPolarAngle = Math.PI - 0.01;
-  controls.maxDistance = 2300;
+  controls.maxDistance = central?3800:2300;
   controls.minDistance = 22;
   controls.screenSpacePanning = false;
   // OrbitControls still owns capture, panning, pinch zoom and Alt-drag orbit.
@@ -288,12 +296,13 @@ async function init3D() {
     ground = tileMesh(T, surfaceMesh);
   } else {
     const base = batch();
+    const edge=(data.radius||750)*10;
     base.polygon(
       [
-        [-7500, -7500],
-        [7500, -7500],
-        [7500, 7500],
-        [-7500, 7500],
+        [-edge, -edge],
+        [edge, -edge],
+        [edge, edge],
+        [-edge, edge],
       ],
       -0.5,
       "#e3ddce",
@@ -307,7 +316,7 @@ async function init3D() {
       bridge: [11, 0.7, "#8c939a"],
     };
     let streets;
-    if(!historical){
+    if(!historical && !central){
       const url=new URL("../experiments/terrain/generated/streets.json",import.meta.url);
       url.searchParams.set("v",new URL(import.meta.url).searchParams.get("v")||data.release);
       try{
@@ -416,15 +425,23 @@ async function init3D() {
     ],
   };
   if (terrain) views.river = [terrain.river.slice(0, 3), terrain.river.slice(3)];
+  if(central)Object.assign(views,{
+    home:[[-798,305,743],[-476,26,434]],
+    river:[[-291,185,132],[-541,22,-67]],
+    tower:[[24,220,-198],[354,23,83]],
+    plan:[[0,1700,0.1],[0,0,0]],
+    lastarria:[[-76,158,560],[-278,18,306]],
+    bellavista:[[580,196,17],[239,21,-304]]
+  });
   reset = (id) => {
     const [from, to] =
-      id === "tower" && innerWidth <= 740
+      !central && id === "tower" && innerWidth <= 740
         ? [
             [704, 290, 421],
             [-67, 38, -184],
           ]
         : views[id];
-    if(id==="plan")from[1]=Math.min(2250,1150/Math.min(1,camera.aspect));
+    if(id==="plan")from[1]=Math.min(3600,(data.radius||750)*1.55/Math.min(1,camera.aspect));
     camera.position.set(...from);
     controls.target.set(...to);
     controls.update();
@@ -485,10 +502,10 @@ function initMap() {
   let view;
   reset = (id) => {
     view = {
-      home: [0, 0, 1500],
+      home: [0, 0, central?2100:1500],
       plan: [0, 0, 1050],
-      tower: [-67, -184, 300],
-      river: [-240, -140, 530],
+      tower: central?[660,244,520]:[-67, -184, 300],
+      river: central?[-578,55,520]:[-240, -140, 530],
     }[id];
     render();
   };
@@ -608,6 +625,7 @@ $("download").onclick = () => {
           {
             kind: "openrm:scenario:1",
             release: data.release,
+            ...(central?{area:data.id}:{}),
             height_m_by_way: edits,
           },
           null,
@@ -655,9 +673,9 @@ for (let b of document.querySelectorAll("nav button"))
     reset(b.id);
     inspect(b.id === "tower" ? rows.find((r) => r[0] === 1179710949) : null);
   };
-$(terrain ? "river" : "home").click();
+$(terrain && !central ? "river" : "home").click();
 const preset=new URLSearchParams(location.search).get("view");
-if(terrain && ["canal","tobalaba"].includes(preset))reset(preset);
+if(terrain && (central?["lastarria","bellavista","river","tower","plan"]:["canal","tobalaba"]).includes(preset))reset(preset);
 
 const linked = rows.find((row) => row[0] === initialWay);
 if (linked) {

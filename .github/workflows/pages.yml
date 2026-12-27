@@ -16,6 +16,8 @@ on:
       - "viewer/**"
       - "vendor/**"
       - "data/costanera/**"
+      - "data/centro/**"
+      - "tests/district.mjs"
       - "tests/scene.py"
       - "tests/layers.py"
       - "tests/walk.mjs"

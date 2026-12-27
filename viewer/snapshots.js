@@ -1,11 +1,19 @@
-const base=new URL("../data/costanera/",import.meta.url);
-export const historical=new URLSearchParams(location.search).get("snapshot")==="2024";
+const params=new URLSearchParams(location.search);
+export const central=params.get("area")==="centro" && !document.querySelector("#view");
+export const area=central?"centro":"costanera";
+export const base=new URL("../data/"+area+"/",import.meta.url);
+export function asset(file){
+  const url=new URL(file,base);
+  if(central)url.searchParams.set("v",new URL(import.meta.url).searchParams.get("v")||"local");
+  return url;
+}
+export const historical=!central && new URLSearchParams(location.search).get("snapshot")==="2024";
 export async function snapshot(old=historical) {
-  const response=await fetch(new URL(old?"2024/scene.json":"scene.json",base));
+  const response=await fetch(asset(old?"2024/scene.json":"scene.json"));
   if(!response.ok) throw Error("No se pudo cargar la escena");
   const data=await response.json();
   if(data.version!==1 || data.release!==(old?"2024-01-01":"2026-12-25") ||
-      data.origin.join()!=="350670,6301153")throw Error("Escena incompatible");
+      (central?data.id!=="centro"||data.origin.join()!=="347720,6299180":data.origin.join()!=="350670,6301153"))throw Error("Escena incompatible");
   return data;
 }
 

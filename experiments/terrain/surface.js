@@ -2,7 +2,8 @@ import { shown } from "../../viewer/layers.js";
 // Only loaded for an explicit terrain comparison.
 export async function load(model, scene) {
   if (!["GEDTM30", "ANADEM"].includes(model)) throw Error("Unknown terrain");
-  const url = new URL("./generated/" + model, import.meta.url);
+  const central=scene.id==="centro";
+  const url = new URL((central?"../../data/centro/":"./generated/") + model, import.meta.url);
   const digest=new URL(import.meta.url).searchParams.get("data");
   const retry=new URL(location.href).searchParams.has("retry");
   const fetchAsset=async ext=>{
@@ -17,7 +18,7 @@ export async function load(model, scene) {
     fetchAsset(".nav.json").then(r=>r.json()),
   ]);
   if (nav.model!==model || nav.release!==scene.release || scene.release !== meta.release || bytes.byteLength !== meta.triangles * 48 ||
-      meta.side !== 301 || texture.byteLength !== meta.side ** 2 * 4)
+      (central && (meta.id!==scene.id || meta.source!==scene.source || nav.id!==scene.id || nav.radius!==scene.radius || nav.origin.join()!==scene.origin.join())) || meta.side !== 2*(scene.radius||750)/5+1 || texture.byteLength !== meta.side ** 2 * 4)
     throw Error("Terrain and scene do not match");
   // Sample the rendering texture locally. Keep the OSM scene unchanged.
   const heights = new Float32Array(texture), n = meta.side;
@@ -52,6 +53,10 @@ export async function load(model, scene) {
   link.textContent = "‹ " + model + " · Fuentes · No comercial";
   link.href = new URL("./", import.meta.url);
   link.style.cssText = "display:block;font:600 12px system-ui;color:#106760;pointer-events:auto;padding:4px 0";
+  if(central){
+    link.textContent="‹ GEDTM30 · Ho y Hengl · CC BY 4.0";
+    link.href="https://github.com/N9199/OpenRM/blob/main/docs/centro.md";
+  }
   const caption = document.querySelector("#caption small");
   if (caption) caption.replaceChildren(link);
   else document.querySelector("header").append(link);

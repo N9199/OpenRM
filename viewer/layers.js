@@ -1,11 +1,11 @@
-import {historical, historyList} from "./snapshots.js";
+import {historical, historyList, central} from "./snapshots.js";
 // Layer choices travel with the URL. Camera state is only for the next reload.
 const names = {
   buildings: "Edificios y partes", road: "Calles y avenidas", walk: "Vías peatonales",
   park: "Parques", water: "Agua y canales", bridge: "Puentes",
 };
-const group = {sanCarlos:"water",zebra:"walk",steps:"walk",flight:"bridge",viaduct:"bridge",parapet:"bridge",major:"road", river:"water", canal:"water", rail:"bridge", girder:"bridge", stripe:"bridge"};
-export const pointLayers=(new URLSearchParams(location.search).get("poi")??"bus,metro").split(",");
+const group = {cycle:"walk",sanCarlos:"water",zebra:"walk",steps:"walk",flight:"bridge",viaduct:"bridge",parapet:"bridge",major:"road", river:"water", canal:"water", rail:"bridge", girder:"bridge", stripe:"bridge"};
+export const pointLayers=(new URLSearchParams(location.search).get("poi")??(central?"metro,street":"bus,metro")).split(",");
 const hidden = new Set(new URLSearchParams(location.search).get("hide")?.split(","));
 export const shown = kind => !Object.hasOwn(names, group[kind] ?? kind) || !hidden.has(group[kind] ?? kind);
 
@@ -46,6 +46,7 @@ export function layers(model, camera, restore, walk, inspect) {
       No se pudo iniciar el recorrido. <button id="retry">Reintentar</button>
     </div>
     <dialog aria-labelledby="title"><h2 id="title">Capas</h2>
+    ${bevy?"":'<label>Sector<select id="district"><option value="costanera">Costanera · Tobalaba</option><option value="centro">Santa Lucía · Bellavista</option></select></label>'}
     <label>Mapa OSM<select id="date"><option value="">25 dic 2026</option><option value="2024">1 ene 2024</option></select></label>
     <label>Terreno<select id="terrain"><option value="">Plano</option><option>GEDTM30</option><option>ANADEM</option></select></label>
     ${Object.entries(names).map(([id,name])=>`<label>${name}<input type="checkbox" value="${id}" ${shown(id)?"checked":""}></label>`).join("")}
@@ -59,11 +60,20 @@ export function layers(model, camera, restore, walk, inspect) {
   const date=root.querySelector("#date");
   date.onchange=()=>{
     if(!bevy)root.querySelector("#poi").hidden=!!date.value;
-    select.disabled=!!date.value;
+    select.disabled=central||!!date.value;
     if(date.value)select.value="";
   };
   root.querySelector("#walk").hidden=historical;
-  historyList(root,restore);
+  const district=root.querySelector("#district");
+  if(central){
+    date.disabled=true;
+    select.disabled=true;
+    root.querySelector("#history").hidden=true;
+    root.querySelector("#poi + p").textContent="Ensayo 2026 · Santa Lucía, Lastarria, Bellas Artes, Baquedano y Bellavista. Solo GEDTM30.";
+    const credit=root.querySelector('a');
+    credit.href="https://github.com/N9199/OpenRM/blob/main/docs/centro.md";
+    credit.textContent="Fuentes y límites de Santiago Centro";
+  }else historyList(root,restore);
   const open = root.querySelector("#open");
   const error=root.querySelector("#walkError");
   function startWalk(){
@@ -104,6 +114,7 @@ export function layers(model, camera, restore, walk, inspect) {
   document.head.append(style);
   open.textContent = "Capas · " + (historical?"2024":model || "Plano");
   open.onclick = () => {
+    if(district)district.value=central?"centro":"costanera";
     date.value=historical?"2024":""; date.onchange();
     select.value = model || "";
     for (const input of root.querySelectorAll("input")) input.checked = input.closest("#poi")
@@ -113,6 +124,12 @@ export function layers(model, camera, restore, walk, inspect) {
   root.querySelector("#cancel").onclick = () => dialog.close();
   root.querySelector("#apply").onclick = () => {
     const url = new URL(location.href);
+    if(district && district.value!==(central?"centro":"costanera")){
+      url.search=district.value==="centro"?"?area=centro":"?terrain=GEDTM30";
+      url.hash="";
+      location.assign(url);
+      return;
+    }
     const off = [...root.querySelectorAll("input:not(#poi input):not(:checked)")].map(i=>i.value);
     const poi=[...root.querySelectorAll("#poi input:checked")].map(i=>i.value);
     if(!bevy && !date.value)url.searchParams.set("poi",poi.join(",")||"none");
@@ -134,7 +151,7 @@ export function layers(model, camera, restore, walk, inspect) {
   // Restore the previous orbit first. Walking must be the final camera
   // assignment, and Salir should return to the restored orbit.
   const params=new URLSearchParams(location.search);
-  if(!historical && /^(1|159710317|159710318|985856806|1569689111|1569689113|1167248715)$/.test(params.get("walk"))){
+  if(!historical && (central?/^[1-5]$/:/^(1|159710317|159710318|985856806|1569689111|1569689113|1167248715)$/).test(params.get("walk"))){
     if(!model && params.has("terrain"))error.hidden=false;
     else startWalk();
   }

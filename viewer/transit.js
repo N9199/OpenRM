@@ -1,12 +1,13 @@
+import {asset,area} from "./snapshots.js";
 // Point symbols only. No physical entrances, shelters or collision solids inferred.
 export async function transitMarkers(T, scene, terrain, release, kinds) {
   if(!kinds.some(k=>k==="bus"||k==="metro"))return [];
-  const url=new URL("../data/costanera/transit.json",import.meta.url);
+  const url=asset("transit.json");
   url.searchParams.set("v",new URL(import.meta.url).searchParams.get("v")||release);
   const result=await fetch(url);
   if(!result.ok)throw Error("Transit "+result.status);
   const data=await result.json();
-  if(data.release!==release)throw Error("Transit snapshot mismatch");
+  if(data.release!==release || (data.id||"costanera")!==area)throw Error("Transit snapshot mismatch");
   const materials=new Map(), markers=[];
   for(const point of data.points){
     const {kind,x,z}=point;

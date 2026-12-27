@@ -1,13 +1,13 @@
-import {historical,compare} from "./snapshots.js";
+import {historical,compare,central,area} from "./snapshots.js";
 import {proposal} from "./proposal.js";
 import {contains,segment} from "./ground.js";
 import {resolve} from "./model.js";
 import {shown} from "./layers.js";
 
-const title={zebra:"Cruce demarcado",sanCarlos:"Canal San Carlos",sanBed:"Lecho del canal",canalWall:"Muro del canal",nosing:"Escalera de Metro",metro:"Escalera de Metro",lining:"Acceso al Metro",flight:"Escalera de la pasarela",steps:"Escalera",viaduct:"Pasarela elevada",parapet:"Pretil de pasarela",land:"Suelo",bridge:"Puente",rail:"Pretil",stripe:"Demarcación",girder:"Viga",
+const title={cycle:"Ciclovía",zebra:"Cruce demarcado",sanCarlos:"Canal San Carlos",sanBed:"Lecho del canal",canalWall:"Muro del canal",nosing:"Escalera de Metro",metro:"Escalera de Metro",lining:"Acceso al Metro",flight:"Escalera de la pasarela",steps:"Escalera",viaduct:"Pasarela elevada",parapet:"Pretil de pasarela",land:"Suelo",bridge:"Puente",rail:"Pretil",stripe:"Demarcación",girder:"Viga",
   wall:"Talud del cauce",water:"Agua",bed:"Lecho",walk:"Vía peatonal",major:"Avenida",road:"Calle",
   park:"Área verde",canal:"Canal",river:"Río"};
-const width={bridge:5.5,road:3.5,major:6,walk:1.15,river:17,canal:3.5};
+const width={cycle:1.15,bridge:5.5,road:3.5,major:6,walk:1.15,river:17,canal:3.5};
 const category=k=>({zebra:"walk",sanCarlos:"canal",sanBed:"canal",canalWall:"canal",nosing:"walk",metro:"walk",lining:"walk",flight:"walk",steps:"walk",viaduct:"walk",parapet:"walk",rail:"bridge",stripe:"bridge",girder:"bridge",bed:"river",wall:"river",water:"river"}[k]||k);
 const report="https://repositoriodirplan.mop.gob.cl/biblioteca/handle/20.500.12140/25855";
 const root=new URL("../",import.meta.url);
@@ -91,6 +91,7 @@ function trace(values,terrain,rows,edits,u,v,pickShell) {
 }
 
 export function inspector(scene,terrain,rows,edits={},plan,pickShell) {
+  const datum=scene.datum??612;
   const dialog=document.createElement("dialog");
   dialog.id="evidence";
   dialog.setAttribute("aria-label","Ficha de evidencia");
@@ -127,8 +128,13 @@ export function inspector(scene,terrain,rows,edits={},plan,pickShell) {
   function sources(){
     if(terrain){
       heading("Relieve · "+terrain.model);
+      if(central){
+        p("GEDTM30 · grilla interpolada, referencia local "+datum+" m. Desniveles y puentes aproximados.");
+        put("a","Ho y Hengl · CC BY 4.0",repo+"/blob/main/docs/centro.md");
+      }else{
       p("Grilla de 30 m filtrada e interpolada. Las cotas locales usan un cero provisional de 612 m.");
       put("a","Créditos y condiciones · perfil no comercial",new URL("experiments/terrain/",root));
+      }
     }
     put("a","© colaboradores de OpenStreetMap · ODbL","https://www.openstreetmap.org/copyright");
   }
@@ -142,7 +148,7 @@ export function inspector(scene,terrain,rows,edits={},plan,pickShell) {
     heading("Representación");
     const [height,type]=resolve(row,edits);
     p(height+" m · "+["altura etiquetada","estimación de 3,2 m por piso","valor supuesto","ensayo local","corrección revisada"][type]);
-    if(terrain)p("Base estimada "+(612+terrain.bases[id][0]).toFixed(1)+" m · mediana de los vértices.");
+    if(terrain)p("Base estimada "+(datum+terrain.bases[id][0]).toFixed(1)+" m · mediana de los vértices.");
     if(plan){
       const overlaps=new Set(plan.owners.filter(ids=>ids.includes(id)).flat());
       overlaps.delete(id);
@@ -156,6 +162,16 @@ export function inspector(scene,terrain,rows,edits={},plan,pickShell) {
           osm(way);
         }
       }
+    }
+    if(!historical){
+      heading("Revisión geométrica");
+      const status=p("Consultando cruces de datos…");
+      read("data/"+area+"/review.json").then(report=>{
+        const hit=report.building_asphalt_m2.find(([way])=>way===id);
+        status.textContent=hit?"Superposición con calzada estimada · "+hit[1]+" m². Revisar nivel y ancho.":"Sin superposición con calzada de 1 m² o más.";
+        if(report.height_mm_levels.some(([way])=>way===id))status.textContent+=" Altura y estimación por pisos difieren en al menos 10 m.";
+      }).catch(()=>status.textContent="Revisión sin cargar");
+      if(central){sources();return;}
     }
     heading("Comparación de fuentes");
     compare(row,p(""));
@@ -191,22 +207,23 @@ export function inspector(scene,terrain,rows,edits={},plan,pickShell) {
     if(k==="flight")p("Escalera OSM 159710317. Sentido de subida registrado. Ancho, altura y 30 peldaños ilustrativos. Sin acceso interior verificado.");
     if(k==="steps")p("Escalera registrada. Marcas ilustrativas. Sin cotas ni acceso interior verificados.");
     if(k==="viaduct" || k==="parapet")p("Viaducto peatonal OSM. Altura de ensayo de 5 m sobre los extremos. Escalera al oriente. Acceso al edificio sin verificar.");
-    p("UTM 19S · "+Math.round(x+350670)+" E · "+Math.round(6301153-z)+" N");
-    if(terrain)p("Cota del modelo · "+(612+y).toFixed(1)+" m aprox.");
+    p("UTM 19S · "+Math.round(x+scene.origin[0])+" E · "+Math.round(scene.origin[1]-z)+" N");
+    if(terrain)p("Cota del modelo · "+(datum+y).toFixed(1)+" m aprox.");
     if(terrain && walkHere && !document.body.classList.contains("walking") && shown("bridge") && shown("buildings") &&
-       ["viaduct","flight","metro","nosing","steps","land","bridge","road","major","walk","park","stripe"].includes(k)) {
+       ["viaduct","flight","metro","nosing","steps","land","bridge","road","major","walk","park","stripe","cycle"].includes(k)) {
       const button=put("button","Caminar desde aquí");
       button.onclick=()=>{
         if(walkHere({x,z,upper:k==="viaduct"||k==="flight",yaw:Math.atan2(view[3]-view[0],view[2]-view[5])})) dialog.close();
         else {button.textContent="Sin apoyo seguro en el modelo";button.disabled=true;}
       };
     }
-    if(k==="land")p(terrain?"Terreno suavizado y ajustado junto al río.":"Plano de referencia sin altimetría.");
-    if(category(k)==="river" && terrain){
+    if(k==="land")p(central?"Terreno estimado a partir de GEDTM30.":terrain?"Terreno suavizado y ajustado junto al río.":"Plano de referencia sin altimetría.");
+    if(central && ["river","bridge"].includes(category(k)))p("Cauce y pasos estimados desde ejes OSM y terreno. Sin cotas de ingeniería.");
+    if(!central && category(k)==="river" && terrain){
       p("Perfil longitudinal adaptado de las figuras 22, 29 y 35. Fuera de cobertura se supone una caída de 12 m/km. Ancho y taludes ilustrativos. El agua se dibuja 35 cm sobre el lecho.");
       put("a","INH · MOP · DOH, 2017 · Kimen",report);
     }
-    if(category(k)==="bridge" && terrain){
+    if(!central && category(k)==="bridge" && terrain){
       const name=({14810222:"Padre Letelier",20946920:"Suecia",23476839:"Los Leones"})[candidates[0]?.id];
       p(name?"Correspondencia propuesta con "+name+" de la tabla 3. Rasante interpolada en tres puntos. Ancho y pretiles estimados.":"Geometría esquemática. No se asignó una rasante medida a esta vía.");
       put("a","INH · MOP · DOH, 2017 · Tabla 3",report);
@@ -220,12 +237,12 @@ export function inspector(scene,terrain,rows,edits={},plan,pickShell) {
       for(const c of candidates.slice(0,5)){
         const line=p((title[c.k]||c.k)+" · "+c.d.toFixed(1)+" m");
         osm(c.id);
-        read(historical?"data/costanera/2024/tags.json":"data/costanera/tags.json").then(tags=>{
+        read("data/"+area+(historical?"/2024":"")+"/tags.json").then(tags=>{
           if(tags[c.id])line.textContent+=" · "+Object.entries(tags[c.id]).map(([a,b])=>a+"="+b).join(" · ");
         }).catch(()=>line.textContent+=" · etiquetas no disponibles");
       }
     }
-    if(["walk","road","major","park"].includes(k)){
+    if(!central && ["walk","road","major","park"].includes(k)){
       const out=p("");
       read("data/costanera/2024/selectors.json").then(roles=>{
         const near=roles.filter(r=>Math.hypot(r.x-x,r.z-z)<15);

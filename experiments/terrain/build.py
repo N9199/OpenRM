@@ -10,6 +10,7 @@ from pathlib import Path
 import numpy as np
 import pyproj
 import rasterio
+import streets
 import shapely as s
 
 here = Path(__file__).resolve().parent
@@ -128,13 +129,7 @@ plaza=land.difference(holes)
 stairs_pad=s.union_all([s.LineString(p).buffer(1.85,join_style="mitre") for _,p in descents.values()])
 
 def street_width(i,k):
-    t=facts.get(i,{})
-    try:
-        width=float(t.get("width",0))
-        if 2<=width<=35:return width
-    except ValueError:pass
-    n=t.get("lanes","")
-    return 3.2*int(n) if n.isdigit() and 1<=int(n)<=8 else (12 if k=="major" else 7)
+    return streets.width(facts.get(i,{}),k)[0]
 
 def surface_rules(flat=False):
     shapes={k:[] for k in ("park","road","major","walk","bridge","canal","zebra")}
@@ -153,9 +148,7 @@ def surface_rules(flat=False):
             normal=(b-a)[::-1]*[-1,1]/line.length
             line=s.LineString([a,a+0.28*(b-a)+1.75*normal,a+0.52*(b-a)+1.75*normal,b])
         if k=="walk" and facts.get(i,{}).get("crossing") in ("marked","zebra"):
-            for start in np.arange(0,line.length-0.2,0.85):
-                a,b=[np.array(line.interpolate(t).coords[0]) for t in (start,min(start+0.42,line.length))]
-                shapes["zebra"].append(s.LineString([a,b]).buffer(1.15,cap_style="flat"))
+            shapes["zebra"].extend(streets.bars(line))
             # Keep the approach on each side. Asphalt clips only the middle.
         width={"walk":2.3,"bridge":11,"canal":7}.get(k) or street_width(i,k)
         shapes[k].append(line.buffer(width/2,cap_style="round" if k=="walk" else "flat",quad_segs=2,join_style="bevel"))
@@ -163,13 +156,14 @@ def surface_rules(flat=False):
     # primary class owning overlaps. Preserve the landing around mapped stairs.
     base=extent if flat else plaza
     areas={k:s.union_all(v).intersection(base) for k,v in shapes.items()}
-    areas["major"]=areas["major"].difference(stairs_pad)
-    areas["road"]=areas["road"].difference(stairs_pad.union(areas["major"]))
-    asphalt=areas["road"].union(areas["major"])
-    areas["walk"]=areas["walk"].union(stairs_pad.intersection(base)).difference(asphalt)
-    assert asphalt.intersection(stairs_pad).area<1e-6
-    assert asphalt.intersection(areas["walk"]).area<1e-6
-    areas["zebra"]=areas["zebra"].intersection(asphalt)
+    metrics=streets.partition(areas,base,stairs_pad)
+    if not flat:
+        decisions={i:streets.width(facts.get(i,{}),k) for k,p,i in ground if k in ("road","major")}
+        report=streets.audit(scene,areas,metrics,decisions)
+        report["axis_adjustments_m"]={1192569135:1.75}
+        folder=here/"generated"
+        folder.mkdir(exist_ok=True)
+        (folder/"review.json").write_text(json.dumps(report,separators=(",",":")))
     for k in ("park","road","major"):
         areas[k]=areas[k].difference(cut)
     return areas

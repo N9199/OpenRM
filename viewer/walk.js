@@ -6,6 +6,8 @@ export const crossings = new Map([[20946920,"Suecia"],[23476839,"Los Leones"],
   [14810222,"Padre Letelier"],[110768615,"Nueva Tobalaba (OSM)"],[35610253,"Nueva Tajamar (OSM)"],[159710318,"Pasarela · ensayo"],[159710317,"Escalera · Costanera"],[985856806,"Metro Tobalaba · C"],[1569689111,"Metro Tobalaba · A"],[1569689113,"Metro Tobalaba · D"],[1167248715,"Metro Los Leones · A"]]);
 
 export function pedestrian({scene, terrain, view, pose, restore, info}) {
+  const starts=scene.starts;
+  const options=starts?new Map(starts.map(([id,name])=>[id,name])):crossings;
   let hint="", grid, at, yaw, pitch, previous, last, frame, dragging, stick, blocked;
   const keys=new Set();
   const host=document.createElement("div");
@@ -36,7 +38,7 @@ export function pedestrian({scene, terrain, view, pose, restore, info}) {
       @media(max-height:450px){#walkStatus{top:62px}#bottom{bottom:8px}}
     </style>
     <div hidden id="hud" aria-label="Recorrido a pie">
-      <div id="bar"><select aria-label="Inicio del recorrido">${[...crossings].map(([id,name])=>`<option value="${id}">${name}</option>`).join("")}</select><button id="exit">Salir</button></div>
+      <div id="bar"><select aria-label="Inicio del recorrido">${[...options].map(([id,name])=>`<option value="${id}">${name}</option>`).join("")}</select><button id="exit">Salir</button></div>
       <div id="walkStatus"></div><div id="target"></div>
       <button id="return" hidden>↶ Volver hacia el centro</button>
       <div id="bottom">
@@ -50,14 +52,26 @@ export function pedestrian({scene, terrain, view, pose, restore, info}) {
   function draw(){
     const {x,y,z}=at, c=32*Math.cos(pitch);
     pose([x,y+1.65,z,x+c*Math.sin(yaw),y+1.65+32*Math.sin(pitch),z-c*Math.cos(yaw)]);
-    $("#return").hidden=Math.max(Math.abs(x),Math.abs(z))<732;
+    $("#return").hidden=Math.max(Math.abs(x),Math.abs(z))<(scene.radius||750)-18;
     const state=hint || (blocked?"Desnivel o cauce · Gira":at.upper?"Pasarela · altura supuesta":at.kind==="bridge"?"Sobre el puente":"En tierra");
-    const label=state+" · "+terrain.model+" · "+(612+y).toFixed(1)+" m aprox.";
+    const label=state+" · "+terrain.model+" · "+((scene.datum??612)+y).toFixed(1)+" m aprox.";
     if($("#walkStatus").textContent!==label) $("#walkStatus").textContent=label;
     hud.dataset.x=x.toFixed(2); hud.dataset.z=z.toFixed(2); hud.dataset.surface=at.kind;
   }
+  if(starts){
+    const link=$("#credit a:last-child");
+    link.textContent="GEDTM30 · Ho y Hengl · CC BY";
+    link.href="https://github.com/N9199/OpenRM/blob/main/docs/centro.md";
+  }
   function start(){
     const id=Number($("select").value);
+    if(starts){
+      const [,name,x,z,angle]=starts.find(r=>r[0]===id);
+      at=grid.place(x,z);
+      if(!at){exit();return;}
+      yaw=angle;pitch=id===1?-0.28:-0.08;blocked=false;hint=name+" · recorrido experimental";draw();
+      return;
+    }
     const entry=terrain.nav.metro?.find(m=>m.way===id);
     if(entry){
       const [[x,z],[u,v]]=entry.path;
@@ -155,7 +169,7 @@ export function pedestrian({scene, terrain, view, pose, restore, info}) {
       draw();
     }else{
       const requested=Number(new URLSearchParams(location.search).get("walk"));
-      $("select").value=String(crossings.has(requested)?requested:20946920);
+      $("select").value=String(options.has(requested)?requested:options.keys().next().value);
       start();
     }
     last=performance.now();

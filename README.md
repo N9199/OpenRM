@@ -2,9 +2,11 @@
 
 [Compare Mapocho terrain on mobile](https://n9199.github.io/OpenRM/experiments/terrain/) · [Sources and noncommercial conditions](experiments/terrain/README.md) · [Backlog](BACKLOG.md)
 
-An open, 1:1 model of the Región Metropolitana de Santiago, Chile. **Relieve** is the working name. Our first square kilometre spans Los Leones, Costanera and Tobalaba.
+An open, 1:1 model of the Región Metropolitana de Santiago, Chile. **Relieve** is the working name. Our first 1.5 km square spans Los Leones, Costanera and Tobalaba.
 
 The goal is to let someone explore a street, inspect the source of a building height, contribute a correction and revisit the earlier model. Keep evidence, interpretation and rendering separate so each can evolve independently.
+
+[Explore Santiago Centro](https://n9199.github.io/OpenRM/?area=centro) · [Foundational review, sources and limitations](docs/centro.md). Switch between the two Three.js areas with **Capas → Sector**. Centro covers Santa Lucía, Lastarria, Bellas Artes, Baquedano and part of Bellavista.
 
 ## First area
 

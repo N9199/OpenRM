@@ -49,6 +49,11 @@ def package(output):
         assert (ROOT/terrain/(model+".heights")).stat().st_size == 4*meta["side"]**2
         for suffix in (".json",".bin",".heights",".nav.json"):
             shutil.copy(ROOT/terrain/(model+suffix),output/terrain/(model+suffix))
+    shutil.copy(terrain/"review.json",base/"review.json")
+    district=terrain/"centro"
+    info=json.loads((district/"scene.json").read_bytes())
+    assert info["id"]=="centro" and info["release"]==current["release"]
+    shutil.copytree(district,output/"data/centro")
     files={p.relative_to(output).as_posix():sha256(p.read_bytes()).hexdigest()
            for p in sorted(output.rglob("*")) if p.is_file()}
     manifest=dict(schema=1,scenes=[old["release"],current["release"]],
