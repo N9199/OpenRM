@@ -56,6 +56,21 @@ for(const model of ["ANADEM","GEDTM30"]){
   const below=idx.place(mid.x,mid.z);
   assert.ok(!idx.move(below,dx/4,dz/4).upper);
   assert.ok(idx.move(mid,5,0).upper);
+  assert.equal(terrain.nav.metro.length,4);
+  for(const m of terrain.nav.metro){
+    const [a,b]=m.path;
+    const len=Math.hypot(b[0]-a[0],b[1]-a[1]);
+    const start=idx.place(a[0]-0.5*(b[0]-a[0])/len,a[1]-0.5*(b[1]-a[1])/len);
+    assert.ok(start && start.kind==="land",m.way);
+    let pos=start;
+    for(const [x,z] of m.path.slice(1))pos=idx.move(pos,x-pos.x,z-pos.z);
+    const [x,z]=m.path.at(-1);
+    const gap=Math.hypot(x-pos.x,z-pos.z);
+    assert.ok(gap>0.30 && gap<0.55 && pos.kind==="metro" && start.y-pos.y>0.8,m.way+" gap "+gap);
+    for(const [x,z] of m.path.slice(0,-1).reverse())pos=idx.move(pos,x-pos.x,z-pos.z);
+    pos=idx.move(pos,start.x-pos.x,start.z-pos.z);
+    assert.ok(pos.kind==="land" && Math.hypot(pos.x-start.x,pos.z-start.z)<0.001,m.way);
+  }
   const curb=idx.place(644.2,93.8);
   assert.ok(Math.abs(idx.move(curb,-0.00755,-0.02383).y-curb.y)<0.003);
   assert.equal(idx.place(751,0),null);

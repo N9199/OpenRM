@@ -3,7 +3,7 @@ import { visible } from "./model.js";
 import { shown } from "./layers.js";
 
 export const crossings = new Map([[20946920,"Suecia"],[23476839,"Los Leones"],
-  [14810222,"Padre Letelier"],[110768615,"Nueva Tobalaba (OSM)"],[35610253,"Nueva Tajamar (OSM)"],[159710318,"Pasarela · ensayo"],[159710317,"Escalera · Costanera"]]);
+  [14810222,"Padre Letelier"],[110768615,"Nueva Tobalaba (OSM)"],[35610253,"Nueva Tajamar (OSM)"],[159710318,"Pasarela · ensayo"],[159710317,"Escalera · Costanera"],[985856806,"Metro Tobalaba · C"],[1569689111,"Metro Tobalaba · A"],[1569689113,"Metro Tobalaba · D"],[1167248715,"Metro Los Leones · A"]]);
 
 export function pedestrian({scene, terrain, view, pose, restore, info}) {
   let hint="", grid, at, yaw, pitch, previous, last, frame, dragging, stick, blocked;
@@ -58,6 +58,15 @@ export function pedestrian({scene, terrain, view, pose, restore, info}) {
   }
   function start(){
     const id=Number($("select").value);
+    const entry=terrain.nav.metro?.find(m=>m.way===id);
+    if(entry){
+      const [[x,z],[u,v]]=entry.path;
+      yaw=Math.atan2(u-x,z-v);
+      at=grid.place(x-3*Math.sin(yaw),z+3*Math.cos(yaw))||grid.place(x,z);
+      if(!at){exit();return;}
+      pitch=-0.30;hint="Metro · acceso "+entry.ref+" · profundidad estimada";blocked=false;draw();
+      return;
+    }
     if(terrain.nav.flight?.id===id){
       const {a:[x,z],b:[u,v]}=terrain.nav.flight;
       yaw=Math.atan2(u-x,z-v);

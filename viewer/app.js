@@ -5,7 +5,7 @@ import {exterior} from "./shell.js";
 import { snapshot, historical } from "./snapshots.js";
 import { inspector } from "./evidence.js";
 import { pedestrian } from "./walk.js";
-import { layers, shown } from "./layers.js";
+import { layers, shown, pointLayers } from "./layers.js";
 import * as T from "../vendor/three.module.min.js";
 import { OrbitControls } from "../vendor/OrbitControls.js";
 import { resolve, visible, colors } from "./model.js";
@@ -58,12 +58,26 @@ async function init3D() {
   renderer.shadowMap.autoUpdate = false;
   const scene = new T.Scene(),
     camera = new T.PerspectiveCamera(44, 1, 1, 6000);
-  const markers=historical?[]:await transitMarkers(T,scene,terrain,data.release).catch(err=>{
+  const markers=historical?[]:await transitMarkers(T,scene,terrain,data.release,pointLayers).catch(err=>{
     console.warn(err);
     $("hint").dataset.failed="transit";
     return [];
   });
   canvas.dataset.markers=markers.length;
+  let streetTriangles=0;
+  if(!historical && pointLayers.includes("street")){
+    try{
+      const {streetObjects}=await import("./street.js");
+      const street=await streetObjects(T,scene,terrain,data.release,data.buildings);
+      canvas.dataset.street=street.count;
+      streetTriangles=street.triangles;
+    }catch(error){console.warn(error);$("hint").dataset.failed="street";}
+  }
+  function symbolHit(ray){
+    return ray.intersectObjects(markers.filter(m=>m.visible))
+      .filter(h=>Math.hypot(h.uv.x-0.5,h.uv.y-0.5)<0.48)
+      .sort((a,b)=>b.object.renderOrder-a.object.renderOrder||a.distance-b.distance)[0];
+  }
   const controls = new OrbitControls(camera, canvas);
   const view = () => [...camera.position.toArray(), ...controls.target.toArray()];
   const restore = values => {
@@ -86,7 +100,8 @@ async function init3D() {
     const ray=new T.Raycaster();
     camera.updateMatrixWorld();
     ray.setFromCamera({x:u/camera.aspect,y:v},camera);
-    const hit=ray.intersectObjects([blocks,...markers])[0];
+    const symbol=symbolHit(ray),wall=ray.intersectObject(blocks)[0];
+    const hit=symbol && symbol.object.material.depthTest && wall?.distance<symbol.distance?wall:symbol||wall;
     if(hit?.object.isSprite)return {point:hit.object.userData.point,distance:hit.distance};
     if(hit)return {row:hit.object.userData.rows[hit.faceIndex],distance:hit.distance};
   });
@@ -312,9 +327,14 @@ async function init3D() {
   function draw() {
     if (pending != null) cancelAnimationFrame(pending);
     pending = null;
+    const overhead=controls.enabled && camera.position.y-controls.target.y>55;
     for(const m of markers){
-      const size=18*camera.position.distanceTo(m.position)/(camera.projectionMatrix.elements[5]*innerHeight/2);
-      m.scale.setScalar(Math.min(55,Math.max(1.1,size)));
+      m.position.copy(!overhead && m.userData.sign || m.userData.anchor);
+      const range=camera.position.distanceTo(m.position);
+      m.visible=controls.enabled || range<115;
+      m.material.depthTest=!overhead;
+      const size=(m.userData.point.kind==="metro"?30:24)*range/(camera.projectionMatrix.elements[5]*innerHeight/2);
+      m.scale.setScalar(Math.max(0.45,size));
     }
     renderer.render(scene, camera);
     canvas.dataset.triangles = renderer.info.render.triangles;
@@ -342,7 +362,7 @@ async function init3D() {
     if(plan)exterior(plan,rows,terrain?.bases,edits,
       (a,b,c,row)=>batch3.tri(a,b,c,palette.get(row),row));
     blocks = tileMesh(T, batch3.mesh(true));
-    canvas.dataset.totalTriangles = ground.userData.triangles + blocks.userData.triangles + markers.length*2;
+    canvas.dataset.totalTriangles = ground.userData.triangles + blocks.userData.triangles + markers.length*2 + streetTriangles;
     layer.add(blocks);
     scene.background = new T.Color(evening ? "#edb69e" : "#c8e0e7");
     scene.fog = new T.FogExp2(scene.background, evening ? 0.00072 : 0.00036);
@@ -408,7 +428,10 @@ async function init3D() {
       { x: (2 * x) / innerWidth - 1, y: 1 - (2 * y) / innerHeight },
       camera,
     );
-    let hit = ray.intersectObjects([blocks,...markers])[0];
+    const symbol=symbolHit(ray);
+    if(symbol && !symbol.object.material.depthTest)return symbol.object.userData.point;
+    const wall=ray.intersectObject(blocks)[0];
+    const hit=symbol && (!wall||symbol.distance<wall.distance)?symbol:wall;
     if(hit?.object.isSprite){
       if(ray.intersectObject(ground)[0]?.distance<hit.distance)return;
       return hit.object.userData.point;
@@ -430,7 +453,7 @@ async function init3D() {
   });
   resize();
   $("hint").textContent =
-    $("hint").dataset.failed ? "No se pudo cargar el transporte" :
+    $("hint").dataset.failed ? "No se pudo cargar una capa opcional" :
     matchMedia("(pointer: coarse)").matches
       ? "Arrastra para mirar · Pellizca para acercar · Toca un edificio"
       : "Arrastra para mirar · Alt + arrastrar para orbitar · WASD · Q subir · E bajar";

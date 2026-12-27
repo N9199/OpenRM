@@ -21,6 +21,9 @@ def package(output):
     transit = json.loads((DATA/"transit.json").read_bytes())
     assert transit["release"] == current["release"]
     assert len({p["id"] for p in transit["points"]}) == len(transit["points"])
+    street=json.loads((DATA/"street.json").read_bytes())
+    assert street["source"]==transit["source"] and street["release"]==current["release"]
+    shutil.copy(DATA/"street.json",base/"street.json")
     shutil.copy(DATA/"transit.json",base/"transit.json")
     (base / "journal-delta.jsonl").write_text("".join(encode(t)+"\n" for t in delta))
     with (base / "tags.json").open("w") as f:

@@ -5,6 +5,7 @@ const names = {
   park: "Parques", water: "Agua y canales", bridge: "Puentes",
 };
 const group = {steps:"walk",flight:"bridge",viaduct:"bridge",parapet:"bridge",major:"road", river:"water", canal:"water", rail:"bridge", girder:"bridge", stripe:"bridge"};
+export const pointLayers=(new URLSearchParams(location.search).get("poi")??"bus,metro").split(",");
 const hidden = new Set(new URLSearchParams(location.search).get("hide")?.split(","));
 export const shown = kind => !Object.hasOwn(names, group[kind] ?? kind) || !hidden.has(group[kind] ?? kind);
 
@@ -48,7 +49,7 @@ export function layers(model, camera, restore, walk, inspect) {
     <label>Mapa OSM<select id="date"><option value="">25 dic 2026</option><option value="2024">1 ene 2024</option></select></label>
     <label>Terreno<select id="terrain"><option value="">Plano</option><option>GEDTM30</option><option>ANADEM</option></select></label>
     ${Object.entries(names).map(([id,name])=>`<label>${name}<input type="checkbox" value="${id}" ${shown(id)?"checked":""}></label>`).join("")}
-    ${bevy?"":'<div id="poi"><label>Paradas de bus<input type="checkbox" value="bus"></label><label>Accesos al Metro<input type="checkbox" value="metro"></label></div>'}
+    ${bevy?"":'<div id="poi"><label>Paradas de bus<input type="checkbox" value="bus"></label><label>Accesos al Metro<input type="checkbox" value="metro"></label><label>Árboles, bancas y faroles · ensayo<input type="checkbox" value="street"></label></div>'}
     <p>2024 usa el plano. El relieve y el recorrido corresponden al ensayo de 2026. Al aplicar se recarga la vista.</p>
     <details id="history"><summary style="cursor:pointer;padding:8px 0">Historial peatonal · 2024 → 2026</summary><p></p></details>
     <p><a href="${new URL("../experiments/terrain/",import.meta.url)}">Fuentes y uso no comercial del perfil del río</a></p>
@@ -106,7 +107,7 @@ export function layers(model, camera, restore, walk, inspect) {
     date.value=historical?"2024":""; date.onchange();
     select.value = model || "";
     for (const input of root.querySelectorAll("input")) input.checked = input.closest("#poi")
-      ? (params.get("poi")||"").split(",").includes(input.value) : shown(input.value);
+      ? pointLayers.includes(input.value) : shown(input.value);
     dialog.showModal();
   };
   root.querySelector("#cancel").onclick = () => dialog.close();
@@ -114,7 +115,7 @@ export function layers(model, camera, restore, walk, inspect) {
     const url = new URL(location.href);
     const off = [...root.querySelectorAll("input:not(#poi input):not(:checked)")].map(i=>i.value);
     const poi=[...root.querySelectorAll("#poi input:checked")].map(i=>i.value);
-    if(poi.length && !date.value)url.searchParams.set("poi",poi.join(","));
+    if(!bevy && !date.value)url.searchParams.set("poi",poi.join(",")||"none");
     else url.searchParams.delete("poi");
     url.searchParams.delete("walk");
     for (const [k,v] of [["snapshot",date.value],["terrain",select.value],["hide",off.join(",")]]) {
@@ -133,7 +134,7 @@ export function layers(model, camera, restore, walk, inspect) {
   // Restore the previous orbit first. Walking must be the final camera
   // assignment, and Salir should return to the restored orbit.
   const params=new URLSearchParams(location.search);
-  if(!historical && /^(1|159710317|159710318)$/.test(params.get("walk"))){
+  if(!historical && /^(1|159710317|159710318|985856806|1569689111|1569689113|1167248715)$/.test(params.get("walk"))){
     if(!model && params.has("terrain"))error.hidden=false;
     else startWalk();
   }

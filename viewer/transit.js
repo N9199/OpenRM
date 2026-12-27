@@ -1,6 +1,5 @@
 // Point symbols only. No physical entrances, shelters or collision solids inferred.
-export async function transitMarkers(T, scene, terrain, release) {
-  const kinds=new URLSearchParams(location.search).get("poi")?.split(",") || [];
+export async function transitMarkers(T, scene, terrain, release, kinds) {
   if(!kinds.some(k=>k==="bus"||k==="metro"))return [];
   const url=new URL("../data/costanera/transit.json",import.meta.url);
   url.searchParams.set("v",new URL(import.meta.url).searchParams.get("v")||release);
@@ -24,11 +23,21 @@ export async function transitMarkers(T, scene, terrain, release) {
       c.fillText(kind==="metro"?"M":"BUS",64,66);
       const map=new T.CanvasTexture(canvas);
       map.colorSpace=T.SRGBColorSpace;
-      materials.set(kind,new T.SpriteMaterial({map,alphaTest:0.4,transparent:false}));
+      materials.set(kind,new T.SpriteMaterial({map,alphaTest:0.4,transparent:true,depthWrite:false}));
     }
     const icon=new T.Sprite(materials.get(kind));
+    icon.renderOrder=kind==="metro"?3:2;
     icon.position.set(x,(terrain?.sample([10*x,10*z])||0)+2.6,z);
     icon.userData.point=point;
+    icon.userData.anchor=icon.position.clone();
+    const entry=terrain?.nav.metro?.find(m=>m.node===point.id);
+    if(entry){
+      // Set the walking sign just inside the end wall. The overhead symbol
+      // uses the original node even when the entrance is inside a footprint.
+      const [ax,az]=entry.path.at(-1),[bx,bz]=entry.path.at(-2);
+      const offset=0.27/Math.hypot(bx-ax,bz-az);
+      icon.userData.sign=new T.Vector3(ax+(bx-ax)*offset,entry.y+0.55-Math.min(1.45,entry.depth*0.48),az+(bz-az)*offset);
+    }
     scene.add(icon);
     markers.push(icon);
   }

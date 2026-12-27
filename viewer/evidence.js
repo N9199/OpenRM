@@ -4,11 +4,11 @@ import {contains,segment} from "./ground.js";
 import {resolve} from "./model.js";
 import {shown} from "./layers.js";
 
-const title={flight:"Escalera de la pasarela",steps:"Escalera",viaduct:"Pasarela elevada",parapet:"Pretil de pasarela",land:"Suelo",bridge:"Puente",rail:"Pretil",stripe:"Demarcación",girder:"Viga",
+const title={nosing:"Escalera de Metro",metro:"Escalera de Metro",lining:"Acceso al Metro",flight:"Escalera de la pasarela",steps:"Escalera",viaduct:"Pasarela elevada",parapet:"Pretil de pasarela",land:"Suelo",bridge:"Puente",rail:"Pretil",stripe:"Demarcación",girder:"Viga",
   wall:"Talud del cauce",water:"Agua",bed:"Lecho",walk:"Vía peatonal",major:"Avenida",road:"Calle",
   park:"Área verde",canal:"Canal",river:"Río"};
 const width={bridge:5.5,road:3.5,major:6,walk:1.15,river:17,canal:3.5};
-const category=k=>({flight:"walk",steps:"walk",viaduct:"walk",parapet:"walk",rail:"bridge",stripe:"bridge",girder:"bridge",bed:"river",wall:"river",water:"river"}[k]||k);
+const category=k=>({nosing:"walk",metro:"walk",lining:"walk",flight:"walk",steps:"walk",viaduct:"walk",parapet:"walk",rail:"bridge",stripe:"bridge",girder:"bridge",bed:"river",wall:"river",water:"river"}[k]||k);
 const report="https://repositoriodirplan.mop.gob.cl/biblioteca/handle/20.500.12140/25855";
 const root=new URL("../",import.meta.url);
 const repo="https://github.com/N9199/OpenRM";
@@ -162,10 +162,14 @@ export function inspector(scene,terrain,rows,edits={},plan,pickShell) {
     if(!historical)proposal(dialog,scene,id);
     sources();
   }
-  function transit({id,version,kind,tags}){
+  function transit({id,version,kind,tags,stairs}){
     begin();
     put("h2",(kind==="metro"?"Acceso al Metro":"Parada de bus")+(tags.ref?" · "+tags.ref:""));
     if(tags.name)p(tags.name);
+    if(stairs){
+      osm(stairs.way);
+      p(terrain?.nav.metro?.some(m=>m.node===id)?"Escalera descendente estimada. Interior sin modelar.":"Escalera vinculada en OSM. Descenso sin modelar en esta vista.");
+    }
     p("Ubicación registrada en OSM. Símbolo ilustrativo. Servicio y acceso sin verificar.");
     put("a","OSM · nodo "+id+" · versión "+version,"https://www.openstreetmap.org/node/"+id+"/history/"+version);
   }
@@ -179,13 +183,18 @@ export function inspector(scene,terrain,rows,edits={},plan,pickShell) {
     const candidates=nearby(scene,x,z,kind);
     const k=kind||candidates[0]?.k||"land";
     put("h2",k==="stripe"?"Puente · demarcación central":title[k]||k);
+    if(k==="metro"||k==="lining"||k==="nosing"){
+      const m=terrain.nav.metro.find(d=>candidates.some(c=>c.id===d.way));
+      if(m)put("a","Metro · acceso "+m.ref+" · nodo "+m.node,"https://www.openstreetmap.org/node/"+m.node);
+      p("Conexión cartográfica. Ancho, profundidad y peldaños estimados. Sin acceso al interior.");
+    }
     if(k==="flight")p("Escalera OSM 159710317. Sentido de subida registrado. Ancho, altura y 30 peldaños ilustrativos. Sin acceso interior verificado.");
     if(k==="steps")p("Escalera registrada. Marcas ilustrativas. Sin cotas ni acceso interior verificados.");
     if(k==="viaduct" || k==="parapet")p("Viaducto peatonal OSM. Altura de ensayo de 5 m sobre los extremos. Escalera al oriente. Acceso al edificio sin verificar.");
     p("UTM 19S · "+Math.round(x+350670)+" E · "+Math.round(6301153-z)+" N");
     if(terrain)p("Cota del modelo · "+(612+y).toFixed(1)+" m aprox.");
     if(terrain && walkHere && !document.body.classList.contains("walking") && shown("bridge") && shown("buildings") &&
-       ["viaduct","flight","steps","land","bridge","road","major","walk","park","stripe"].includes(k)) {
+       ["viaduct","flight","metro","nosing","steps","land","bridge","road","major","walk","park","stripe"].includes(k)) {
       const button=put("button","Caminar desde aquí");
       button.onclick=()=>{
         if(walkHere({x,z,upper:k==="viaduct"||k==="flight",yaw:Math.atan2(view[3]-view[0],view[2]-view[5])})) dialog.close();

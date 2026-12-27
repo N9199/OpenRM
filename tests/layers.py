@@ -60,8 +60,8 @@ with sync_playwright() as pw:
         else:
             assert page.locator("#plan").get_attribute("class") == "active"
             canvas = page.locator("canvas")
-            assert int(canvas.get_attribute("data-total-triangles")) == 58188
-            assert 0 < int(canvas.get_attribute("data-triangles")) <= 58188
+            assert int(canvas.get_attribute("data-total-triangles")) == 58884
+            assert 0 < int(canvas.get_attribute("data-triangles")) <= 58884
         assert not errors, errors
         page.close()
     # Compare the central scene, excluding the controls. An active HUD and
@@ -192,4 +192,27 @@ with sync_playwright() as pw:
     page.wait_for_function("()=>document.querySelector('canvas')?.dataset.markers==='17'")
     assert not errors,errors
     print("PASS stairs inspection and independent transit layers")
+    page.goto(base+"?terrain=GEDTM30&walk=985856806")
+    page.locator("#hud").wait_for()
+    assert page.locator("canvas").get_attribute("data-markers")=="58"
+    # A loaded marker may still be buried, behind the HUD or outside the view.
+    pixels=Image.open(io.BytesIO(page.screenshot())).convert("RGB")
+    assert sum(n for n,(r,g,b) in pixels.getcolors(960*620)
+               if r>145 and g<55 and b<110)>100
+    page.keyboard.down("Shift")
+    page.keyboard.down("w")
+    page.wait_for_function("""()=>document.querySelector('#pedestrian')
+        .shadowRoot.querySelector('#hud').dataset.surface==='metro'""")
+    page.keyboard.up("w")
+    page.keyboard.up("Shift")
+    page.locator("#exit").click()
+    page.locator("#open").click()
+    for name in ("metro","bus"):
+        page.locator(f'input[value="{name}"]').uncheck()
+    page.locator('input[value="street"]').check()
+    page.locator("#apply").click()
+    page.wait_for_function("()=>document.querySelector('canvas')?.dataset.street==='991'")
+    assert page.locator("canvas").get_attribute("data-markers")=="0"
+    assert not errors,errors
+    print("PASS Metro descent and street detail switching")
     browser.close()

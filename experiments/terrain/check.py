@@ -39,9 +39,9 @@ def faces(color):
 
 
 area = 0
-for color in ("dfd7c5", "a78663", "c4ad86"):
+for color in ("735638","e4c59b","dfd7c5", "a78663", "c4ad86"):
     xyz, other = faces(color)
-    if color != "dfd7c5":
+    if color not in ("dfd7c5","e4c59b","735638"):
         assert np.array_equal(xyz, other)
     u, v, w = xyz.astype(float).transpose(1, 0, 2)
     area += abs(np.cross(v - u, w - u)[:, 1]).sum() / 2

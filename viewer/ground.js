@@ -41,12 +41,39 @@ export function groundIndex({nav, heights}, rows) {
   const along=(x,z,d)=>(x-d.a[0])*d.ux+(z-d.a[1])*d.uz;
   const across=(x,z,d)=>Math.abs((x-d.a[0])*d.uz-(z-d.a[1])*d.ux);
   const near=(lines,x,z,r)=>lines.some(line=>line.some((b,i)=>i && segment(x,z,line[i-1],b)<r));
+  const accesses=(nav.metro||[]).map(m=>{
+    let length=0;
+    const legs=m.path.slice(1).map((b,i)=>{
+      const leg=axis({a:m.path[i],b,offset:length});
+      length+=leg.len;
+      return leg;
+    });
+    return {...m,legs,length};
+  });
+  function metro(x,z,margin){
+    for(const m of accesses){
+      const first=m.legs[0],last=m.legs.at(-1);
+      if(along(x,z,first)<0)continue;
+      let best=Infinity,t;
+      for(const leg of m.legs){
+        const d=segment(x,z,leg.a,leg.b);
+        if(d<best){
+          best=d;
+          t=leg.offset+Math.max(0,Math.min(leg.len,along(x,z,leg)));
+        }
+      }
+      const end=along(x,z,last)-last.len;
+      if(best>m.width/2+margin || end>margin)continue;
+      if(best>m.width/2-margin || end>-margin)return null;
+      return {x,z,y:m.y-m.depth*t/m.length,kind:"metro",upper:false,ref:m.ref};
+    }
+  }
   function grade(x,z){
     const u=x/5+150,v=z/5+150,i=Math.min(299,Math.floor(u)),j=Math.min(299,Math.floor(v));
     const row=k=>heights[k*301+i]*(1-u+i)+heights[k*301+i+1]*(u-i);
     return row(j)*(1-v+j)+row(j+1)*(v-j);
   }
-  function floor(x,z,upper=false) {
+  function floor(x,z,upper=false,margin=0.35) {
     if(!Number.isFinite(x+z)||Math.max(Math.abs(x),Math.abs(z))>750)return null;
     if(upper && flight && across(x,z,flight)<=flight.width/2){
       const t=along(x,z,flight);
@@ -72,6 +99,8 @@ export function groundIndex({nav, heights}, rows) {
     }
     if(upper || contains(x,z,nav.bank))return null;
     if(near(nav.canals,x,z,3.5) && !near(nav.crossings,x,z,5.5))return null;
+    const entry=metro(x,z,margin);
+    if(entry!==undefined)return entry;
     const base=grade(x,z);
     const y=transition?base+(transition.y-base)*transition.weight:base;
     return {x,y,z,kind:"land",upper:false};
@@ -95,7 +124,7 @@ export function groundIndex({nav, heights}, rows) {
     const hit=floor(x,z,upper);
     if(!hit)return null;
     for(const [dx,dz] of [[0.34,0],[-0.34,0],[0,0.34],[0,-0.34]]) {
-      const side=floor(x+dx,z+dz,upper);
+      const side=floor(x+dx,z+dz,upper,0);
       if(!side || Math.abs(side.y-hit.y)>0.65) return null;
     }
     return hit;
@@ -109,6 +138,7 @@ export function groundIndex({nav, heights}, rows) {
       const msg=reason(x+r*dx/len,z+r*dz/len,upper);
       if(msg)return msg;
     }
+    if(at.kind==="metro")return "Metro · acceso "+at.ref+" · profundidad estimada · fin del modelo";
     if(at.kind==="flight")return "Escalera · pendiente estimada";
     if(flight && segment(x,z,flight.a,flight.b)<2.2)return "";
     if(near(nav.stairs,x,z,2.2))return "Escalera · acceso sin verificar";

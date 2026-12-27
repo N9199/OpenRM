@@ -7,7 +7,7 @@ runs:
       id: derived
       uses: actions/cache@v6
       with:
-        key: pilot-v1-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('.github/actions/build-data/action.yml', 'data/costanera/surface.ndjson.gz', 'data/costanera/240101.ndjson.gz', 'data/costanera/scene.json', 'pipelines/history.py', 'pipelines/scores.csv', 'pipelines/tags.py', 'pipelines/scene.py', 'pipelines/seed.py', 'core/*.py', 'core/*.gz', 'core/snapshots.sha256', 'experiments/terrain/*.py', 'experiments/terrain/evidence/SHA256SUMS', 'experiments/terrain/evidence/**/*.csv', 'experiments/terrain/evidence/**/*.tif') }}
+        key: pilot-v1-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('.github/actions/build-data/action.yml', 'data/costanera/surface.ndjson.gz', 'data/costanera/240101.ndjson.gz', 'data/costanera/scene.json', 'data/costanera/transit.json', 'pipelines/history.py', 'pipelines/scores.csv', 'pipelines/tags.py', 'pipelines/scene.py', 'pipelines/seed.py', 'core/*.py', 'core/*.gz', 'core/snapshots.sha256', 'experiments/terrain/*.py', 'experiments/terrain/evidence/SHA256SUMS', 'experiments/terrain/evidence/**/*.csv', 'experiments/terrain/evidence/**/*.tif') }}
         path: |
           data/costanera/2024
           experiments/terrain/generated

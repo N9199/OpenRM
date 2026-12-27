@@ -31,7 +31,9 @@ for(const model of ["GEDTM30","ANADEM"]){
   for(const kind of ["bus","metro"]){
     const list=points.filter(p=>p.kind===kind);
     const blocked=list.filter(({x,z})=>!grid.place(x,z));
-    console.log(kind,"blocked",blocked.length,"of",list.length);
+    const ends=new Set(nav.metro.map(d=>d.node));
+    console.log(kind,"unsupported at exact node",blocked.length,"of",list.length,
+      "including modeled end walls",blocked.filter(p=>ends.has(p.id)).length);
     for(const {x,z,id,tags} of blocked){
       let radius=null;
       for(let r=0.5;r<=10 && !radius;r+=0.5){

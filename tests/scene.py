@@ -34,3 +34,10 @@ assert transit["release"]==scene["release"]
 assert transit["source"]+"  261225.osm.pbf" in (root.parents[1]/"core/walk.sha256").read_text()
 assert Counter(p["kind"] for p in transit["points"])=={"bus":41,"metro":17}
 assert all(max(abs(p["x"]),abs(p["z"]))<=750 for p in transit["points"])
+assert sum("stairs" in p for p in transit["points"])==8
+street=json.loads((root/"street.json").read_bytes())
+assert street["source"]==transit["source"]
+assert Counter(r[2] for r in street["observations"])=={
+    "natural:tree":913,"amenity:bench":60,"highway:street_lamp":28,
+    "highway:crossing":313,"highway:traffic_signals":161,"barrier:kerb":135
+}

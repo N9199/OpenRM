@@ -95,8 +95,28 @@ def triangles(polys):
     return s.get_coordinates(tris).reshape(-1, 4, 2)[:, :3, :]
 
 
+# Interpret only outdoor stairs with a verified connection to an underground
+# corridor. Map order runs toward the underground node below.
+entrances = json.loads((here.parents[1]/"data/costanera/transit.json").read_text())
+descents = {}
+for point in entrances["points"]:
+    if "stairs" not in point:
+        continue
+    way = point["stairs"]["way"]
+    if way not in {985856806, 1569689111, 1569689113, 1167248715}:
+        continue
+    path = np.array(stairs[way].coords)
+    if point["stairs"]["nodes"][0] == point["id"]:
+        path = path[::-1]
+    assert np.linalg.norm(path[-1]-[point["x"],point["z"]])<0.1
+    descents[way] = (point,path)
+assert len(descents)==4
+holes = s.union_all([s.LineString(path).buffer(1.15,cap_style="flat",join_style="mitre")
+                     for _,path in descents.values()])
+plaza = land.difference(holes)
+
 def geometry():
-    yield "land", triangles(land)
+    yield "land", triangles(plaza)
     yield "wall", triangles(bank.difference(foot))
     yield "bed", triangles(foot)
     yield "water", triangles(water)
@@ -116,7 +136,7 @@ def geometry():
             if geom.area > 0:
                 shapes.append(geom)
         if shapes:
-            yield key, triangles(s.intersection(shapes, land))
+            yield key, triangles(s.intersection(shapes, plaza))
 
 
 colors = {
@@ -134,6 +154,9 @@ colors = {
     "rail": "c2c8bb",
     "viaduct": "e7be83",
     "parapet": "916737",
+    "metro": "e4c59b",
+    "nosing": "735638",
+    "lining": "59767a",
     "steps": "a46432",
     "flight": "d39b60",
 
@@ -308,11 +331,12 @@ def compile_mesh(model, groups):
         r=np.array([-z,x])*width/(2*np.hypot(x,z))
         return np.array([a+r,a-r,b-r,b+r])
     def quad(kind,xy,y):
+        xy=np.asarray(xy)
         xyz=np.column_stack((xy[:,0],np.broadcast_to(y,4),xy[:,1]))
         emit(kind,xyz[[0,1,2,0,2,3]])
     treads=[]
     for way,line in stairs.items():
-        if way == 159710317:
+        if way == 159710317 or way in descents:
             continue
         for d in np.arange(0.1,line.length-0.15,0.48):
             a,b=[np.array(line.interpolate(m).coords[0]) for m in [d,d+0.15]]
@@ -352,6 +376,41 @@ def compile_mesh(model, groups):
                 for l,r in ((0,3),(1,2)):
                     quad("parapet",corners[[l,r,r,l]],
                          levels[[j,j+1,j+1,j]]+[-0.22,-0.22,1,1])
+    nav["metro"]=[]
+    for way,(point,path) in descents.items():
+        vectors=np.diff(path,axis=0)
+        lengths=np.linalg.norm(vectors,axis=1)
+        distances=np.r_[0,np.cumsum(lengths)]
+        normals=vectors[:,::-1]*[-1,1]/lengths[:,None]
+        sides=[normals[0]]
+        for u,v in zip(normals,normals[1:]):
+            sides.append((u+v)/(1+np.dot(u,v)))
+        sides=np.vstack([*sides,normals[-1]])*1.15
+        left,right=path+sides,path-sides
+        base=float(level(path[:1],"land")[0]-zero)
+        depth=min(3.2,0.45*distances[-1])
+        nav["metro"].append(dict(way=way,node=point["id"],path=path.tolist(),
+            width=2.3,y=base,depth=depth,inferred=True,ref=point["tags"]["ref"]))
+        # Decorative risers descend toward a closed end. The controller samples
+        # the continuous grade, independent of the tread count and paint lift.
+        quad("lining",[left[0],right[0],right[0],left[0]],
+             [base-1,base-1,base+0.28,base+0.28])
+        for j,length in enumerate(lengths):
+            n=max(2,round(length/0.32))
+            l=np.linspace(left[j],left[j+1],n+1)
+            r=np.linspace(right[j],right[j+1],n+1)
+            h=base+0.28-depth*np.linspace(distances[j],distances[j+1],n+1)/distances[-1]
+            for m in range(n):
+                if j or m:
+                    quad("metro",[l[m],r[m],r[m],l[m]],h[[m,m,m+1,m+1]])
+                a,b=0.85*l[m+1]+0.15*l[m],0.85*r[m+1]+0.15*r[m]
+                quad("metro",[l[m],r[m],b,a],h[m+1])
+                quad("nosing",[a,b,r[m+1],l[m+1]],h[m+1])
+            for edge in (l,r):
+                quad("lining",[edge[0],edge[-1],edge[-1],edge[0]],
+                     [h[0]-0.5,h[-1]-0.5,base+1.15,base+1.15])
+        quad("lining",[left[-1],right[-1],right[-1],left[-1]],
+             [base-depth,base-depth,base+1.15,base+1.15])
     # Rendering texture sampled by the client, independent of building IDs.
     grid = np.linspace(-750, 750, 301)
     xy = np.stack(np.meshgrid(grid, grid), axis=-1).reshape(-1, 2)

@@ -71,3 +71,7 @@ Snapshot of 27 December 2026. [Pilot guide and decisions](docs/pilot.md). The [t
 - [ ] Compare independently sourced heights on a held-out sample before replacing fallback volumes.
 - [ ] Benchmark conservative occlusion during street turns with frame comparisons and hardware timings. Compare building LOD separately from path detail.
 - [ ] Inspect unsupported stop locations PC187, PC270 and PC209 and Metro nodes 301706936, 4259250232, 5219059071, 5219059072 and 5219059073. Reproduce with `node tests/access.mjs`. Do not move source points to clear collisions.
+- [x] Link eight Metro stairs by shared node, model four open descents and test both directions on both terrains. Audit point placement separately from access.
+- [x] Compare two external height sources and [review the integrated datasets](docs/datasets.md). Expose street detail as a display-only layer.
+- [ ] Match Atlas footprints by overlap and vintage. Check tall buildings against independent evidence before changing any default heights.
+- [ ] Review the ten suppressed trees, two kerb conflicts and street object orientations. Check the four indoor stairways against entrances and openings.
