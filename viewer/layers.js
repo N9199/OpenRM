@@ -152,7 +152,7 @@ export function layers(model, camera, restore, walk, inspect) {
   // Restore the previous orbit first. Walking must be the final camera
   // assignment, and Salir should return to the restored orbit.
   const params=new URLSearchParams(location.search);
-  if(!historical && (central?/^(?:[1-9]|[0-9]{8,11})$/:/^(1|159710317|159710318|985856806|1569689111|1569689113|1167248715)$/).test(params.get("walk"))){
+  if(!historical && (central?/^(?:[1-9]|1[01]|[0-9]{8,11})$/:/^(1|159710317|159710318|985856806|1569689111|1569689113|1167248715)$/).test(params.get("walk"))){
     if(!model && params.has("terrain"))error.hidden=false;
     else startWalk();
   }
