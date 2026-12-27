@@ -12,7 +12,7 @@ The joystick snaps near-axis input to straight travel. When a diagonal step is b
 
 Footprints and parapets have 38 cm of clearance. Four support samples check the surrounding 34 cm. A step above 56 cm or a support difference above 65 cm blocks movement. River decks have explicit end and midpoint grades and a 2 m transition on each approach. The 18 m boundary warning includes a turn-back button. These are simulation choices. The rendered path markings do not imply legal access.
 
-**Pasarela · ensayo** starts on a separate upper level for OSM way 159710318. The endpoint heights are a trial 5 m above ground. The evidence identifies a viaduct but does not establish its clearance, ramp geometry or connections. Street movement stays below. The two levels do not automatically connect. Stair stripes identify tagged steps. Indoor access, actual risers and arcade geometry remain unknown, so solid footprints still block them.
+[Escalera · Costanera](https://n9199.github.io/OpenRM/?terrain=GEDTM30&walk=159710317) starts 4 m before the foot of the stairs. Advance straight to reach the deck. [OSM stairway v6](https://www.openstreetmap.org/way/159710317/history/6) has incline=up and shares node 1718226976 with [the footbridge v7](https://www.openstreetmap.org/way/159710318/history/7). The trial deck sits 5 m above each endpoint. A 2.3 m wide flight with 30 illustrative treads fills the inferred rise. The walking surface is a continuous slope. The controller changes level only across the foot, preserving the street below the bridge. The mall end stays blocked and other tagged stairways keep their ground markings. The model does not establish physical clearance or accessible routes.
 
 ### Three.js building surfaces
 
@@ -102,3 +102,30 @@ Q and E translate both eye and target along world Y. All three movement axes sha
 The Three.js viewer groups terrain and building triangles separately in 187.5 m cells at load time. Each triangle belongs to its centroid cell. Bounds include all three vertices so long triangles remain visible across cell boundaries. Tiles share vertex buffers and preserve face-to-building lookup. This changes rendering only. Downloads and collision geometry are unchanged.
 
 Run `python tests/edge_profile.py` after building the pilot to sample 2 m steps near each edge and a return track looking west from the east edge. Chromium uses SwiftShader at 800 × 500 with GEDTM30. Each sample forces completion with a pixel readback. The script discards two warmup frames and reports twelve timings in milliseconds plus one representative triangle and draw count. Treat timings as comparative measurements on the same machine. Inward views can still draw most of the city with many more draw calls. See V06.
+
+### Evaluation · 27 December 2026
+
+The prototype supports outdoor exploration and inspection of source disagreements. The Tobalaba approach exercises the entire chain from dated OSM geometry to a walkable street, an inferred flight and a bridge. The current limit is continuity at doors and other changes of level. A successful traversal in the model does not establish a usable real-world route.
+
+**Visibility experiment.** Run `python tests/visibility.py` with Playwright Chromium after generating the terrain. Four fixed cameras at x=745 m look west. The two low cameras sit 1.65 m above the sampled ground outside building footprints. The experiment alternates three modes with ten timed frames each, using 800 × 500 SwiftShader and synchronized readback. The LOD trial omits walking-path paint from tiles entirely beyond 500 m. The last column skips complete meshes that passed zero samples in a previous WebGL2 query at the identical pose. This optimistic replay excludes query cost and camera motion.
+
+| Local y, z (m) | Hidden draws | Baseline median ms | LOD ms | Fixed-pose replay ms |
+|---|---:|---:|---:|---:|
+| 100, 0 | 16/109 | 266 | 250 | 274 |
+| 100, −40 | 24/109 | 251 | 246 | 234 |
+| 28.14, −40 | 65/109 | 259 | 255 | 182 |
+| 23.64, 70 | 85/110 | 239 | 240 | 121 |
+
+Keep frustum culling as the default. The distant paint trial saves roughly 8,000 triangles with little consistent timing gain. Occlusion merits a conservative moving-camera test at pedestrian height. Reusing stale visibility can hide newly visible streets. Compare against full frames during turns and test on hardware before enabling it. These runs do not isolate an intermittent stall.
+
+**Transport.** [Three.js map](https://n9199.github.io/OpenRM/?terrain=GEDTM30&poi=bus,metro) · Capas → Paradas de bus / Accesos al Metro. Click a symbol to see its node, version and tags. Symbols have no collision geometry. Nearby symbols can overlap at overview scale. These opt-in layers are limited to the current OSM snapshot. Rebuild with the pinned Chile file from the README and osmium 4.4.0 plus pyproj 3.8.0.
+
+```sh
+python pipelines/transit.py "$PBF" > /tmp/transit.json
+cmp /tmp/transit.json data/costanera/transit.json
+python pipelines/check_transit.py GTFS_20261226.zip
+```
+
+The [DTPM comparison archive](https://www.dtpm.cl/descargas/gtfs/GTFS_20261226.zip) has SHA-256 `2f048eb316028264232afb4f7caef5b9585907b472ebd9181736d03726b7ecae`. Only OSM observations ship. Of 41 bus references, 38 match a positioned stop ID. The median separation is 9.3 m and PC394 differs by 67 m. PC509, PC1072 and PC1220 lack matches. Eight additional PC identifiers occur inside the square. Compare entrance candidates separately. The feed has 14 location_type=2 points here and OSM has 17 subway entrance nodes. The six Tobalaba feed points lie 3.4–13.1 m from their nearest OSM candidates. Proximity alone cannot identify entrances. Two Los Leones records even share the same nearest OSM node.
+
+**Heights.** Of 1,555 source buildings and parts, 176 have a usable height, 575 more have storeys and 804 use fallback geometry. Rechecking raw way tags in the pinned PBF found roof:levels=2 on 581030821 and height=0 on 1179710950 among the fallback records. Neither supplies a usable total. The 2024 snapshot has five levels on 671637713, absent in 2026. Do not carry this forward without review. [GBA.Height](https://github.com/zhu-xlab/GlobalBuildingAtlas#license-notice) is a candidate for a separate comparison under its noncommercial terms. First check residuals against dated, independently verified buildings, especially tall towers and adjacent low roofs. No external heights were merged.

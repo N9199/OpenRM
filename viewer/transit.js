@@ -1,0 +1,36 @@
+// Point symbols only. No physical entrances, shelters or collision solids inferred.
+export async function transitMarkers(T, scene, terrain, release) {
+  const kinds=new URLSearchParams(location.search).get("poi")?.split(",") || [];
+  if(!kinds.some(k=>k==="bus"||k==="metro"))return [];
+  const url=new URL("../data/costanera/transit.json",import.meta.url);
+  url.searchParams.set("v",new URL(import.meta.url).searchParams.get("v")||release);
+  const result=await fetch(url);
+  if(!result.ok)throw Error("Transit "+result.status);
+  const data=await result.json();
+  if(data.release!==release)throw Error("Transit snapshot mismatch");
+  const materials=new Map(), markers=[];
+  for(const point of data.points){
+    const {kind,x,z}=point;
+    if(!kinds.includes(kind))continue;
+    if(!materials.has(kind)){
+      const canvas=document.createElement("canvas");
+      canvas.width=canvas.height=128;
+      const c=canvas.getContext("2d");
+      c.fillStyle=kind==="metro"?"#ad1943":"#07549b";
+      c.strokeStyle="white"; c.lineWidth=6;
+      c.beginPath(); c.arc(64,64,58,0,2*Math.PI); c.fill(); c.stroke();
+      c.fillStyle="white"; c.textAlign="center"; c.textBaseline="middle";
+      c.font=kind==="metro"?"bold 80px sans-serif":"bold 44px sans-serif";
+      c.fillText(kind==="metro"?"M":"BUS",64,66);
+      const map=new T.CanvasTexture(canvas);
+      map.colorSpace=T.SRGBColorSpace;
+      materials.set(kind,new T.SpriteMaterial({map,alphaTest:0.4,transparent:false}));
+    }
+    const icon=new T.Sprite(materials.get(kind));
+    icon.position.set(x,(terrain?.sample([10*x,10*z])||0)+2.6,z);
+    icon.userData.point=point;
+    scene.add(icon);
+    markers.push(icon);
+  }
+  return markers;
+}

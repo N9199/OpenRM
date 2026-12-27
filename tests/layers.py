@@ -60,8 +60,8 @@ with sync_playwright() as pw:
         else:
             assert page.locator("#plan").get_attribute("class") == "active"
             canvas = page.locator("canvas")
-            assert int(canvas.get_attribute("data-total-triangles")) == 58246
-            assert 0 < int(canvas.get_attribute("data-triangles")) <= 58246
+            assert int(canvas.get_attribute("data-total-triangles")) == 58188
+            assert 0 < int(canvas.get_attribute("data-triangles")) <= 58188
         assert not errors, errors
         page.close()
     # Compare the central scene, excluding the controls. An active HUD and
@@ -178,4 +178,18 @@ with sync_playwright() as pw:
     assert math.dist(*pose()) < math.dist(*first)
     assert not errors,errors
     print("PASS fixed-eye mouse and touch rotation, Alt orbit and pinch zoom")
+    page.goto(base+"?terrain=GEDTM30&walk=159710317&poi=bus,metro")
+    page.locator("#hud").wait_for()
+    assert page.locator("#hud").get_attribute("data-surface")=="land"
+    assert page.locator("canvas").get_attribute("data-markers")=="58"
+    page.locator("#info").click()
+    page.get_by_text("Escalera de la pasarela",exact=True).wait_for()
+    page.locator("#evidence button").first.click()
+    page.locator("#exit").click()
+    page.locator("#open").click()
+    page.locator('input[value="bus"]').uncheck()
+    page.locator("#apply").click()
+    page.wait_for_function("()=>document.querySelector('canvas')?.dataset.markers==='17'")
+    assert not errors,errors
+    print("PASS stairs inspection and independent transit layers")
     browser.close()

@@ -135,6 +135,7 @@ colors = {
     "viaduct": "e7be83",
     "parapet": "916737",
     "steps": "a46432",
+    "flight": "d39b60",
 
     "stripe": "f3d794",
 }
@@ -310,14 +311,16 @@ def compile_mesh(model, groups):
         xyz=np.column_stack((xy[:,0],np.broadcast_to(y,4),xy[:,1]))
         emit(kind,xyz[[0,1,2,0,2,3]])
     treads=[]
-    for line in stairs.values():
+    for way,line in stairs.items():
+        if way == 159710317:
+            continue
         for d in np.arange(0.1,line.length-0.15,0.48):
             a,b=[np.array(line.interpolate(m).coords[0]) for m in [d,d+0.15]]
             xy=band(a,b,2.15)
             treads.extend(xy[[0,1,2,0,2,3]])
     xy=np.array(treads)
     emit("steps",np.column_stack((xy[:,0],level(xy,"land")-zero+0.39,xy[:,1])))
-    # A separate conceptual deck. No access ramp or measured elevation inferred.
+    # Trial clearance. Only the audited shared node has a vertical connection.
     for i,line in viaducts.items():
         a,b=np.array(line.coords)
         y=level(np.array([a,b]),"land")-zero+5
@@ -327,6 +330,28 @@ def compile_mesh(model, groups):
         quad("viaduct",xy,y[[0,0,1,1]])
         for j,k in [(0,3),(1,2)]:
             quad("parapet",xy[[j,k,k,j]],y[[0,1,1,0]]+[-0.22,-0.22,1,1])
+        if i == 159710318:
+            # OSM 159710317 v6, incline=up, joins 159710318 v7 at node 1718226976.
+            foot,head=np.array(stairs[159710317].coords)
+            assert np.array_equal(head,b)
+            base=float(level(foot[None,:],"land")[0]-zero)
+            top=float(y[1])
+            assert top>base
+            nav["flight"]=dict(id=159710317,deck=i,a=foot.tolist(),b=b.tolist(),
+                               width=2.3,y=[base,top],inferred=True)
+            # Symbolic treads. Walking uses a separate continuous incline.
+            n=30
+            edges=np.linspace(foot,b,n+1)
+            levels=np.linspace(base+0.32,top,n+1)
+            for j,(u,v) in enumerate(zip(edges,edges[1:])):
+                corners=band(u,v,2.3)
+                if j==n-1:
+                    corners[2:]=xy[[3,2]]
+                quad("flight",corners,levels[j+1])
+                quad("flight",corners[[0,1,1,0]],levels[[j,j,j+1,j+1]])
+                for l,r in ((0,3),(1,2)):
+                    quad("parapet",corners[[l,r,r,l]],
+                         levels[[j,j+1,j+1,j]]+[-0.22,-0.22,1,1])
     # Rendering texture sampled by the client, independent of building IDs.
     grid = np.linspace(-750, 750, 301)
     xy = np.stack(np.meshgrid(grid, grid), axis=-1).reshape(-1, 2)

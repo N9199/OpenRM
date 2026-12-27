@@ -18,6 +18,10 @@ def package(output):
     (output / terrain).mkdir(parents=True)
     current, delta = compile_reviews([json.loads(line) for line in LOG.read_text().splitlines() if line.strip()])
     (base / "scene.json").write_text(encode(current))
+    transit = json.loads((DATA/"transit.json").read_bytes())
+    assert transit["release"] == current["release"]
+    assert len({p["id"] for p in transit["points"]}) == len(transit["points"])
+    shutil.copy(DATA/"transit.json",base/"transit.json")
     (base / "journal-delta.jsonl").write_text("".join(encode(t)+"\n" for t in delta))
     with (base / "tags.json").open("w") as f:
         subprocess.run([sys.executable, ROOT/"pipelines/tags.py"],stdout=f,check=True)

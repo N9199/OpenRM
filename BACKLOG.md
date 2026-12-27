@@ -62,6 +62,11 @@ Snapshot of 27 December 2026. [Pilot guide and decisions](docs/pilot.md). The [t
 
 - [x] Separate walking height, bank exclusions, decks and rail constraints from the display stream. Check lateral escape along all five crossings.
 - [x] Split overlapping Three.js volumes into an exterior shell. Preserve source alternatives and retest the six fixed views after edits.
-- [ ] Verify the ends and clearance of way 159710318 and survey the other bridge-tagged paths. Keep the trial upper deck separate until supported.
+- [ ] Verify the ends and clearance of way 159710318 and survey the other bridge-tagged paths. Keep the mall end closed pending entrance evidence.
 - [ ] Review staircase endpoints at Cenco Costanera and Estación Tobalaba. Classify the 790 footprint-blocked samples before adding doors or passages.
 - [ ] Recheck depth stability and mobile performance on iOS. Track residual edge pixels separately from large coincident faces.
+- [x] Connect the mapped uphill flight 159710317 to the deck at its shared OSM node. Test both directions on both terrain grids.
+- [x] Add optional transit observations and compare against dated DTPM stop IDs and entrance candidates. See [pilot evaluation](docs/pilot.md#evaluation--27-december-2026).
+- [ ] Resolve PC394 and the three missing stop codes. Check the ambiguous Los Leones entrance pair against station plans.
+- [ ] Compare independently sourced heights on a held-out sample before replacing fallback volumes.
+- [ ] Benchmark conservative occlusion during street turns with frame comparisons and hardware timings. Compare building LOD separately from path detail.

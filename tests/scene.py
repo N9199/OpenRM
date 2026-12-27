@@ -28,3 +28,9 @@ assert Counter(0 if h else 1 if n else 2 for _, _, h, n, *rest in rows) == {
 }
 assert all(-7500 <= v <= 7500 for _, p, _ in scene["ground"] for xy in p for v in xy)
 print("Scene coordinates, source links and height policy inputs verified")
+
+transit=json.loads((root/"transit.json").read_bytes())
+assert transit["release"]==scene["release"]
+assert transit["source"]+"  261225.osm.pbf" in (root.parents[1]/"core/walk.sha256").read_text()
+assert Counter(p["kind"] for p in transit["points"])=={"bus":41,"metro":17}
+assert all(max(abs(p["x"]),abs(p["z"]))<=750 for p in transit["points"])

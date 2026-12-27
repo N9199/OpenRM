@@ -1,3 +1,4 @@
+import {transitMarkers} from "./transit.js";
 import {tileMesh} from "./tiles.js";
 import {keyboardPan} from "./pan.js";
 import {exterior} from "./shell.js";
@@ -23,7 +24,7 @@ try {
 } catch {}
 const canvas = document.createElement("canvas");
 $("world").append(canvas);
-let render, reset, pick, locate;
+let render, reset, pick, locate, infoForPoint;
 const initialWay = Number(
   new URLSearchParams(location.hash.slice(1)).get("way"),
 );
@@ -45,11 +46,11 @@ if (canvas.getContext("webgl2", { antialias: true })) {
     if(plan?.release!==data.release)plan=null;
     if(!plan)console.warn("Sin partición de fachadas, usando volúmenes originales");
   }
-  init3D();
+  await init3D();
 }
 else initMap();
 
-function init3D() {
+async function init3D() {
   const renderer = new T.WebGLRenderer({ canvas, antialias: true });
   renderer.setPixelRatio(Math.min(1.6, devicePixelRatio));
   renderer.shadowMap.enabled = true;
@@ -57,6 +58,12 @@ function init3D() {
   renderer.shadowMap.autoUpdate = false;
   const scene = new T.Scene(),
     camera = new T.PerspectiveCamera(44, 1, 1, 6000);
+  const markers=historical?[]:await transitMarkers(T,scene,terrain,data.release).catch(err=>{
+    console.warn(err);
+    $("hint").dataset.failed="transit";
+    return [];
+  });
+  canvas.dataset.markers=markers.length;
   const controls = new OrbitControls(camera, canvas);
   const view = () => [...camera.position.toArray(), ...controls.target.toArray()];
   const restore = values => {
@@ -79,9 +86,11 @@ function init3D() {
     const ray=new T.Raycaster();
     camera.updateMatrixWorld();
     ray.setFromCamera({x:u/camera.aspect,y:v},camera);
-    const hit=ray.intersectObject(blocks)[0];
+    const hit=ray.intersectObjects([blocks,...markers])[0];
+    if(hit?.object.isSprite)return {point:hit.object.userData.point,distance:hit.distance};
     if(hit)return {row:hit.object.userData.rows[hit.faceIndex],distance:hit.distance};
   });
+  infoForPoint=info.transit;
   $("record").onclick=()=>info.building(selected);
   $("record").hidden=false;
   mountLayers = () => layers(terrain?.model, view, restore,
@@ -303,6 +312,10 @@ function init3D() {
   function draw() {
     if (pending != null) cancelAnimationFrame(pending);
     pending = null;
+    for(const m of markers){
+      const size=18*camera.position.distanceTo(m.position)/(camera.projectionMatrix.elements[5]*innerHeight/2);
+      m.scale.setScalar(Math.min(55,Math.max(1.1,size)));
+    }
     renderer.render(scene, camera);
     canvas.dataset.triangles = renderer.info.render.triangles;
     canvas.dataset.draws = renderer.info.render.calls;
@@ -329,7 +342,7 @@ function init3D() {
     if(plan)exterior(plan,rows,terrain?.bases,edits,
       (a,b,c,row)=>batch3.tri(a,b,c,palette.get(row),row));
     blocks = tileMesh(T, batch3.mesh(true));
-    canvas.dataset.totalTriangles = ground.userData.triangles + blocks.userData.triangles;
+    canvas.dataset.totalTriangles = ground.userData.triangles + blocks.userData.triangles + markers.length*2;
     layer.add(blocks);
     scene.background = new T.Color(evening ? "#edb69e" : "#c8e0e7");
     scene.fog = new T.FogExp2(scene.background, evening ? 0.00072 : 0.00036);
@@ -395,7 +408,11 @@ function init3D() {
       { x: (2 * x) / innerWidth - 1, y: 1 - (2 * y) / innerHeight },
       camera,
     );
-    let hit = ray.intersectObject(blocks)[0];
+    let hit = ray.intersectObjects([blocks,...markers])[0];
+    if(hit?.object.isSprite){
+      if(ray.intersectObject(ground)[0]?.distance<hit.distance)return;
+      return hit.object.userData.point;
+    }
     return hit && hit.object.userData.rows[hit.faceIndex];
   };
   const direction = V(0, 0, 0);
@@ -413,6 +430,7 @@ function init3D() {
   });
   resize();
   $("hint").textContent =
+    $("hint").dataset.failed ? "No se pudo cargar el transporte" :
     matchMedia("(pointer: coarse)").matches
       ? "Arrastra para mirar · Pellizca para acercar · Toca un edificio"
       : "Arrastra para mirar · Alt + arrastrar para orbitar · WASD · Q subir · E bajar";
@@ -584,7 +602,8 @@ canvas.addEventListener("pointerup", (e) => {
     const hit = pick(e.clientX, e.clientY);
     // A click on empty ground with no selection needlessly rebuilt every
     // building and shadow buffer, especially noticeable near the map limits.
-    if (hit || selected) inspect(hit);
+    if(hit?.kind)infoForPoint(hit);
+    else if (hit || selected) inspect(hit);
   }
   start = null;
 });

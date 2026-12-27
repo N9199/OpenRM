@@ -4,11 +4,11 @@ import {contains,segment} from "./ground.js";
 import {resolve} from "./model.js";
 import {shown} from "./layers.js";
 
-const title={steps:"Escalera",viaduct:"Pasarela elevada",parapet:"Pretil de pasarela",land:"Suelo",bridge:"Puente",rail:"Pretil",stripe:"Demarcación",girder:"Viga",
+const title={flight:"Escalera de la pasarela",steps:"Escalera",viaduct:"Pasarela elevada",parapet:"Pretil de pasarela",land:"Suelo",bridge:"Puente",rail:"Pretil",stripe:"Demarcación",girder:"Viga",
   wall:"Talud del cauce",water:"Agua",bed:"Lecho",walk:"Vía peatonal",major:"Avenida",road:"Calle",
   park:"Área verde",canal:"Canal",river:"Río"};
 const width={bridge:5.5,road:3.5,major:6,walk:1.15,river:17,canal:3.5};
-const category=k=>({steps:"walk",viaduct:"walk",parapet:"walk",rail:"bridge",stripe:"bridge",girder:"bridge",bed:"river",wall:"river",water:"river"}[k]||k);
+const category=k=>({flight:"walk",steps:"walk",viaduct:"walk",parapet:"walk",rail:"bridge",stripe:"bridge",girder:"bridge",bed:"river",wall:"river",water:"river"}[k]||k);
 const report="https://repositoriodirplan.mop.gob.cl/biblioteca/handle/20.500.12140/25855";
 const root=new URL("../",import.meta.url);
 const repo="https://github.com/N9199/OpenRM";
@@ -69,7 +69,8 @@ function trace(values,terrain,rows,edits,u,v,pickShell) {
   } else if(dy<0 && Math.max(Math.abs(x-y*dx/dy),Math.abs(z-y*dz/dy))<=750)hit(-y/dy,null);
   if(pickShell){
     const hitWall=pickShell(u,v);
-    if(hitWall)hit(hitWall.distance/Math.hypot(dx,dy,dz),"building",hitWall.row);
+    if(hitWall?.point)hit(hitWall.distance/Math.hypot(dx,dy,dz),"transit",hitWall.point);
+    else if(hitWall)hit(hitWall.distance/Math.hypot(dx,dy,dz),"building",hitWall.row);
     return result;
   }
   for(const row of rows) {
@@ -161,8 +162,16 @@ export function inspector(scene,terrain,rows,edits={},plan,pickShell) {
     if(!historical)proposal(dialog,scene,id);
     sources();
   }
+  function transit({id,version,kind,tags}){
+    begin();
+    put("h2",(kind==="metro"?"Acceso al Metro":"Parada de bus")+(tags.ref?" · "+tags.ref:""));
+    if(tags.name)p(tags.name);
+    p("Ubicación registrada en OSM. Símbolo ilustrativo. Servicio y acceso sin verificar.");
+    put("a","OSM · nodo "+id+" · versión "+version,"https://www.openstreetmap.org/node/"+id+"/history/"+version);
+  }
   function point(view,u=0,v=0){
     const hit=trace(view,terrain,rows,edits,u,v,pickShell);
+    if(hit?.kind==="transit")return transit(hit.row);
     if(hit?.row)return building(hit.row);
     begin();
     if(!hit){p("Sin superficie a la vista. Apunta hacia el suelo.");return;}
@@ -170,15 +179,16 @@ export function inspector(scene,terrain,rows,edits={},plan,pickShell) {
     const candidates=nearby(scene,x,z,kind);
     const k=kind||candidates[0]?.k||"land";
     put("h2",k==="stripe"?"Puente · demarcación central":title[k]||k);
+    if(k==="flight")p("Escalera OSM 159710317. Sentido de subida registrado. Ancho, altura y 30 peldaños ilustrativos. Sin acceso interior verificado.");
     if(k==="steps")p("Escalera registrada. Marcas ilustrativas. Sin cotas ni acceso interior verificados.");
-    if(k==="viaduct" || k==="parapet")p("Viaducto peatonal OSM. Altura de ensayo de 5 m sobre los extremos. No se conocen las conexiones de acceso.");
+    if(k==="viaduct" || k==="parapet")p("Viaducto peatonal OSM. Altura de ensayo de 5 m sobre los extremos. Escalera al oriente. Acceso al edificio sin verificar.");
     p("UTM 19S · "+Math.round(x+350670)+" E · "+Math.round(6301153-z)+" N");
     if(terrain)p("Cota del modelo · "+(612+y).toFixed(1)+" m aprox.");
     if(terrain && walkHere && !document.body.classList.contains("walking") && shown("bridge") && shown("buildings") &&
-       ["viaduct","steps","land","bridge","road","major","walk","park","stripe"].includes(k)) {
+       ["viaduct","flight","steps","land","bridge","road","major","walk","park","stripe"].includes(k)) {
       const button=put("button","Caminar desde aquí");
       button.onclick=()=>{
-        if(walkHere({x,z,upper:k==="viaduct",yaw:Math.atan2(view[3]-view[0],view[2]-view[5])})) dialog.close();
+        if(walkHere({x,z,upper:k==="viaduct"||k==="flight",yaw:Math.atan2(view[3]-view[0],view[2]-view[5])})) dialog.close();
         else {button.textContent="Sin apoyo seguro en el modelo";button.disabled=true;}
       };
     }
@@ -215,5 +225,5 @@ export function inspector(scene,terrain,rows,edits={},plan,pickShell) {
     }
     sources();
   }
-  return {building, point, setWalk:fn=>{walkHere=fn;}};
+  return {building, transit, point, setWalk:fn=>{walkHere=fn;}};
 }

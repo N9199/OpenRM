@@ -57,7 +57,7 @@ export async function load(model, scene) {
   else document.querySelector("header").append(link);
   return {
     surface: floats.subarray(0, write),
-    model, bases, ranges, heights, nav,
+    model, bases, ranges, heights, nav, sample,
     river: [-398, 24, 39, -340, -4, -27],
   };
 }

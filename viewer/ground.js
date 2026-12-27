@@ -32,10 +32,12 @@ export function groundIndex({nav, heights}, rows) {
         buildings.get(k).push(ring);
       }
   }
-  const decks=nav.decks.map(d=>{
+  function axis(d){
     const dx=d.b[0]-d.a[0], dz=d.b[1]-d.a[1], len=Math.hypot(dx,dz);
     return {...d,len,ux:dx/len,uz:dz/len};
-  });
+  }
+  const decks=nav.decks.map(axis);
+  const flight=nav.flight && axis(nav.flight);
   const along=(x,z,d)=>(x-d.a[0])*d.ux+(z-d.a[1])*d.uz;
   const across=(x,z,d)=>Math.abs((x-d.a[0])*d.uz-(z-d.a[1])*d.ux);
   const near=(lines,x,z,r)=>lines.some(line=>line.some((b,i)=>i && segment(x,z,line[i-1],b)<r));
@@ -46,6 +48,15 @@ export function groundIndex({nav, heights}, rows) {
   }
   function floor(x,z,upper=false) {
     if(!Number.isFinite(x+z)||Math.max(Math.abs(x),Math.abs(z))>750)return null;
+    if(upper && flight && across(x,z,flight)<=flight.width/2){
+      const t=along(x,z,flight);
+      // A small overlap at the angled joint keeps the support continuous.
+      if(t>=-0.4 && t<=flight.len+0.08){
+        const [a,b]=flight.y;
+        const y=a+(b-a)*Math.max(0,Math.min(1,t/flight.len));
+        return {x,y,z,kind:"flight",upper:true};
+      }
+    }
     let transition;
     for(const d of decks) {
       if(!!d.upper!==upper || across(x,z,d)>d.width/2)continue;
@@ -71,7 +82,8 @@ export function groundIndex({nav, heights}, rows) {
       if(!!d.upper!==upper)continue;
       const t=along(x,z,d),side=across(x,z,d);
       if(Math.hypot(Math.max(-t,t-d.len,0),side-d.width/2)<0.38)return "Pretil";
-      if(upper && (t<0.34 || t>d.len-0.34))return "Extremo sin conexión verificada";
+      if(upper && (t<0.34 || (t>d.len-0.34 && d.id!==flight?.deck)))
+        return "Extremo sin conexión verificada";
     }
     const tile=buildings.get(key(cell(x),cell(z)));
     if(tile?.some(ring=>contains(x,z,ring,0.38)))
@@ -97,6 +109,8 @@ export function groundIndex({nav, heights}, rows) {
       const msg=reason(x+r*dx/len,z+r*dz/len,upper);
       if(msg)return msg;
     }
+    if(at.kind==="flight")return "Escalera · pendiente estimada";
+    if(flight && segment(x,z,flight.a,flight.b)<2.2)return "";
     if(near(nav.stairs,x,z,2.2))return "Escalera · acceso sin verificar";
     return "";
   }
@@ -104,7 +118,15 @@ export function groundIndex({nav, heights}, rows) {
     let at=start;
     const steps=Math.max(1,Math.ceil(Math.hypot(dx,dz)/0.12));
     for(let n=0;n<steps;n++) {
-      const next=place(at.x+dx/steps,at.z+dz/steps,at.upper);
+      const x=at.x+dx/steps, z=at.z+dz/steps;
+      let upper=at.upper;
+      // Change level only by crossing the foot, never from the street below.
+      if(flight && across(x,z,flight)<flight.width/2-0.34){
+        const t=along(x,z,flight), prev=along(at.x,at.z,flight);
+        if(prev<0 && t>=0)upper=true;
+        if(prev>=0 && t<0)upper=false;
+      }
+      const next=place(x,z,upper);
       if(!next || Math.abs(next.y-at.y)>0.56) break;
       at=next;
     }

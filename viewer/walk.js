@@ -3,7 +3,7 @@ import { visible } from "./model.js";
 import { shown } from "./layers.js";
 
 export const crossings = new Map([[20946920,"Suecia"],[23476839,"Los Leones"],
-  [14810222,"Padre Letelier"],[110768615,"Nueva Tobalaba (OSM)"],[35610253,"Nueva Tajamar (OSM)"],[159710318,"Pasarela · ensayo"]]);
+  [14810222,"Padre Letelier"],[110768615,"Nueva Tobalaba (OSM)"],[35610253,"Nueva Tajamar (OSM)"],[159710318,"Pasarela · ensayo"],[159710317,"Escalera · Costanera"]]);
 
 export function pedestrian({scene, terrain, view, pose, restore, info}) {
   let hint="", grid, at, yaw, pitch, previous, last, frame, dragging, stick, blocked;
@@ -58,6 +58,14 @@ export function pedestrian({scene, terrain, view, pose, restore, info}) {
   }
   function start(){
     const id=Number($("select").value);
+    if(terrain.nav.flight?.id===id){
+      const {a:[x,z],b:[u,v]}=terrain.nav.flight;
+      yaw=Math.atan2(u-x,z-v);
+      at=grid.place(x-4*Math.sin(yaw),z+4*Math.cos(yaw));
+      if(!at){exit();return;}
+      pitch=0.04;hint="";blocked=false;draw();
+      return;
+    }
     const upper=terrain.nav.decks.find(d=>d.upper && d.id===id);
     if(upper){
       const [x,z]=upper.a, [u,v]=upper.b;
@@ -135,7 +143,8 @@ export function pedestrian({scene, terrain, view, pose, restore, info}) {
       $("select").value="custom";
       draw();
     }else{
-      $("select").value="20946920";
+      const requested=Number(new URLSearchParams(location.search).get("walk"));
+      $("select").value=String(crossings.has(requested)?requested:20946920);
       start();
     }
     last=performance.now();
