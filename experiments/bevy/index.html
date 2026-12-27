@@ -314,7 +314,7 @@
       } else preset(terrain ? "river" : "home");
       const view = () => api.current_view();
       const pose = values => api.look_at(...values);
-      layers(terrain?.model, view, pose, pedestrian({scene:data,terrain,view,pose,restore:pose,inspectPoint:info.point}), info.point);
+      layers(terrain?.model, view, pose, pedestrian({scene:data,terrain,view,pose,restore:pose,info}), info.point);
       nav.hidden = false;
       document.querySelector("label").hidden = true;
 

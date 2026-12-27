@@ -102,7 +102,7 @@ export function inspector(scene,terrain,rows,edits={}) {
     #evidence form{padding-top:8px;margin-top:8px}
   `;
   document.head.append(css);
-  let serial=0;
+  let walkHere;
   function put(tag,text,url){
     const e=document.createElement(tag);e.textContent=text;
     if(url){e.href=url;e.target="_blank";e.rel="noopener";}
@@ -111,7 +111,7 @@ export function inspector(scene,terrain,rows,edits={}) {
   const p=text=>put("p",text), heading=text=>put("h3",text);
   const osm=id=>put("a","OSM · historial de la vía "+id,"https://www.openstreetmap.org/way/"+id+"/history");
   function begin(){
-    serial++;
+
     dialog.replaceChildren();
     const close=put("button","Cerrar");close.style.float="right";close.onclick=()=>dialog.close();
     heading("OpenRM · "+scene.release);
@@ -142,7 +142,7 @@ export function inspector(scene,terrain,rows,edits={}) {
     if(!historical)proposal(dialog,scene,id);
     sources();
   }
-  async function point(view,u=0,v=0){
+  function point(view,u=0,v=0){
     const hit=trace(view,terrain,rows,edits,u,v);
     if(hit?.row)return building(hit.row);
     begin();
@@ -153,6 +153,14 @@ export function inspector(scene,terrain,rows,edits={}) {
     put("h2",title[k]||k);
     p("UTM 19S · "+Math.round(x+350670)+" E · "+Math.round(6301153-z)+" N");
     if(terrain)p("Cota del modelo · "+(612+y).toFixed(1)+" m aprox.");
+    if(terrain && walkHere && !document.body.classList.contains("walking") && shown("bridge") && shown("buildings") &&
+       ["land","bridge","road","major","walk","park","stripe"].includes(k)) {
+      const button=put("button","Caminar desde aquí");
+      button.onclick=()=>{
+        if(walkHere({x,z,yaw:Math.atan2(view[3]-view[0],view[2]-view[5])})) dialog.close();
+        else {button.textContent="Sin apoyo seguro en el modelo";button.disabled=true;}
+      };
+    }
     if(k==="land")p(terrain?"Terreno suavizado y ajustado junto al río.":"Plano de referencia sin altimetría.");
     if(category(k)==="river" && terrain){
       p("Perfil longitudinal adaptado de las figuras 22, 29 y 35. Fuera de cobertura se supone una caída de 12 m/km. Ancho y taludes ilustrativos. El agua se dibuja 35 cm sobre el lecho.");
@@ -175,7 +183,16 @@ export function inspector(scene,terrain,rows,edits={}) {
         }).catch(()=>line.textContent+=" · etiquetas no disponibles");
       }
     }
+    if(["walk","road","major","park"].includes(k)){
+      const out=p("");
+      read("data/costanera/2024/selectors.json").then(roles=>{
+        const near=roles.filter(r=>Math.hypot(r.x-x,r.z-z)<15);
+        if(!near.length)return;
+        out.textContent="Veredas de 2024 a menos de 15 m · "+near.length+" observaciones, "+
+          near.filter(r=>r.state==="proposal").length+" con propuesta de correspondencia en 2026. Consulta Capas → Historial peatonal.";
+      }).catch(()=>{out.textContent="Sin comparación histórica disponible.";});
+    }
     sources();
   }
-  return {building,point};
+  return {building, point, setWalk:fn=>{walkHere=fn;}};
 }

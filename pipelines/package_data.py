@@ -1,0 +1,50 @@
+"""Assemble and fingerprint the geographic payload. No renderer or site inputs."""
+from hashlib import sha256
+from pathlib import Path
+import json
+import shutil
+import subprocess
+import sys
+
+from review import ROOT, DATA, compile_reviews, LOG, encode
+
+
+def package(output):
+    if output.exists():
+        raise ValueError("choose a fresh output folder")
+    base = output / "data/costanera"
+    terrain = Path("experiments/terrain/generated")
+    (base / "2024").mkdir(parents=True)
+    (output / terrain).mkdir(parents=True)
+    current, delta = compile_reviews([json.loads(line) for line in LOG.read_text().splitlines() if line.strip()])
+    (base / "scene.json").write_text(encode(current))
+    (base / "journal-delta.jsonl").write_text("".join(encode(t)+"\n" for t in delta))
+    with (base / "tags.json").open("w") as f:
+        subprocess.run([sys.executable, ROOT/"pipelines/tags.py"],stdout=f,check=True)
+    for name in ("scene.json","selectors.json","tags.json"):
+        shutil.copy(DATA/"2024"/name,base/"2024"/name)
+    old = json.loads((base/"2024/scene.json").read_bytes())
+    assert old["release"] == "2024-01-01" and old["origin"] == current["origin"]
+    for folder, scene in [(base,current),(base/"2024",old)]:
+        assert scene["version"] == 1
+        tags = json.loads((folder/"tags.json").read_bytes())
+        assert all(str(row[2]) in tags for row in scene["ground"])
+    for model in ("GEDTM30","ANADEM"):
+        meta = json.loads((ROOT/terrain/(model+".json")).read_bytes())
+        assert meta["release"] == current["release"]
+        assert (ROOT/terrain/(model+".bin")).stat().st_size == 48*meta["triangles"]
+        assert (ROOT/terrain/(model+".heights")).stat().st_size == 4*meta["side"]**2
+        for suffix in (".json",".bin",".heights"):
+            shutil.copy(ROOT/terrain/(model+suffix),output/terrain/(model+suffix))
+    files={p.relative_to(output).as_posix():sha256(p.read_bytes()).hexdigest()
+           for p in sorted(output.rglob("*")) if p.is_file()}
+    manifest=dict(schema=1,scenes=[old["release"],current["release"]],
+                  digest=sha256(encode(files).encode()).hexdigest(),sha256=files,
+                  credits="https://n9199.github.io/OpenRM/experiments/terrain/",
+                  terms="OSM ODbL 1.0. Elevation grids CC BY 4.0. Kimen adaptations for noncommercial use with attribution.")
+    (output/"data/manifest.json").write_text(encode(manifest))
+    print("Scene v1",manifest["digest"],len(files),"products")
+
+
+if __name__=="__main__":
+    package(Path(sys.argv[1]).resolve())

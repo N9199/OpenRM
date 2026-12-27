@@ -1,8 +1,9 @@
 // This policy affects the display only. Source heights are integer millimetres.
+const original = new URLSearchParams(globalThis.location?.search).has("original");
 export function resolve(row, edits) {
   const [id, , mm, levels] = row;
-  if (edits[id]) return [edits[id], 3];
-  if (row[6] && !new URLSearchParams(globalThis.location?.search).has("original")) return [row[6]/1000,4];
+  if (!original && edits[id]) return [edits[id], 3];
+  if (row[6] && !original) return [row[6]/1000,4];
   if (mm) return [mm / 1000, 0];
   return levels ? [levels * 3.2, 1] : [7, 2];
 }

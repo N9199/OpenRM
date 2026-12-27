@@ -7,7 +7,7 @@ from urllib.parse import parse_qs, urlsplit
 
 from playwright.sync_api import sync_playwright
 
-root = Path(__file__).resolve().parents[1]
+root = Path(os.environ.get("OPENRM_SITE",Path(__file__).resolve().parents[1])).resolve()
 os.chdir(root.parent)
 server = http.server.ThreadingHTTPServer(("127.0.0.1", 0), http.server.SimpleHTTPRequestHandler)
 threading.Thread(target=server.serve_forever, daemon=True).start()
@@ -29,10 +29,15 @@ with sync_playwright() as pw:
         page.get_by_text("OSM · historial de la vía 20946920").wait_for()
         page.locator("#evidence button").first.tap()
         before = hud.get_attribute("data-x")
-        page.keyboard.down("w")
+        session = page.context.new_cdp_session(page)
+        pad = page.locator("#pad").bounding_box()
+        point = dict(id=1, x=pad["x"] + pad["width"]/2, y=pad["y"] + pad["height"]/2)
+        session.send("Input.dispatchTouchEvent", dict(type="touchStart", touchPoints=[point]))
+        point["y"] -= 40
+        session.send("Input.dispatchTouchEvent", dict(type="touchMove", touchPoints=[point]))
         page.wait_for_function("""x => document.querySelector('#pedestrian')
             .shadowRoot.querySelector('#hud').dataset.x !== x""", arg=before)
-        page.keyboard.up("w")
+        session.send("Input.dispatchTouchEvent", dict(type="touchEnd", touchPoints=[]))
         page.locator("#exit").tap()
         page.locator("#plan").tap()
         page.locator("#open").tap()

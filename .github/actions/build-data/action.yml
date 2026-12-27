@@ -1,0 +1,28 @@
+name: Compile pilot geography
+description: Build geographic products independently of browser code and WASM
+runs:
+  using: composite
+  steps:
+    - name: Reuse exact historical and terrain inputs
+      id: derived
+      uses: actions/cache@v6
+      with:
+        key: pilot-v1-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('.github/actions/build-data/action.yml', 'data/costanera/240101.ndjson.gz', 'data/costanera/scene.json', 'pipelines/history.py', 'pipelines/scores.csv', 'pipelines/tags.py', 'pipelines/scene.py', 'pipelines/seed.py', 'core/*.py', 'core/*.gz', 'core/snapshots.sha256', 'experiments/terrain/*.py', 'experiments/terrain/evidence/SHA256SUMS', 'experiments/terrain/evidence/**/*.csv', 'experiments/terrain/evidence/**/*.tif') }}
+        path: |
+          data/costanera/2024
+          experiments/terrain/generated
+    - name: Rebuild dated observations and rendering surfaces
+      if: steps.derived.outputs.cache-hit != 'true'
+      shell: bash
+      run: |
+        python -m pip install --only-binary=:all: shapely==2.2.0 numpy==2.5.5 rasterio==1.5.2 pyproj==3.8.0
+        python pipelines/history.py
+        python experiments/terrain/build.py experiments/terrain/evidence
+        python experiments/terrain/check.py
+    - name: Replay decisions and assemble a data-only product
+      shell: bash
+      run: |
+        python tests/scene.py
+        python tests/review.py
+        node tests/walk.mjs
+        python pipelines/package_data.py _products

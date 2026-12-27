@@ -30,7 +30,7 @@ export function proposal(dialog,scene,id){
       p.method,p.evidence,p.rights].join(" · ");
     list.append(block);
   }
-  if(history.length){
+  if(history.length || new URLSearchParams(location.search).has("original")){
     const link=document.createElement("a"),url=new URL(location.href);
     if(url.searchParams.has("original"))url.searchParams.delete("original");
     else url.searchParams.set("original","1");

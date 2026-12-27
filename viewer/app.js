@@ -68,7 +68,7 @@ function init3D() {
   $("record").onclick=()=>info.building(selected);
   $("record").hidden=false;
   mountLayers = () => layers(terrain?.model, view, restore,
-    pedestrian({scene:data,terrain,view,pose,restore,inspectPoint:info.point}), info.point);
+    pedestrian({scene:data,terrain,view,pose,restore,info}), info.point);
   controls.maxPolarAngle = Math.PI * 0.486;
   controls.maxDistance = 2300;
   controls.minDistance = 22;
@@ -410,6 +410,10 @@ function inspect(row) {
     location.pathname + location.search + (row ? "#way=" + row[0] : ""),
   );
   $("panel").hidden = !row;
+  const original=new URLSearchParams(location.search).has("original");
+  $("form").hidden=original;
+  $("undo").hidden=original;
+  $("download").hidden=original;
   if (row) {
     const [id, name, mm, n] = row,
       [h, type] = resolve(row, edits);

@@ -5,7 +5,7 @@ import { shown } from "./layers.js";
 export const crossings = new Map([[20946920,"Suecia"],[23476839,"Los Leones"],
   [14810222,"Padre Letelier"],[110768615,"Nueva Tobalaba (OSM)"],[35610253,"Nueva Tajamar (OSM)"]]);
 
-export function pedestrian({scene, terrain, view, pose, restore, inspectPoint}) {
+export function pedestrian({scene, terrain, view, pose, restore, info}) {
   let grid, at, yaw, pitch, previous, last, frame, dragging, stick, blocked;
   const keys=new Set();
   const host=document.createElement("div");
@@ -88,7 +88,7 @@ export function pedestrian({scene, terrain, view, pose, restore, inspectPoint}) 
     const url=new URL(location.href);
     url.searchParams.delete("walk"); history.replaceState(null,"",url);
   }
-  function enter(){
+  function enter(locationHint){
     if(!terrain || !shown("bridge") || !shown("buildings")){
       const url=new URL(location.href);
       url.searchParams.set("terrain",terrain?.model||"GEDTM30");
@@ -100,10 +100,25 @@ export function pedestrian({scene, terrain, view, pose, restore, inspectPoint}) 
     }
     if(!hud.hidden)return;
     grid??=groundIndex(terrain,visible(scene.buildings));
+    const custom=locationHint && grid.place(locationHint.x,locationHint.z);
+    if(locationHint && !custom)return false;
     previous=Array.from(view());
     document.body.classList.add("walking"); hud.hidden=false;
-    start(); last=performance.now();
+    if(custom){
+      at=custom;yaw=locationHint.yaw;pitch=-0.1;blocked=false;
+      if(!$("select").querySelector('[value="custom"]')){
+        const opt=new Option("Punto elegido","custom");
+        opt.disabled=true;$("select").add(opt);
+      }
+      $("select").value="custom";
+      draw();
+    }else{
+      $("select").value="20946920";
+      start();
+    }
+    last=performance.now();
     if(!hud.hidden) frame=requestAnimationFrame(tick);
+    return !hud.hidden;
   }
   function drag(e){
     if(stick?.id===e.pointerId){
@@ -140,7 +155,8 @@ export function pedestrian({scene, terrain, view, pose, restore, inspectPoint}) 
   },true);
   addEventListener("keyup",e=>keys.delete(e.key.toLowerCase()));
   $("#exit").onclick=exit; $("select").onchange=start;
-  $("#info").onclick=()=>{clear();inspectPoint(Array.from(view()));};
+  $("#info").onclick=()=>{clear();info.point(Array.from(view()));};
   if(terrain && shown("bridge") && shown("buildings") && new URLSearchParams(location.search).get("walk")==="1")enter();
-  return enter;
+  info.setWalk(enter);
+  return ()=>enter();
 }
