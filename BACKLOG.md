@@ -157,3 +157,9 @@ Snapshot of 27 December 2026. [Pilot guide and decisions](docs/pilot.md). The [t
 - [x] [San Borja detail trial](experiments/structures/DETAILS.md) with OSM wall recovery, switchable inferred posts, a three-building service route, paired renders and drone edge controls.
 - [ ] Check the positions of the northern deck supports, gate openings beside Universidad Católica and wall heights with oblique field evidence before treating supports as obstacles.
 - [ ] Validate service clearance and access at Huérfanos. Extend the adjacent-host approach to overlapping cells, enclosed courts and independent interior floors.
+
+### Centro · [Aerial trials](experiments/urban/README.md)
+- [x] Compare Google Temporal heights and presence, native roof graphs, shadow fitting and street surfaces across the available surveys.
+- [ ] Review the 24 recovered roof samples and five new false positives for missing buildings, awnings, roof displacement and elevated passages.
+- [ ] Collect independent heights by size class and timestamped shadow references. Keep Google heights opt-in until direct errors improve.
+- [ ] Match local street photos to candidate entrances, curbs, painted lines and roof edges. Check under-deck clearance separately.
