@@ -5,7 +5,7 @@ import {contains,segment} from "./ground.js";
 import {resolve} from "./model.js";
 import {shown} from "./layers.js";
 
-const title={lip:"Borde de peldaño",portal:"Rampa de paso inferior",ramp:"Acceso a desnivel",passage:"Paso inferior",tread:"Peldaño",riser:"Contrahuella",cheek:"Muro lateral",handrail:"Pasamanos",cycle:"Ciclovía",zebra:"Cruce demarcado",sanCarlos:"Canal San Carlos",sanBed:"Lecho del canal",canalWall:"Muro del canal",nosing:"Escalera de Metro",metro:"Escalera de Metro",lining:"Acceso al Metro",flight:"Escalera de la pasarela",steps:"Escalera",viaduct:"Pasarela elevada",parapet:"Pretil de pasarela",land:"Suelo",bridge:"Puente",rail:"Pretil",stripe:"Demarcación",girder:"Viga",
+const title={theatre:"Teatro Puente",basin:"Fuente de Parque Bustamante",rim:"Borde de fuente",lip:"Borde de peldaño",portal:"Rampa de paso inferior",ramp:"Acceso a desnivel",passage:"Paso inferior",tread:"Peldaño",riser:"Contrahuella",cheek:"Muro lateral",handrail:"Pasamanos",cycle:"Ciclovía",zebra:"Cruce demarcado",sanCarlos:"Canal San Carlos",sanBed:"Lecho del canal",canalWall:"Muro del canal",nosing:"Escalera de Metro",metro:"Escalera de Metro",lining:"Acceso al Metro",flight:"Escalera de la pasarela",steps:"Escalera",viaduct:"Pasarela elevada",parapet:"Pretil de pasarela",land:"Suelo",bridge:"Puente",rail:"Pretil",stripe:"Demarcación",girder:"Viga",
   wall:"Talud del cauce",water:"Agua",bed:"Lecho",walk:"Vía peatonal",major:"Avenida",road:"Calle",
   park:"Área verde",canal:"Canal",river:"Río"};
 const width={cycle:1.15,bridge:5.5,road:3.5,major:6,walk:1.15,river:17,canal:3.5};
@@ -209,7 +209,10 @@ export function inspector(scene,terrain,rows,edits={},plan,pickShell) {
     const candidates=nearby(scene,x,z,elevated?"bridge":kind);
     const k=kind||candidates[0]?.k||"land";
     put("h2",k==="stripe"?"Puente · demarcación central":title[k]||k);
-    fieldNote(dialog,area,scene.release,{type:"point",east:scene.origin[0]+x,north:scene.origin[1]-z,epsg:32719});
+    fieldNote(dialog,area,scene.release,{type:"point",east:scene.origin[0]+x,north:scene.origin[1]-z,epsg:32719},
+      [...(k==="theatre"?[829530211]:["basin","rim"].includes(k)?[39925560]:[]),...candidates.map(c=>c.id)].map(id=>({type:"way",id})));
+    if(k==="theatre"){osm(829530211);p("Cubierta y pilares ilustrativos. Altura, interior y acceso sin verificar.");}
+    if(k==="basin"||k==="rim"){osm(39925560);p("Fuente ornamental. Borde y nivel de agua estimados.");}
     if(k==="metro"||k==="lining"||k==="nosing"){
       const m=terrain.nav.metro.find(d=>candidates.some(c=>c.id===d.way));
       if(m)put("a","Metro · acceso "+m.ref+" · nodo "+m.node,"https://www.openstreetmap.org/node/"+m.node);

@@ -108,3 +108,17 @@ assert.equal(new Set(points.map(p=>p.id)).size,points.length);
 assert.ok(lifts.some(p=>p.id===4259466809 && p.sites.length===2));
 assert.ok(!points.some(p=>p.id===1652791883),"hill lift is not Metro");
 console.log("PASS Lira cover and five distinct Centro Metro lift nodes");
+
+const rac=legs(29213269), stairs=legs(987546539);
+const northToSouth=[approach(rac),...rac,...stairs.slice().reverse(),approach(stairs)];
+const racWalk=traverse(northToSouth);
+assert.equal(racWalk.at(-1).kind,"land");
+assert.equal(traverse(northToSouth.slice().reverse()).at(-1).kind,"hill");
+const avenue=idx.place(823.37,-193.52);
+const overpass=idx.place(823.37,-193.52,"racamalac");
+assert.ok(overpass.y-avenue.y>4.5);
+assert.equal(avenue.kind,"land");
+assert.equal(idx.place(546,376),null);
+assert.equal(idx.place(124,-38)?.kind,"bridge");
+assert.ok(meta.ranges.some(([k])=>k==="theatre"));
+console.log("PASS Racamalac both ways, separate street, basin and Teatro Puente");

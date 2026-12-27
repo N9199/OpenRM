@@ -65,3 +65,34 @@ for bad in [dict(bundle,source="changed"),dict(bundle,id="bad",asset=dict(asset,
     raise AssertionError("identity conflict accepted")
 assert db.execute("select count(*) from observations").fetchone()==(303,)
 print("PASS v2 multi-subject, 100 claims plus link, shared root, distinct agents, manual and rollback")
+
+from field_review import replay,projection
+
+def event(id,kind,item,action="accept",way=None,reviewer="a"):
+    target=None if way is None else dict(type="way",area="centro",release="2026-12-25",id=way)
+    return dict(id=id,kind=kind,item=item,action=action,reviewer=reviewer,
+                reason="fixture",recorded="2026-12-27T16:00:00Z",target=target)
+
+def apply(*events):
+    replay(db,[dict(kind="openrm:reviews:1",submission="original",events=list(events))])
+
+first=[event("a","subject","flight",way=987546539),event("b","observation","link")]
+apply(*first)
+assert not list(projection(db)), "missing second endpoint"
+apply(*first,event("c","subject","deck",way=29213269))
+assert len(list(projection(db)))==1
+apply(event("d","subject","deck",way=370100205,reviewer="b"))
+assert not list(projection(db)), "competing identities"
+apply(event("e","subject","deck","withdraw",reviewer="b"))
+assert len(list(projection(db)))==1
+for invalid in [event("f","subject","deck",way=1),event("b","observation","link","reject"),
+                event("new","observation","absent")]:
+    try:
+        apply(event("tmp","observation","link","withdraw"),invalid)
+    except ValueError:
+        continue
+    raise AssertionError("invalid decision")
+assert len(list(projection(db)))==1
+apply(event("g","observation","link","reject"))
+assert not list(projection(db))
+print("PASS review replay, conflicts, independent withdrawals, reference validation and rollback")

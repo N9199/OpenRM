@@ -6,7 +6,7 @@ import shapely as s
 # trial clearances, not observed heights. PUC is explicitly private.
 BORJA={1180651098,1180651103,1180651105,1180651106}
 PUC={1171264964,287979534}
-UPPER=BORJA|PUC|{1180651099,1180651102,1180651104,1180651107,1180651092,
+UPPER=BORJA|PUC|{29213269,987546539,1180651099,1180651102,1180651104,1180651107,1180651092,
                       1180651091,1180651126,1359370519,1190175785}
 TUNNELS={162513730,1180651139,23321627,1181253233}
 
@@ -130,6 +130,24 @@ def build(data,scene,nav,grade,emit,vertices,surface):
                 quad("girder",pt(a,y-.15),pt(b,y-.15),pt(b,y+.17),pt(a,y+.17))
                 quad("parapet",pt(a,y+.17),pt(b,y+.17),pt(b,y+1.1),pt(a,y+1.1))
 
+    # Racamalac passes over Andrés Bello. Use a sloping deck, estimated
+    # south clearance and a terrain tie at the north end. Enter from either end.
+    assert nodes[987546539][-1]==nodes[29213269][0]
+    span=ways[29213269][::-1]
+    stair=ways[987546539]
+    crossing=s.LineString(span).intersection(s.LineString(ways[346376353]))
+    assert crossing.geom_type=="Point" and not crossing.is_empty
+    north=height(span[0])
+    fraction=s.LineString(span).project(crossing,normalized=True)
+    south=north+(height(crossing.coords[0])+5.5-north)/fraction
+    record(29213269,span,[north,south],3,"deck","racamalac",[0])
+    flight(987546539,stair,[height(stair[0]),south],3,"flight","racamalac",[0])
+    l,r=strip(span,3)
+    for offset,kind in [(.17,"viaduct"),(-.2,"girder")]:
+        quad(kind,pt(l[0],north+offset),pt(r[0],north+offset),pt(r[1],south+offset),pt(l[1],south+offset))
+    for a,b in (l,r):
+        quad("parapet",pt(a,north-.2),pt(b,south-.2),pt(b,south+1.05),pt(a,north+1.05))
+
     assert nodes[1180651099][-1]==nodes[1180651105][0]
     assert nodes[1180651104][-1]==nodes[1180651107][0]
     deck(BORJA,14.7,"borja",2.5,[ways[i][j] for i,j in [(1180651099,-1),(1180651102,0),(1180651104,0)]])
@@ -207,7 +225,7 @@ def build(data,scene,nav,grade,emit,vertices,surface):
             for edge in (l,r):
                 a,b=edge[j:j+2]
                 quad("cheek",pt(a,y),pt(b,u),pt(b,u+drop-.3),pt(a,y+drop-.3))
-    colors=dict(portal="909a9d",lip="f6ecd0",tread="dbcaac",nosing="f6ecd0",riser="97754c",metro="baaa90",lining="54676a",
+    colors=dict(viaduct="b6b4a3",portal="909a9d",lip="f6ecd0",tread="dbcaac",nosing="f6ecd0",riser="97754c",metro="baaa90",lining="54676a",
                 cheek="a79b88",handrail="41555b",girder="827f75",parapet="7b888a",ramp="909a9d",passage="777f82")
     for k,points in batch.items():emit(k,np.array(points),colors[k])
     return s.union_all(cuts)

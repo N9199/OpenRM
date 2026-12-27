@@ -70,6 +70,19 @@ for i,version,t,p,refs in data["ways"]:
         scene["buildings"].append([i,t.get("name",""),parse(t.get("height"),1000,600000),
             parse(t.get("building:levels"),1,150),ring,int(part)])
         continue
+    if closed and i in (829530211,39925560):
+        poly=s.Polygon(p)
+        assert poly.is_valid
+        tags[i]=dict(t,version=version)
+        if i==829530211:
+            assert t.get("man_made")=="bridge" and t.get("amenity")=="theatre"
+            theatre=poly
+            shapes["bridge"].append(poly)
+        else:
+            assert t.get("natural")=="water" and t.get("amenity")=="fountain"
+            basin=poly
+            nav["basins"]=[p]
+        continue
     h=t.get("highway")
     if t.get("waterway")=="river":k="river"
     elif h and h not in skip:
@@ -214,6 +227,36 @@ assert np.min(grade(edges)-wet(edges))>1.5
 top=vertices(edges,grade(edges))
 bottom=vertices(edges,wet(edges)-0.4)
 emit("wall",np.stack([top[::2],top[1::2],bottom[1::2],top[::2],bottom[1::2],bottom[::2]],axis=1),"ae906d")
+# Theatre roof and basin are trial surfaces on the original OSM outlines.
+# Keep the theatre deck passable. No guessed room interiors or opening hours.
+def side_faces(shape,top,bottom,kind,color):
+    ring=np.array(shape.exterior.coords)
+    hi=vertices(ring,top(ring))
+    lo=vertices(ring,bottom(ring))
+    emit(kind,np.stack([hi[:-1],hi[1:],lo[1:],hi[:-1],lo[1:],lo[:-1]],axis=1),color)
+
+def flat(h):
+    return lambda p:np.full(len(p),h)
+
+roof=theatre.buffer(-.35)
+xy=surface(roof)
+roof_y=float(grade(xy).max())+4.2
+emit("theatre",vertices(xy,flat(roof_y)(xy)),"b3c5be")
+side_faces(roof,flat(roof_y),flat(roof_y-.48),"theatre","45605d")
+for a,b in zip(roof.exterior.coords,list(roof.exterior.coords)[1:]):
+    if s.Point(a).distance(s.Point(b))<6:continue
+    edge=s.LineString([a,b])
+    for d in np.arange(1,edge.length-.4,6):
+        side_faces(edge.interpolate(d).buffer(.14,quad_segs=2),flat(roof_y-.4),grade,"theatre","516466")
+
+inner=basin.buffer(-.38)
+xy=surface(basin)
+lip=float(grade(xy).max())+.38
+for shape,h,kind,color in [(inner,lip-.12,"basin","458e92"),(basin.difference(inner),lip,"rim","c4b8a5")]:
+    q=surface(shape)
+    emit(kind,vertices(q,flat(h)(q)),color)
+side_faces(basin,flat(lip),lambda p:grade(p)-.6,"rim","a29684")
+side_faces(inner,flat(lip),flat(lip-.14),"rim","847664")
 holes=levels.build(data,scene,nav,grade,emit,vertices,surface)
 # A single surface per hillside avoids depth ties even at distant viewpoints.
 areas["land"]=land.difference(areas["park"])

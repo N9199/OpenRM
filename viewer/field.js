@@ -1,3 +1,4 @@
+import {notebook,reviewer} from "./notebook.js";
 // Each exported submission is immutable. Its photo stays on the device.
 const properties={
   description:"Descripción", classification:"Clase", sign_text:"Texto del letrero",
@@ -9,7 +10,7 @@ const properties={
 const relations=["connects_to","crosses","above","adjacent_to"];
 const options=items=>Object.entries(items).map(([k,v])=>`<option value="${k}">${v}</option>`).join("");
 
-export function fieldNote(dialog,area,release,target){
+export function fieldNote(dialog,area,release,target,candidates=[]){
   const panel=document.createElement("details");
   panel.className="field-note";
   panel.innerHTML=`
@@ -48,7 +49,10 @@ export function fieldNote(dialog,area,release,target){
       <p class="result" aria-live="polite"></p>
     </form>`;
   dialog.append(panel);
+  reviewer(dialog,area,release,target,candidates);
   const $=q=>panel.querySelector(q),form=$("form"),f=form.elements;
+  const original={area,release,target};
+  let context=original,imageBlob=null;
   const file=$("[type=file]"),canvas=$("canvas"),ctx=canvas.getContext("2d");
   const status=$("[role=status]"),add=$(".new"),save=$("[type=submit]");
   let photo=null,preview=null,first=null,box=null,ticket=0,busy=false;
@@ -87,11 +91,14 @@ export function fieldNote(dialog,area,release,target){
   }
   $(".undo").onclick=()=>{box=first=null;status.textContent="";draw();refresh();};
   $(".reset").onclick=()=>{
-    ticket++;busy=false;file.value="";photo=preview=first=box=null;
+    ticket++;imageBlob=null;busy=false;file.value="";photo=preview=first=box=null;
     $(".photo").hidden=true;status.textContent="";refresh();
   };
   file.onchange=async()=>{
-    const image=file.files[0],token=++ticket;
+    await decode(file.files[0]);changed();
+  };
+  async function decode(image){
+    const token=++ticket;
     photo=preview=first=box=null;$(".photo").hidden=true;
     if(!image){refresh();return;}
     busy=true;refresh();status.textContent="Leyendo foto local…";
@@ -103,6 +110,7 @@ export function fieldNote(dialog,area,release,target){
       canvas.width=Math.max(1,Math.round(width*scale));canvas.height=Math.max(1,Math.round(height*scale));
       ctx.drawImage(bitmap,0,0,canvas.width,canvas.height);bitmap.close();
       preview=ctx.getImageData(0,0,canvas.width,canvas.height);
+      imageBlob=image;
       photo={type:"photo",sha256:Array.from(new Uint8Array(digest),n=>n.toString(16).padStart(2,"0")).join(""),width,height};
       status.textContent=width+" × "+height+" · foto local";
       $(".photo").hidden=false;busy=false;refresh();
@@ -122,7 +130,7 @@ export function fieldNote(dialog,area,release,target){
     }
     draw();refresh();
   };
-  function appendRow(subject){
+  function appendRow(subject,key){
     const block=document.createElement("fieldset");
     block.innerHTML=`<select aria-label="Propiedad">${options(properties)}</select>
       <div class="value"></div>
@@ -133,7 +141,7 @@ export function fieldNote(dialog,area,release,target){
     subject.block.insertBefore(block,subject.more);
     const [prop,basis]=block.querySelectorAll("select"),unknown=block.querySelector("input");
     const reason=block.querySelector("[type=text]"),holder=block.querySelector(".value");
-    const row={subject,prop,basis,unknown,reason,holder},id="o"+(++serial);
+    const row={subject,prop,basis,unknown,reason,holder},id=key||"o"+(++serial);
     rows.set(id,row);
     function update(){
       holder.hidden=unknown.checked;
@@ -152,12 +160,15 @@ export function fieldNote(dialog,area,release,target){
       row.input=holder.firstElementChild;update();refresh();
     };
     block.querySelector("button").onclick=()=>{block.remove();rows.delete(id);refresh();};
-    prop.onchange();
+    prop.onchange();return row;
   }
   add.onclick=()=>{
     const label=f.label.value.trim();
     if(!label){status.textContent="Indica el nombre del objeto.";f.label.focus();return;}
-    const id="s"+(++serial),block=document.createElement("fieldset");
+    makeSubject("s"+(++serial),label,true);
+  };
+  function makeSubject(id,label,initial){
+    const block=document.createElement("fieldset");
     block.innerHTML='<legend></legend><button type="button">+ Dato</button> <button type="button">Eliminar objeto</button>';
     const [more,remove]=block.querySelectorAll("button");
     const s={label,id,box,block,more};
@@ -168,8 +179,35 @@ export function fieldNote(dialog,area,release,target){
       for(const [i,row] of rows)if(row.subject===s)rows.delete(i);
       subjects.delete(id);block.remove();draw();refresh();
     };
-    f.label.value="";box=null;status.textContent="";appendRow(s);draw();refresh();
+    f.label.value="";box=null;status.textContent="";if(initial)appendRow(s);draw();refresh();
   };
+  const fields=["source","agent","observed","rights","viewpoint","label"];
+  const changed=notebook(panel,()=>{
+    if(busy)return;
+    return {context,serial,previous,submission,box,first,image:imageBlob,anchor:f.anchor.checked,
+      fields:Object.fromEntries(fields.map(k=>[k,f[k].value])),
+      subjects:Array.from(subjects.values(),({id,label,box})=>({id,label,box})),
+      rows:Array.from(rows,([id,r])=>({id,subject:r.subject.id,prop:r.prop.value,
+        basis:r.basis.value,unknown:r.unknown.checked,reason:r.reason.value,
+        values:Array.from(r.holder.children,n=>n.value)}))};
+  },async(draft,image)=>{
+    $(".reset").onclick();form.reset();subjects.clear();rows.clear();$(".subjects").replaceChildren();
+    serial=0;previous="";submission=undefined;context=original;refresh();
+    if(!draft)return;
+    if(image)await decode(image);
+    context=draft.context;serial=draft.serial;previous=draft.previous;submission=draft.submission;
+    for(const s of draft.subjects){box=s.box;makeSubject(s.id,s.label,false);}
+    for(const data of draft.rows){
+      const r=appendRow(subjects.get(data.subject),data.id);
+      r.prop.value=data.prop;r.prop.onchange();
+      r.basis.value=data.basis;r.unknown.checked=data.unknown;r.reason.value=data.reason;
+      r.unknown.onchange();
+      data.values.forEach((v,i)=>r.holder.children[i].value=v);
+    }
+    for(const k of fields)f[k].value=draft.fields[k];
+    f.anchor.checked=draft.anchor;first=draft.first;box=draft.box;
+    draw();refresh();
+  });
   form.onsubmit=e=>{
     e.preventDefault();
     const result=$(".result");
@@ -193,13 +231,13 @@ export function fieldNote(dialog,area,release,target){
       observations.push({id,subject,selectors:objects.find(s=>s.id===subject).selectors,
         property,value,basis:r.basis.value,uncertainty});
     }
-    const note={kind:"openrm:field:2",...(f.anchor.checked?{area,release,target}:{area:null,release:null,target:null}),
+    const note={kind:"openrm:field:2",...(f.anchor.checked?context:{area:null,release:null,target:null}),
       observed:f.observed.value||null,source:f.source.value.trim(),rights:f.rights.value,
       asset:photo?{...photo,viewpoint:f.viewpoint.value}:{type:"field_note"},
       activity:{method:"manual",agent:f.agent.value.trim()||"anonymous"},selectors,subjects:objects,observations};
     const content=JSON.stringify(note);
     if(content!==previous){submission=crypto.randomUUID();previous=content;}
-    note.id=submission;
+    note.id=submission;changed();
     const a=document.createElement("a");
     a.href=URL.createObjectURL(new Blob([JSON.stringify(note,null,2)],{type:"application/json"}));
     a.download="openrm-"+area+"-"+submission+".json";a.click();

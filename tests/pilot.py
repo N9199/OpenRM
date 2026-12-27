@@ -52,6 +52,20 @@ with sync_playwright() as pw,tempfile.TemporaryDirectory() as tmp:
     assert data["asset"]["viewpoint"]=="window"
     assert data["observations"][-1]["value"]==data["subjects"][1]["id"]
     subprocess.run([sys.executable,root/"pipelines/field.py",tmp/"field.sqlite",bundle],check=True)
+    expect(panel).to_contain_text("Guardado en este dispositivo")
+    p.reload()
+    p.locator("#record").tap()
+    panel.locator("summary").tap()
+    drafts=panel.locator("[aria-label=Borradores]")
+    expect(drafts.locator("option")).to_have_count(2)
+    drafts.select_option(index=1)
+    panel.get_by_text("Abrir",exact=True).tap()
+    expect(panel).to_contain_text("Borrador recuperado")
+    panel.locator("canvas").wait_for()
+    with p.expect_download() as restored:
+        panel.locator("[type=submit]").tap()
+    restored.value.save_as(tmp/"restored.json")
+    assert json.loads((tmp/"restored.json").read_bytes())==data
     panel.locator("summary").tap()
     p.locator("#evidence .height-note summary").tap()
     for name,value in dict(observed="2026-12-25",metres="299.8",error="0.5",method="synthetic",

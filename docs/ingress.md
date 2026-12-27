@@ -9,7 +9,7 @@ In [Centro](https://n9199.github.io/OpenRM/?area=centro&walk=1180651093) or Cost
 1. Give the source and optional observer alias. Leave the date blank if unknown. Uncheck the map selection when documenting a different place. The selection is scene context only.
 2. For a field note, skip the file picker. For a photo, select it before adding any object. Choose the viewpoint. A window or rooftop view does not establish camera height, range or scale.
 3. Tap opposite corners for an optional box, name the object and press **Añadir objeto**. Add properties with **+ Dato**. Create other objects before relating them. Use **Valor desconocido** and explain any obscuration. Distinguish an overlay label from text actually painted on a sign.
-4. Download the JSON before closing. There is no saved draft or sync. Keep originals separately. The export excludes image bytes, filenames and EXIF fields. Coordinates, text and hashes can still be sensitive.
+4. Download the JSON for review. Drafts save locally without cross-device sync. Keep originals separately. The export excludes image bytes, filenames and EXIF fields. Coordinates, text and hashes can still be sensitive.
 
 ```sh
 python pipelines/field.py /tmp/openrm.sqlite /path/to/openrm-*.json
@@ -38,7 +38,18 @@ SELECT id,property,value_json,basis,root FROM observations
 WHERE submission = :submission AND subject = :subject;
 ```
 
-Phase 3 should attach review decisions and candidate map matches to individual assertions. Keep unresolved subjects and conflicting values available. Check a photo's capture date separately from the date a map screenshot was taken. Future calibrated geometry, masks and automated extraction runs require their own validation and provenance.
+### Reopening and reviewing
+
+Open the draft menu under **Registrar evidencia de terreno** and choose **Abrir**. IndexedDB retains the draft and selected photo in this browser on this origin, including unfinished boxes and relationships. The original map context stays with the draft. **Nuevo** starts a separate note. **Eliminar** deletes the selected draft and its image copy. Browser storage can be cleared or evicted. Other pages on the same origin can access it. Keep sensitive originals off shared devices. Use the JSON export and a separate original as a backup.
+
+Under **Revisar evidencia local**, open the frozen v2 JSON once. Reopen it from the review list later. Choose either a local subject to resolve its identity or an individual observation to judge its contents. Enter a reviewer alias and a reason. An inspected way or node can be selected directly. A surface provides nearby candidates. Use the manual OSM ID field for other objects in the current snapshot. Candidates remain provisional until checked. A decision about a subject does not accept its properties. Download **Exportar historial** for each submission. Deleting a review is independent of deleting its draft.
+
+```sh
+python pipelines/field.py private.sqlite notes/*.json
+python pipelines/field_review.py private.sqlite reviews/*.json > private-projection.json
+```
+
+Keep files outside the checkout. The importer checks membership against the pinned Centro node and way archive or the Costanera scene and available transit nodes. It records the OSM version where available. A valid identifier establishes existence only. Replay histories chronologically. Reimporting identical events is harmless. Reusing an event ID with changed content fails the transaction. The last event per reviewer and item supersedes earlier decisions in replay order, while the full journal remains queryable. Distinct reviewer aliases can disagree. Conflicts, proposals, deferrals, null values and unresolved endpoints stay out of the projection. Withdrawal removes the reviewer's active position. Inspect the basis, rights and date on each projected record. A decision may accept a label as text on an overlay without establishing a physical feature. No projection automatically edits the public map. Reviewer aliases are local assertions without authentication.
 
 ## What failed and why
 

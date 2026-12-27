@@ -68,3 +68,11 @@ node tests/district.mjs
 Serve the staged Pages product for both sectors. The source tree keeps compiled products out of version control. The test walks 20 m forward and back from all five starts, checks a museum footprint and the map boundary, rejects open water and crosses Pío Nono.
 
 Run `python tests/centro_tour.py OUTPUT_DIRECTORY` with Playwright and Chromium against staged `_site`. Set CHROMIUM to override the browser path. Frames 01–05 follow the hill path, 06–08 sample ground views and 09–20 use the free camera. Compare 13 and 16 for a 3 cm lateral translation. The Node tests also check the hill climb, nine Metro round trips, deck and street separation, and each tunnel from portal to portal.
+
+## Evidence-driven checks · 27 December 2026
+
+All three experiments use the pinned OpenStreetMap archive. The private evidence exercise guided the checks. No screenshot pixels, derived map coordinates or reviewer data enter the compiler.
+
+- [Teatro Puente](https://n9199.github.io/OpenRM/?area=centro&view=teatro) uses bridge polygon 829530211 as well as pedestrian way 370100205. The model formerly used only a narrow path. An inset canopy and supports illustrate the theatre. Height, enclosure and access are unknown.
+- [Parque Bustamante](https://n9199.github.io/OpenRM/?area=centro&view=bustamante) uses ornamental fountain 39925560. The basin excludes ground-level movement independently of the water layer. Water level, coping and fill are assumptions.
+- [Puente Racamalac](https://n9199.github.io/OpenRM/?area=centro&view=racamalac) connects stair 987546539 to footbridge 29213269 at their common node. A sloping deck joins the north bank. Trial support height at Andrés Bello 346376353 is 5.5 m above the local terrain. The test traverses both directions and checks separate supports at the planar intersection. This check does not establish actual vehicle clearance.

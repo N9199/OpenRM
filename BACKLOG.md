@@ -16,8 +16,11 @@ Snapshot of 27 December 2026. [Pilot guide and decisions](docs/pilot.md). The [t
 
 ## Evidence intake
 
+- [x] [Local drafts and independent review](docs/ingress.md) with replay, unresolved matches and withdrawals. Validate photo restoration, synthetic conflicts, bridge separation and basin collision.
+- [ ] Evaluate storage eviction and parallel edits on physical devices. Benchmark OCR on held-out street signs. Verify the Racamalac profile, Teatro roof and fountain water level against field records.
+
 - [x] Field phases 1–2. [Version 2](docs/ingress.md) supports photo and manual assets, reusable boxes, local subjects, typed observations and relationships. Keep the private test imagery and annotations out of Git.
-- [ ] Validate street, window and roof captures against known scales and check viewpoint-specific occlusion. Add draft recovery and independent review per observation.
+- [ ] Validate street, window and roof captures against known scales and check viewpoint-specific occlusion.
 
 - [x] [Review the model](docs/ingress.md), collect direct station memberships, test full-width tunnel cover and add local manual notes with photo regions.
 - [ ] Verify GTFS lift associations at Santa Lucía A, Los Leones C and E, Tobalaba C and Pedro de Valdivia ASC03. Check the 16 station graphs without direct walkway reach.

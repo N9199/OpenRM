@@ -141,6 +141,7 @@ export function groundIndex({nav, heights}, rows) {
       return {x,y,z,kind:upper?"viaduct":"bridge",upper};
     }
     if(upper || contains(x,z,nav.bank))return null;
+    if(nav.basins?.some(r=>contains(x,z,r)))return null;
     const overWater=nav.channels?.some(r=>contains(x,z,r));
     if(overWater && !nav.spans.some(r=>contains(x,z,r)))return null;
     if(near(nav.canals,x,z,3.5) && !near(nav.crossings,x,z,5.5) && !near(nav.footbridges||[],x,z,1.15))return null;
