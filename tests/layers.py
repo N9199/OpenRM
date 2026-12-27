@@ -59,7 +59,9 @@ with sync_playwright() as pw:
             assert page.locator("#plan").get_attribute("aria-pressed") == "true"
         else:
             assert page.locator("#plan").get_attribute("class") == "active"
-            assert int(page.locator("canvas").get_attribute("data-triangles")) == 58246
+            canvas = page.locator("canvas")
+            assert int(canvas.get_attribute("data-total-triangles")) == 58246
+            assert 0 < int(canvas.get_attribute("data-triangles")) <= 58246
         assert not errors, errors
         page.close()
     # Compare the central scene, excluding the controls. An active HUD and
@@ -140,6 +142,16 @@ with sync_playwright() as pw:
         assert abs(math.dist(*first)-math.dist(*second)) < 1e-6
 
     page.locator("#home").click()
+    for key, sign in [("q",1),("e",-1)]:
+        before = pose()
+        page.keyboard.down(key)
+        page.wait_for_function("y => Math.abs(window.testPose[0][1]-y)>0.1", arg=before[0][1])
+        page.keyboard.up(key)
+        after = pose()
+        dy = after[0][1]-before[0][1]
+        assert dy*sign>0
+        for a,b in zip(before,after):
+            assert math.dist([a[0],a[1]+dy,a[2]],b)<1e-6
     original = pose()
     page.mouse.move(400,320)
     page.mouse.down()

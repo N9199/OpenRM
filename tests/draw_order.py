@@ -14,11 +14,12 @@ from PIL import Image,ImageChops
 import io
 app=Path('viewer/app.js').read_text().replace('  function resize() {','''  window.probe=(x,y,z,X,Y,Z,flip)=>{
     if(flip){
-      for(const {array} of Object.values(blocks.geometry.attributes)){
-        for(let i=0,j=array.length-9;i<j;i+=9,j-=9)
-          for(let k=0;k<9;k++) [array[i+k],array[j+k]]=[array[j+k],array[i+k]];
+      for(const mesh of blocks.children){
+        const {array}=mesh.geometry.index;
+        for(let i=0,j=array.length-3;i<j;i+=3,j-=3)
+          for(let k=0;k<3;k++) [array[i+k],array[j+k]]=[array[j+k],array[i+k]];
+        mesh.geometry.index.needsUpdate=true;
       }
-      for(const att of Object.values(blocks.geometry.attributes))att.needsUpdate=true;
     }
     pose([x,y,z,X,Y,Z]);
   };

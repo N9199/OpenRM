@@ -29,6 +29,7 @@ Snapshot of 27 December 2026. [Pilot guide and decisions](docs/pilot.md). The [t
 - [ ] **V03** Distinguish interpolated and extrapolated segments at the actual pick position. Add coverage bounds and per-feature uncertainty where the source supplies them.
 - [ ] **V04** Test both banks and custom starts on a physical iPhone. Include pinch, two-finger movement, rotation, exit immediately after dragging and return to orbit.
 - [ ] **V05** Model parallel floors at underpasses and test ramps, internal openings, legal access and measured curb transitions separately.
+- [ ] **V06** Trace the reported edge stall on desktop hardware. Capture camera position, heading and frame times on approach and reversal. Compare inward views with fewer, larger tiles.
 
 ## Completed
 

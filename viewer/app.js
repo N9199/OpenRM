@@ -1,3 +1,4 @@
+import {tileMesh} from "./tiles.js";
 import {keyboardPan} from "./pan.js";
 import {exterior} from "./shell.js";
 import { snapshot, historical } from "./snapshots.js";
@@ -76,9 +77,10 @@ function init3D() {
   };
   const info = inspector(data,terrain,rows,edits,plan,(u,v)=>{
     const ray=new T.Raycaster();
+    camera.updateMatrixWorld();
     ray.setFromCamera({x:u/camera.aspect,y:v},camera);
     const hit=ray.intersectObject(blocks)[0];
-    if(hit)return {row:blocks.userData.rows[hit.faceIndex],distance:hit.distance};
+    if(hit)return {row:hit.object.userData.rows[hit.faceIndex],distance:hit.distance};
   });
   $("record").onclick=()=>info.building(selected);
   $("record").hidden=false;
@@ -241,6 +243,7 @@ function init3D() {
     }
     return { strip, polygon, mesh, tri };
   }
+  let ground;
   if (terrain) {
     const { surface } = terrain;
     const pos = new Float32Array(surface.length * 3 / 4);
@@ -258,7 +261,7 @@ function init3D() {
       side: T.DoubleSide, vertexColors: true,
     }));
     surfaceMesh.receiveShadow = true;
-    scene.add(surfaceMesh);
+    ground = tileMesh(T, surfaceMesh);
   } else {
     const base = batch();
     base.polygon(
@@ -289,10 +292,17 @@ function init3D() {
           base.strip(p, 0.42, style[k][1] + 0.04, "#ffdd98");
       }
     }
-    scene.add(base.mesh(false));
+    ground = tileMesh(T, base.mesh(false));
   }
-  let blocks;
+  scene.add(ground);
+  let blocks, pending;
+  // Pointer events may arrive much faster than the display refresh rate.
+  function requestDraw() {
+    if (pending == null) pending = requestAnimationFrame(draw);
+  }
   function draw() {
+    if (pending != null) cancelAnimationFrame(pending);
+    pending = null;
     renderer.render(scene, camera);
     canvas.dataset.triangles = renderer.info.render.triangles;
     canvas.dataset.draws = renderer.info.render.calls;
@@ -300,8 +310,8 @@ function init3D() {
   render = () => {
     if (blocks) {
       layer.remove(blocks);
-      blocks.geometry.dispose();
-      blocks.material.dispose();
+      for(const part of blocks.children) part.geometry.dispose();
+      blocks.userData.material.dispose();
     }
     const batch3 = batch(), palette=new Map();
     for (const row of rows) {
@@ -318,7 +328,8 @@ function init3D() {
     }
     if(plan)exterior(plan,rows,terrain?.bases,edits,
       (a,b,c,row)=>batch3.tri(a,b,c,palette.get(row),row));
-    blocks = batch3.mesh(true);
+    blocks = tileMesh(T, batch3.mesh(true));
+    canvas.dataset.totalTriangles = ground.userData.triangles + blocks.userData.triangles;
     layer.add(blocks);
     scene.background = new T.Color(evening ? "#edb69e" : "#c8e0e7");
     scene.fog = new T.FogExp2(scene.background, evening ? 0.00072 : 0.00036);
@@ -335,7 +346,7 @@ function init3D() {
     draw();
   }
   addEventListener("resize", resize);
-  controls.addEventListener("change", draw);
+  controls.addEventListener("change", requestDraw);
   const views = {
     home: [
       [-620, 510, 660],
@@ -379,22 +390,23 @@ function init3D() {
   };
   const ray = new T.Raycaster();
   pick = (x, y) => {
+    camera.updateMatrixWorld();
     ray.setFromCamera(
       { x: (2 * x) / innerWidth - 1, y: 1 - (2 * y) / innerHeight },
       camera,
     );
     let hit = ray.intersectObject(blocks)[0];
-    return hit && blocks.userData.rows[hit.faceIndex];
+    return hit && hit.object.userData.rows[hit.faceIndex];
   };
   const direction = V(0, 0, 0);
-  const stopPan = keyboardPan(() => controls.enabled, (forward, right, dt) => {
+  const stopPan = keyboardPan(() => controls.enabled, (forward, right, up, dt) => {
     camera.getWorldDirection(direction);
     direction.y = 0;
     direction.normalize();
     const { x, z } = direction;
     // Pan more slowly close to a building than in the city overview.
     const speed = Math.min(300, Math.max(12, camera.position.distanceTo(controls.target) * 0.28));
-    direction.set(x * forward - z * right, 0, z * forward + x * right).multiplyScalar(speed * dt);
+    direction.set(x * forward - z * right, up, z * forward + x * right).multiplyScalar(speed * dt);
     controls.target.add(direction);
     camera.position.add(direction);
     controls.update();
@@ -403,7 +415,7 @@ function init3D() {
   $("hint").textContent =
     matchMedia("(pointer: coarse)").matches
       ? "Arrastra para mirar · Pellizca para acercar · Toca un edificio"
-      : "Arrastra para mirar · Alt + arrastrar para orbitar · WASD para mover";
+      : "Arrastra para mirar · Alt + arrastrar para orbitar · WASD · Q subir · E bajar";
 }
 function initMap() {
   locate = (x, z) => {
@@ -568,8 +580,12 @@ canvas.addEventListener(
   (e) => (start = e.isPrimary ? [e.clientX, e.clientY] : null),
 );
 canvas.addEventListener("pointerup", (e) => {
-  if (start && Math.hypot(start[0] - e.clientX, start[1] - e.clientY) < 5)
-    inspect(pick(e.clientX, e.clientY));
+  if (start && Math.hypot(start[0] - e.clientX, start[1] - e.clientY) < 5) {
+    const hit = pick(e.clientX, e.clientY);
+    // A click on empty ground with no selection needlessly rebuilt every
+    // building and shadow buffer, especially noticeable near the map limits.
+    if (hit || selected) inspect(hit);
+  }
   start = null;
 });
 for (let b of document.querySelectorAll("nav button"))

@@ -19,8 +19,9 @@ export function keyboardPan(enabled, move) {
     last = Math.max(last, now);
     const forward = +held.has("w") - held.has("s");
     const right = +held.has("d") - held.has("a");
-    const length = Math.hypot(forward, right);
-    if (length && dt) move(forward / length, right / length, dt);
+    const up = +held.has("q") - held.has("e");
+    const length = Math.hypot(forward, right, up);
+    if (length && dt) move(forward / length, right / length, up / length, dt);
   }
   function tick(now) {
     if (!active()) return stop();
@@ -30,7 +31,7 @@ export function keyboardPan(enabled, move) {
   window.addEventListener("keydown", e => {
     if (e.ctrlKey || e.metaKey || e.altKey) return stop();
     const k = e.key.toLowerCase();
-    if (!["w","a","s","d"].includes(k) || !active()) return;
+    if (!["w","a","s","d","q","e"].includes(k) || !active()) return;
     e.preventDefault();
     if (e.repeat || held.has(k)) return;
     const now = performance.now();

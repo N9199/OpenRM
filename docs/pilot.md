@@ -18,7 +18,7 @@ Footprints and parapets have 38 cm of clearance. Four support samples check the 
 
 [The plan compiler](../experiments/terrain/envelope.py) splits intersecting boundaries into cells and indexes each edge once. [The viewer](../viewer/shell.js) evaluates local edits at display time. For identical plans, priority is local trial, reviewed correction, tagged height, level estimate, then fallback. A tie uses the smaller way ID for repeatability. Across distinct overlapping polygons the highest roof wins each cell. The shared wall spans only the exposed height difference. This is a display policy. Records stay separate in the inspector. The flat fallback without generated files and experimental Bevy renderer still use original volumes.
 
-The regression suite checks 1,054 lateral probes per terrain, each with and without sliding, and the five center lines in both directions. Run `python tests/draw_order.py` with Playwright Chromium and Pillow after building the scene to measure pixels sensitive to triangle order. The test reverses the building buffer and restores it at six fixed cameras. This measures depth conflicts, not a frame rate or an iOS flicker rate.
+The regression suite checks 1,054 lateral probes per terrain, each with and without sliding, and the five center lines in both directions. Run `python tests/draw_order.py` with Playwright Chromium and Pillow after building the scene to measure pixels sensitive to triangle order. The test reverses the triangle order within each building tile and restores it at six fixed cameras. This measures depth conflicts, not a frame rate or an iOS flicker rate.
 
 [The traversal test](../tests/walk.mjs) checks five bridge centre lines in both directions on two terrains, edge blocking, outer bounds and a synthetic 10 cm wall. The three report matches and two inferred decks remain distinct. The local names Nueva Tobalaba and Nueva Tajamar come from OSM. The two Tajamar labels in the report remain unresolved. See [source credits and assumptions](../experiments/terrain/README.md).
 
@@ -94,3 +94,11 @@ uv run --with playwright==1.62.0 python tests/pilot.py
 For both-engine testing, also [build or download the renderer](../experiments/bevy/README.md) and run `uv run --with playwright==1.62.0 python tests/layers.py`. The browser tests use Chromium with software WebGL. They cannot establish iPhone performance.
 
 The compressed historical subset is derived from © OpenStreetMap contributors via Geofabrik under [ODbL 1.0](https://opendatacommons.org/licenses/odbl/1-0/). To regenerate it, verify 240101.osm.pbf against [the source digest](../core/walk.sha256). Run [extract.py](../pipelines/extract.py) in a scratch directory containing [places.csv](../pipelines/places.csv), with osmium and pyproj installed. Pass the resulting ways.ndjson to `pipelines/history.py --archive-from /path/to/ways.ndjson`. The historical compiler checks the uncompressed subset and both sidewalk snapshots before projecting them. Preserve the [terrain notices](../experiments/terrain/README.md) with any redistribution.
+
+### Normal camera and edge rendering
+
+Q and E translate both eye and target along world Y. All three movement axes share one speed limit. Walking still follows the navigation surface.
+
+The Three.js viewer groups terrain and building triangles separately in 187.5 m cells at load time. Each triangle belongs to its centroid cell. Bounds include all three vertices so long triangles remain visible across cell boundaries. Tiles share vertex buffers and preserve face-to-building lookup. This changes rendering only. Downloads and collision geometry are unchanged.
+
+Run `python tests/edge_profile.py` after building the pilot to sample 2 m steps near each edge and a return track looking west from the east edge. Chromium uses SwiftShader at 800 × 500 with GEDTM30. Each sample forces completion with a pixel readback. The script discards two warmup frames and reports twelve timings in milliseconds plus one representative triangle and draw count. Treat timings as comparative measurements on the same machine. Inward views can still draw most of the city with many more draw calls. See V06.
