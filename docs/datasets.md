@@ -31,7 +31,7 @@ Eight stairways have a subway entrance node at an endpoint. Four outdoor flights
 | [Tobalaba D](https://n9199.github.io/OpenRM/?terrain=GEDTM30&walk=1569689113) | 1569689113 | Crossing 583952075 to tunnel 1569553015 |
 | [Los Leones A](https://n9199.github.io/OpenRM/?terrain=GEDTM30&walk=1167248715) | 1167248715 | Paseo Las Palmas to corridor 1167248714. Follow the bend. |
 
-The cut follows the mapped line. Width is 2.3 m and drop is 45% of length capped at 3.2 m. Treads are illustrative. Navigation uses a continuous slope, side clearance and a closed end. The walking symbol is offset from the node onto the end wall. No station interiors were inferred. The four wall endpoints deliberately fail exact-node placement. Five other Metro nodes and three bus points remain unsupported, as in the [earlier test](pilot.md#evaluation--27-december-2026). Avoid automatically moving any of these markers.
+The cut follows the mapped line. Width is 2.3 m and drop is 45% of length capped at 3.2 m. Treads are illustrative. Navigation uses a continuous slope, side clearance and a closed end. The walking symbol is offset from the node onto the end wall or the approach wall before the bend at Los Leones. No station interiors were inferred. The four wall endpoints deliberately fail exact-node placement. Five other Metro nodes and three bus points remain unsupported, as in the [earlier test](pilot.md#evaluation--27-december-2026). Avoid automatically moving any of these markers.
 
 ## Building height experiments
 

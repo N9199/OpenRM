@@ -23,7 +23,7 @@ export async function transitMarkers(T, scene, terrain, release, kinds) {
       c.fillText(kind==="metro"?"M":"BUS",64,66);
       const map=new T.CanvasTexture(canvas);
       map.colorSpace=T.SRGBColorSpace;
-      materials.set(kind,new T.SpriteMaterial({map,alphaTest:0.4,transparent:true,depthWrite:false}));
+      materials.set(kind,new T.SpriteMaterial({map,alphaTest:0.4,transparent:true,depthWrite:false,fog:false}));
     }
     const icon=new T.Sprite(materials.get(kind));
     icon.renderOrder=kind==="metro"?3:2;
@@ -37,6 +37,13 @@ export async function transitMarkers(T, scene, terrain, release, kinds) {
       const [ax,az]=entry.path.at(-1),[bx,bz]=entry.path.at(-2);
       const offset=0.27/Math.hypot(bx-ax,bz-az);
       icon.userData.sign=new T.Vector3(ax+(bx-ax)*offset,entry.y+0.55-Math.min(1.45,entry.depth*0.48),az+(bz-az)*offset);
+      if(entry.path.length>2){
+        // The turn at Los Leones hides the end wall on approach. Mount
+        // the wayfinding symbol just inside the first side wall instead.
+        const [[x,z],[u,v]]=entry.path;
+        const len=Math.hypot(u-x,v-z),dx=(u-x)/len,dz=(v-z)/len;
+        icon.userData.sign.set(u-2*dx-dz,entry.y-0.65,v-2*dz+dx);
+      }
     }
     scene.add(icon);
     markers.push(icon);

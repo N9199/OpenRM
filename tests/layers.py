@@ -195,10 +195,13 @@ with sync_playwright() as pw:
     page.goto(base+"?terrain=GEDTM30&walk=985856806")
     page.locator("#hud").wait_for()
     assert page.locator("canvas").get_attribute("data-markers")=="58"
-    # A loaded marker may still be buried, behind the HUD or outside the view.
-    pixels=Image.open(io.BytesIO(page.screenshot())).convert("RGB")
-    assert sum(n for n,(r,g,b) in pixels.getcolors(960*620)
-               if r>145 and g<55 and b<110)>100
+    # A loaded marker may still be behind the HUD or the wall at a bend.
+    page.set_viewport_size({"width":390,"height":844})
+    for way in [1167248715,1569689111,1569689113,985856806]:
+        page.locator("#pedestrian select").select_option(str(way))
+        pixels=Image.open(io.BytesIO(page.screenshot())).convert("RGB")
+        assert sum(n for n,(r,g,b) in pixels.getcolors(390*844)
+                   if r>145 and g<55 and b<110)>100, way
     page.keyboard.down("Shift")
     page.keyboard.down("w")
     page.wait_for_function("""()=>document.querySelector('#pedestrian')

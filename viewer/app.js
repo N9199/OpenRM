@@ -394,7 +394,7 @@ async function init3D() {
       [-67, 146, -184],
     ],
     plan: [
-      [0, Math.min(2250, 1150 / Math.min(1, camera.aspect)), 0.1],
+      [0, 1150, 0.1],
       [0, 0, 0],
     ],
   };
@@ -407,6 +407,7 @@ async function init3D() {
             [-67, 38, -184],
           ]
         : views[id];
+    if(id==="plan")from[1]=Math.min(2250,1150/Math.min(1,camera.aspect));
     camera.position.set(...from);
     controls.target.set(...to);
     controls.update();
