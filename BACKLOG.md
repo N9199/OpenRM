@@ -139,3 +139,9 @@ Snapshot of 27 December 2026. [Pilot guide and decisions](docs/pilot.md). The [t
 - [x] [Revision 3](experiments/aerial/SURFACES.md) with separate withdrawal, unchanged walls and navigation, 320 sampled locations across four mosaics and five paired views.
 - [ ] [Prepared inquiries](experiments/aerial/access-es.md), unsent. Check the 2022 FAU WebODM project, Providencia 2019 delivery index and SAF 2020 coverage. Record quotes, licence evidence, ground classification and vertical reference per product.
 - [ ] Verify the illustrative roof rise and four eaves from calibrated views. Sample near disputed edges separately from uniform tests. Check missing structures before extending hard surfaces, especially at Sucre.
+
+## San Borja structures · 27 December 2026
+
+- [x] [Screen missing buildings and test grade separation](experiments/structures/README.md). Render seven mapped canopies and two raised links. Retain ground clearance.
+- [ ] Obtain oblique views near −33.444594, −70.636604 and the long hospital wing. Record wall, column and through-route evidence separately. Check hospital landings and floor elevations before adding navigation.
+- [ ] Label local positive examples of covered passages and validate across non-overlapping flights with height evidence. Keep uncertain proposals outside the collision model.
