@@ -227,3 +227,18 @@ if(plan.aerialRoofs){
   }
   console.log("PASS multi-building service route, wall gaps and independent support hypotheses");
 }
+
+import {applyTemporal,resolve as buildingHeight} from "../viewer/model.js";
+{
+  const trial = scene.buildings.filter(row=>Object.hasOwn(plan.temporal,row[0]));
+  assert.equal(trial.length,1116);
+  for(const row of trial){
+    assert.deepEqual(buildingHeight(row,{}),[7,2]);
+    applyTemporal([row],plan.temporal);
+    assert.deepEqual(buildingHeight(row,{}),[plan.temporal[row[0]],5]);
+    assert.deepEqual(buildingHeight(row,{[row[0]]:23}),[23,3]);
+    applyTemporal([row],null);
+    assert.deepEqual(buildingHeight(row,{}),[7,2]);
+  }
+  console.log("PASS opt-in Google heights and local override precedence");
+}

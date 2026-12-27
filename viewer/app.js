@@ -8,7 +8,7 @@ import { pedestrian } from "./walk.js";
 import { layers, shown, pointLayers } from "./layers.js";
 import * as T from "../vendor/three.module.min.js";
 import { OrbitControls } from "../vendor/OrbitControls.js";
-import { resolve, visible, colors } from "./model.js";
+import { resolve, visible, colors, applyTemporal } from "./model.js";
 const $ = (id) => document.getElementById(id);
 const data = await snapshot();
 if(historical)document.querySelector("footer span").textContent="01 ENE 2024 · Archivo OSM · Plano";
@@ -52,6 +52,7 @@ if (canvas.getContext("webgl2", { antialias: true })) {
     const response=await fetch(url);
     if(response.ok)plan=await response.json();
     if(plan?.release!==data.release)plan=null;
+    if (central && shown("temporal")) applyTemporal(rows,plan?.temporal);
     if(!plan)console.warn("Sin partición de fachadas, usando volúmenes originales");
   }
   await init3D();
@@ -592,6 +593,7 @@ function inspect(row) {
       "SUPUESTO",
       "ENSAYO LOCAL",
       "REVISADA",
+      "GOOGLE 2023 · ENSAYO",
     ][type];
     $("name").textContent = name || (row[5] ? "Parte " : "Edificio ") + id;
     $("height").textContent = Number(h.toFixed(3)) + " m";
@@ -606,6 +608,7 @@ function inspect(row) {
         "Se muestran 7 m por defecto.",
         "Valor de prueba.",
         "Altura revisada. Consulta la ficha.",
+        "Mediana estimada de Google Open Buildings Temporal v1. Sin verificar.",
       ][type];
     $("report").href =
       "https://github.com/N9199/OpenRM/issues/new?template=observacion.md&title=" +

@@ -150,7 +150,7 @@ export function inspector(scene,terrain,rows,edits={},plan,pickShell) {
     if(central && id===1180651089)p("El nodo OSM 4259498951 registra un ascensor en esta huella. Asociación inferida. Altura y funcionamiento sin verificar.");
     heading("Representación");
     const [height,type]=resolve(row,edits);
-    p(height+" m · "+["altura etiquetada","estimación de 3,2 m por piso","valor supuesto","ensayo local","corrección revisada"][type]);
+    p(height+" m · "+["altura etiquetada","estimación de 3,2 m por piso","valor supuesto","ensayo local","corrección revisada","Google Open Buildings 2023 · mediana experimental"][type]);
     if(terrain)p("Base estimada "+(datum+terrain.bases[id][0]).toFixed(1)+" m · mediana de los vértices.");
     if(plan){
       const part=plan.sections?.[id];

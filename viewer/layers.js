@@ -1,14 +1,14 @@
 import {historical, historyList, central} from "./snapshots.js";
 // Layer choices travel with the URL. Camera state is only for the next reload.
 const names = {
-  ...(central?{supports:"Pilares estimados · sin colisión",aerial:"FAU · inferencias aéreas 2022"}:{}),
+  ...(central?{temporal:"Alturas Google 2023 · experimento",supports:"Pilares estimados · sin colisión",aerial:"FAU · inferencias aéreas 2022"}:{}),
   buildings: "Edificios y partes", road: "Calles y avenidas", walk: "Vías peatonales",
   park: "Parques", water: "Agua y canales", bridge: "Puentes",
 };
 const group = {partition:"buildings",canopy:"buildings",forecourt:"aerial",theatre:"bridge",basin:"water",rim:"water",handrail:"walk",ramp:"bridge",cycle:"walk",sanCarlos:"water",zebra:"walk",steps:"walk",flight:"bridge",viaduct:"bridge",parapet:"bridge",major:"road", river:"water", canal:"water", rail:"bridge", girder:"bridge", stripe:"bridge"};
 export const pointLayers=(new URLSearchParams(location.search).get("poi")??(central?"metro,street":"bus,metro")).split(",");
 const hidden = new Set(new URLSearchParams(location.search).get("hide")?.split(","));
-export const shown = kind => kind==="supports" ? !hidden.has("bridge") && !hidden.has("supports") : !Object.hasOwn(names, group[kind] ?? kind) || !hidden.has(group[kind] ?? kind);
+export const shown = kind => kind==="temporal" ? central && new URLSearchParams(location.search).get("heights")==="google" : kind==="supports" ? !hidden.has("bridge") && !hidden.has("supports") : !Object.hasOwn(names, group[kind] ?? kind) || !hidden.has(group[kind] ?? kind);
 
 export function layers(model, camera, restore, walk, inspect) {
   const key = "openrm:nextView";
@@ -70,7 +70,7 @@ export function layers(model, camera, restore, walk, inspect) {
     date.disabled=true;
     select.disabled=true;
     root.querySelector("#history").hidden=true;
-    root.querySelector("#poi + p").textContent="Ensayo 2026 · Santa Lucía, Lastarria, Bellas Artes, Baquedano y Bellavista. FAU · adaptación de colaboradores de Open Imagery Network vía OpenAerialMap · CC BY 4.0. Copas con la capa de objetos.";
+    root.querySelector("#poi + p").textContent="Ensayo 2026 · Santa Lucía, Lastarria, Bellas Artes, Baquedano y Bellavista. FAU · adaptación de colaboradores de Open Imagery Network vía OpenAerialMap · CC BY 4.0. Alturas experimentales adaptadas de Google Open Buildings Temporal v1 · 2023 · CC BY 4.0.";
     const credit=root.querySelector('a');
     credit.href="https://github.com/N9199/OpenRM/blob/main/docs/centro.md";
     credit.textContent="Fuentes y límites de Santiago Centro";
@@ -131,7 +131,9 @@ export function layers(model, camera, restore, walk, inspect) {
       location.assign(url);
       return;
     }
-    const off = [...root.querySelectorAll("input:not(#poi input):not(:checked)")].map(i=>i.value);
+    if(root.querySelector('input[value="temporal"]:checked'))url.searchParams.set("heights","google");
+    else url.searchParams.delete("heights");
+    const off = [...root.querySelectorAll("input:not(#poi input):not(:checked)")].map(i=>i.value).filter(k=>k!=="temporal");
     const poi=[...root.querySelectorAll("#poi input:checked")].map(i=>i.value);
     if(!bevy && !date.value)url.searchParams.set("poi",poi.join(",")||"none");
     else url.searchParams.delete("poi");

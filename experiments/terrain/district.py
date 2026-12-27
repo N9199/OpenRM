@@ -290,6 +290,9 @@ records=sections.interpret(data,scene)
 sections.compile_sections(records,scene,plan,nav,grade,surface)
 holes=levels.build(data,scene,nav,grade,emit,vertices,surface,records)
 details.build(folder,data,plan,nav,areas,holes,grade,surface,vertices,emit)
+trial=json.loads((folder/"temporal.json").read_text())
+assert trial["archive"]==data["source"]
+plan["temporal"]=trial["metres"]
 save("shell",plan)
 structures.build(records,scene,extent,grade,surface,emit,vertices,side_faces,flat)
 # A single surface per hillside avoids depth ties even at distant viewpoints.

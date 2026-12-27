@@ -10,7 +10,7 @@ export function exterior(plan,rows,bases,edits,emit,aerial=false){
     const [base,low]=bases?.[id]??[0,0];
     // OSM height includes the roof. Keep the peak fixed when lowering the eave.
     const rise=Math.min(height*.5,plan.sections?.[id]?.roof?.rise??0);
-    const record={row,low,high:base+height-rise,rise,rank:[3,2,1,5,4][type]};
+    const record={row,low,high:base+height-rise,rise,rank:[3,2,1,5,4,1][type]};
     const old=groups.get(key);
     if(!old || record.rank>old.rank ||
        (record.rank===old.rank && id<old.row[0]))groups.set(key,record);
