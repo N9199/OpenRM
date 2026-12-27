@@ -4,7 +4,7 @@ const names = {
   buildings: "Edificios y partes", road: "Calles y avenidas", walk: "Vías peatonales",
   park: "Parques", water: "Agua y canales", bridge: "Puentes",
 };
-const group = {steps:"walk",flight:"bridge",viaduct:"bridge",parapet:"bridge",major:"road", river:"water", canal:"water", rail:"bridge", girder:"bridge", stripe:"bridge"};
+const group = {sanCarlos:"water",zebra:"walk",steps:"walk",flight:"bridge",viaduct:"bridge",parapet:"bridge",major:"road", river:"water", canal:"water", rail:"bridge", girder:"bridge", stripe:"bridge"};
 export const pointLayers=(new URLSearchParams(location.search).get("poi")??"bus,metro").split(",");
 const hidden = new Set(new URLSearchParams(location.search).get("hide")?.split(","));
 export const shown = kind => !Object.hasOwn(names, group[kind] ?? kind) || !hidden.has(group[kind] ?? kind);
@@ -49,7 +49,7 @@ export function layers(model, camera, restore, walk, inspect) {
     <label>Mapa OSM<select id="date"><option value="">25 dic 2026</option><option value="2024">1 ene 2024</option></select></label>
     <label>Terreno<select id="terrain"><option value="">Plano</option><option>GEDTM30</option><option>ANADEM</option></select></label>
     ${Object.entries(names).map(([id,name])=>`<label>${name}<input type="checkbox" value="${id}" ${shown(id)?"checked":""}></label>`).join("")}
-    ${bevy?"":'<div id="poi"><label>Paradas de bus<input type="checkbox" value="bus"></label><label>Accesos al Metro<input type="checkbox" value="metro"></label><label>Árboles, bancas y faroles · ensayo<input type="checkbox" value="street"></label></div>'}
+    ${bevy?"":'<div id="poi"><label>Paradas de bus<input type="checkbox" value="bus"></label><label>Accesos al Metro<input type="checkbox" value="metro"></label><label>Árboles y mobiliario urbano · ensayo<input type="checkbox" value="street"></label></div>'}
     <p>2024 usa el plano. El relieve y el recorrido corresponden al ensayo de 2026. Al aplicar se recarga la vista.</p>
     <details id="history"><summary style="cursor:pointer;padding:8px 0">Historial peatonal · 2024 → 2026</summary><p></p></details>
     <p><a href="${new URL("../experiments/terrain/",import.meta.url)}">Fuentes y uso no comercial del perfil del río</a></p>

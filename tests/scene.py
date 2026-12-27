@@ -38,6 +38,12 @@ assert sum("stairs" in p for p in transit["points"])==8
 street=json.loads((root/"street.json").read_bytes())
 assert street["source"]==transit["source"]
 assert Counter(r[2] for r in street["observations"])=={
-    "natural:tree":913,"amenity:bench":60,"highway:street_lamp":28,
+    "amenity:bicycle_parking":32,"amenity:waste_basket":25,"natural:tree":913,"amenity:bench":60,"highway:street_lamp":28,
     "highway:crossing":313,"highway:traffic_signals":161,"barrier:kerb":135
 }
+streets=json.loads((root/"streets.json").read_bytes())
+assert streets["source"]==transit["source"] and streets["release"]==scene["release"]
+ways=streets["ways"]
+assert ways["1192569135"]["lanes"]=="1"
+assert ways["195234374"]["junction_nodes"]==ways["1557777157"]["junction_nodes"]==[607196182]
+assert sum(v.get("crossing") in ("marked","zebra") for v in ways.values())==67

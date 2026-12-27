@@ -11,21 +11,49 @@ export async function transitMarkers(T, scene, terrain, release, kinds) {
   for(const point of data.points){
     const {kind,x,z}=point;
     if(!kinds.includes(kind))continue;
-    if(!materials.has(kind)){
+    const ref=point.tags.ref||"", key=kind+":"+ref;
+    if(!materials.has(key)){
       const canvas=document.createElement("canvas");
       canvas.width=canvas.height=128;
       const c=canvas.getContext("2d");
-      c.fillStyle=kind==="metro"?"#ad1943":"#07549b";
-      c.strokeStyle="white"; c.lineWidth=6;
-      c.beginPath(); c.arc(64,64,58,0,2*Math.PI); c.fill(); c.stroke();
-      c.fillStyle="white"; c.textAlign="center"; c.textBaseline="middle";
-      c.font=kind==="metro"?"bold 80px sans-serif":"bold 44px sans-serif";
-      c.fillText(kind==="metro"?"M":"BUS",64,66);
+      const red="#d50929", ink="#151b21";
+      function panel(color,x,y,w,h,r){
+        c.fillStyle=color;
+        c.beginPath(); c.roundRect(x,y,w,h,r); c.fill();
+      }
+      c.textAlign="center"; c.textBaseline="middle";
+      if(kind==="metro"){
+        c.beginPath(); c.ellipse(64,51,59,42,0,0,Math.PI*2);
+        c.fillStyle="white"; c.fill();
+        c.lineWidth=6; c.strokeStyle=ink; c.stroke();
+        c.fillStyle=red;
+        for(const x of [32,64,96]){
+          c.beginPath(); c.moveTo(x,21); c.lineTo(x+17,51);
+          c.lineTo(x,81); c.lineTo(x-17,51); c.fill();
+        }
+        if(ref){
+          panel(red,39,83,50,44,8);
+          c.fillStyle="white"; c.font="bold 39px sans-serif";
+          c.fillText(ref,64,107,46);
+        }
+      }else{
+        panel("white",6,1,116,126,13);
+        panel(ink,10,5,108,118,10);
+        panel("white",29,13,70,60,10);
+        panel(ink,36,23,56,28,4);
+        for(const x of [37,79]){
+          panel("white",x,67,12,13,3);
+          panel(ink,x,57,12,10,5);
+        }
+        panel(red,10,84,108,39,[0,0,10,10]);
+        c.fillStyle="white"; c.font="bold 31px sans-serif";
+        c.fillText(ref,64,105,102);
+      }
       const map=new T.CanvasTexture(canvas);
       map.colorSpace=T.SRGBColorSpace;
-      materials.set(kind,new T.SpriteMaterial({map,alphaTest:0.4,transparent:true,depthWrite:false,fog:false}));
+      materials.set(key,new T.SpriteMaterial({map,alphaTest:0.4,transparent:true,depthWrite:false,fog:false}));
     }
-    const icon=new T.Sprite(materials.get(kind));
+    const icon=new T.Sprite(materials.get(key));
     icon.renderOrder=kind==="metro"?3:2;
     icon.position.set(x,(terrain?.sample([10*x,10*z])||0)+2.6,z);
     icon.userData.point=point;

@@ -34,6 +34,13 @@ export async function streetObjects(T,scene,terrain,release,buildings){
     }else if(kind==="highway:street_lamp"){
       add("pole",0x59656d,x,y+2.25,z,0.07,5.5,0.07);
       add("box",0xffeabb,x,y+5,z,0.65,0.22,0.38);
+    }else if(kind==="amenity:bicycle_parking"){
+      // One illustrative hoop per node. Capacity and bearing are unknown.
+      for(const dx of [-0.38,0.38])add("pole",0x59656d,x+dx,y+0.38,z,0.04,1.35,0.04);
+      add("box",0x59656d,x,y+1.04,z,0.84,0.08,0.08);
+    }else if(kind==="amenity:waste_basket"){
+      add("pole",0x225750,x,y+0.45,z,0.24,1.15,0.24);
+      add("pole",0x303b3b,x,y+1.03,z,0.21,0.04,0.21);
     }else continue;
     count++;
   }

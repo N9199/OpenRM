@@ -23,6 +23,10 @@ def package(output):
     assert len({p["id"] for p in transit["points"]}) == len(transit["points"])
     street=json.loads((DATA/"street.json").read_bytes())
     assert street["source"]==transit["source"] and street["release"]==current["release"]
+    ways=json.loads((DATA/"streets.json").read_bytes())
+    assert ways["source"]==transit["source"] and ways["release"]==current["release"]
+    shutil.copy(DATA/"streets.json",base/"streets.json")
+    shutil.copy(terrain/"streets.json",output/terrain/"streets.json")
     shutil.copy(DATA/"street.json",base/"street.json")
     shutil.copy(DATA/"transit.json",base/"transit.json")
     (base / "journal-delta.jsonl").write_text("".join(encode(t)+"\n" for t in delta))

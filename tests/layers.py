@@ -60,8 +60,8 @@ with sync_playwright() as pw:
         else:
             assert page.locator("#plan").get_attribute("class") == "active"
             canvas = page.locator("canvas")
-            assert int(canvas.get_attribute("data-total-triangles")) == 58884
-            assert 0 < int(canvas.get_attribute("data-triangles")) <= 58884
+            assert int(canvas.get_attribute("data-total-triangles")) == 59640
+            assert 0 < int(canvas.get_attribute("data-triangles")) <= 59640
         assert not errors, errors
         page.close()
     # Compare the central scene, excluding the controls. An active HUD and
@@ -214,7 +214,7 @@ with sync_playwright() as pw:
         page.locator(f'input[value="{name}"]').uncheck()
     page.locator('input[value="street"]').check()
     page.locator("#apply").click()
-    page.wait_for_function("()=>document.querySelector('canvas')?.dataset.street==='991'")
+    page.wait_for_function("()=>document.querySelector('canvas')?.dataset.street==='1048'")
     assert page.locator("canvas").get_attribute("data-markers")=="0"
     assert not errors,errors
     print("PASS Metro descent and street detail switching")

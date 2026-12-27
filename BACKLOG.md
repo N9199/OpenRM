@@ -16,9 +16,13 @@ Snapshot of 27 December 2026. [Pilot guide and decisions](docs/pilot.md). The [t
 
 ## Geometry and provenance
 
+- [x] Compare roof overlap, multi-polygon coverage and code centres. Record competing matches and uncertainty in the [integration review](docs/datasets.md).
+- [x] Separate asphalt and Metro landings, mark crossings and connect the open San Carlos outlet in both relief models.
+- [ ] Verify Luis Thayer Ojeda kerb lines against a dated plan. Replace the temporary axis shift and check crossing endpoints. Obtain the Providencia tree inventory coordinates and evaluate the national cycleway layer for duplicate geometry.
+
 - [ ] **G01** Verify that the historical station axis and the current river alignment correspond. Reconcile the report's UTM 18S label with Santiago's 19S location. Check vertical offsets independently before treating either grid as a survey.
 - [ ] **G02** Resolve Tajamar Oriente and Poniente against plans and way history. The two crossings are schematic until then. Check approaches and the 14 pedestrian bridge ways previously classified as walks across the pilot.
-- [ ] **G03** Replace constant-width channel, synthetic banks outside the profile and flat bridge assumptions with measured sections. Inspect the Canal San Carlos confluence and retain separate dated observations.
+- [ ] **G03** Replace constant-width channel, synthetic banks outside the profile and flat bridge assumptions with measured sections. Survey the San Carlos outlet and covered reaches. The current join checks topology and elevation continuity only.
 - [ ] **G04** Check foundations, overpasses, residual road clipping and park boundaries at pedestrian eye height. Compare measured control points against both rasters before choosing a baseline.
 - [ ] **G05** Add a Kimen-free terrain mode for wider reuse. Reassess ODbL before any combined database export.
 
@@ -73,5 +77,5 @@ Snapshot of 27 December 2026. [Pilot guide and decisions](docs/pilot.md). The [t
 - [ ] Inspect unsupported stop locations PC187, PC270 and PC209 and Metro nodes 301706936, 4259250232, 5219059071, 5219059072 and 5219059073. Reproduce with `node tests/access.mjs`. Do not move source points to clear collisions.
 - [x] Link eight Metro stairs by shared node, model four open descents and test both directions on both terrains. Audit point placement separately from access.
 - [x] Compare two external height sources and [review the integrated datasets](docs/datasets.md). Expose street detail as a display-only layer.
-- [ ] Match Atlas footprints by overlap and vintage. Check tall buildings against independent evidence before changing any default heights.
+- [ ] Check Atlas acquisition dates and resolve roof versus part identity for the nine explicit comparisons. Check tall buildings against independent evidence before changing any default heights.
 - [ ] Review the ten suppressed trees, two kerb conflicts and street object orientations. Check the four indoor stairways against entrances and openings.

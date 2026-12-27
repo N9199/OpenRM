@@ -75,7 +75,7 @@ async function init3D() {
   }
   function symbolHit(ray){
     return ray.intersectObjects(markers.filter(m=>m.visible))
-      .filter(h=>Math.hypot(h.uv.x-0.5,h.uv.y-0.5)<0.48)
+      .filter(h=>h.object.userData.point.kind==="bus" ? Math.abs(h.uv.x-0.5)<0.45 : Math.hypot(h.uv.x-0.5,h.uv.y-0.5)<0.5)
       .sort((a,b)=>b.object.renderOrder-a.object.renderOrder||a.distance-b.distance)[0];
   }
   const controls = new OrbitControls(camera, canvas);
@@ -306,7 +306,22 @@ async function init3D() {
       river: [34, 0.5, "#319eaf"],
       bridge: [11, 0.7, "#8c939a"],
     };
+    let streets;
+    if(!historical){
+      const url=new URL("../experiments/terrain/generated/streets.json",import.meta.url);
+      url.searchParams.set("v",new URL(import.meta.url).searchParams.get("v")||data.release);
+      try{
+        const response=await fetch(url);
+        if(response.ok)streets=await response.json();
+      }catch(error){console.warn(error);}
+      for(const [kind,faces] of Object.entries(streets||{})){
+        if(!shown(kind))continue;
+        const [,y,color]=style[kind]||[0,0.32,"#fafafa"];
+        for(const face of faces)base.tri(...face.map(([x,z])=>[x/100,y,z/100]),color);
+      }
+    }
     for (const [k, p] of data.ground) {
+      if(streets?.[k])continue;
       if (!shown(k)) continue;
       if (k === "park") base.polygon(p, -0.3, "#96bc83");
       else {
@@ -333,7 +348,7 @@ async function init3D() {
       const range=camera.position.distanceTo(m.position);
       m.visible=controls.enabled || range<115;
       m.material.depthTest=!overhead;
-      const size=(m.userData.point.kind==="metro"?30:24)*range/(camera.projectionMatrix.elements[5]*innerHeight/2);
+      const size=(m.userData.point.kind==="metro"?38:34)*range/(camera.projectionMatrix.elements[5]*innerHeight/2);
       m.scale.setScalar(Math.max(0.45,size));
     }
     renderer.render(scene, camera);
@@ -381,6 +396,8 @@ async function init3D() {
   addEventListener("resize", resize);
   controls.addEventListener("change", requestDraw);
   const views = {
+    canal: [[-231,83,-126],[-231,0,-136]],
+    tobalaba: [[303,94,3],[303,18,-5]],
     home: [
       [-620, 510, 660],
       [-10, 80, -110],
@@ -639,6 +656,8 @@ for (let b of document.querySelectorAll("nav button"))
     inspect(b.id === "tower" ? rows.find((r) => r[0] === 1179710949) : null);
   };
 $(terrain ? "river" : "home").click();
+const preset=new URLSearchParams(location.search).get("view");
+if(terrain && ["canal","tobalaba"].includes(preset))reset(preset);
 
 const linked = rows.find((row) => row[0] === initialWay);
 if (linked) {

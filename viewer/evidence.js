@@ -4,11 +4,11 @@ import {contains,segment} from "./ground.js";
 import {resolve} from "./model.js";
 import {shown} from "./layers.js";
 
-const title={nosing:"Escalera de Metro",metro:"Escalera de Metro",lining:"Acceso al Metro",flight:"Escalera de la pasarela",steps:"Escalera",viaduct:"Pasarela elevada",parapet:"Pretil de pasarela",land:"Suelo",bridge:"Puente",rail:"Pretil",stripe:"Demarcación",girder:"Viga",
+const title={zebra:"Cruce demarcado",sanCarlos:"Canal San Carlos",sanBed:"Lecho del canal",canalWall:"Muro del canal",nosing:"Escalera de Metro",metro:"Escalera de Metro",lining:"Acceso al Metro",flight:"Escalera de la pasarela",steps:"Escalera",viaduct:"Pasarela elevada",parapet:"Pretil de pasarela",land:"Suelo",bridge:"Puente",rail:"Pretil",stripe:"Demarcación",girder:"Viga",
   wall:"Talud del cauce",water:"Agua",bed:"Lecho",walk:"Vía peatonal",major:"Avenida",road:"Calle",
   park:"Área verde",canal:"Canal",river:"Río"};
 const width={bridge:5.5,road:3.5,major:6,walk:1.15,river:17,canal:3.5};
-const category=k=>({nosing:"walk",metro:"walk",lining:"walk",flight:"walk",steps:"walk",viaduct:"walk",parapet:"walk",rail:"bridge",stripe:"bridge",girder:"bridge",bed:"river",wall:"river",water:"river"}[k]||k);
+const category=k=>({zebra:"walk",sanCarlos:"canal",sanBed:"canal",canalWall:"canal",nosing:"walk",metro:"walk",lining:"walk",flight:"walk",steps:"walk",viaduct:"walk",parapet:"walk",rail:"bridge",stripe:"bridge",girder:"bridge",bed:"river",wall:"river",water:"river"}[k]||k);
 const report="https://repositoriodirplan.mop.gob.cl/biblioteca/handle/20.500.12140/25855";
 const root=new URL("../",import.meta.url);
 const repo="https://github.com/N9199/OpenRM";
@@ -211,7 +211,9 @@ export function inspector(scene,terrain,rows,edits={},plan,pickShell) {
       p(name?"Correspondencia propuesta con "+name+" de la tabla 3. Rasante interpolada en tres puntos. Ancho y pretiles estimados.":"Geometría esquemática. No se asignó una rasante medida a esta vía.");
       put("a","INH · MOP · DOH, 2017 · Tabla 3",report);
     }
-    if(["walk","major","road","canal"].includes(k))p("Ancho visual supuesto · "+(width[k]*2)+" m. No acredita acceso peatonal.");
+    if(category(k)==="canal" && k!=="canal")p("Sección ilustrativa de 7 m. El nivel estimado baja hasta el perfil del Mapocho. Sin levantamiento hidráulico.");
+    if(candidates[0]?.id===1192569135)p("Eje visual desplazado hasta 1,75 m para dejar libre el acceso A. Ubicación de la solera sin verificar.");
+    if(["walk","major","road","canal"].includes(k))p("Ancho visual de referencia · "+(terrain?.nav.widths?.[candidates[0]?.id]??width[k]*2)+" m. No acredita acceso peatonal.");
     if(candidates.length) {
       heading("Vías candidatas por proximidad");
       p("La cercanía al eje o polígono no confirma la identidad.");

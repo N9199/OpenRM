@@ -16,7 +16,7 @@ to_utm = Transformer.from_crs(4326, 32719, always_xy=True)
 points = []
 street = []
 symbols = {"natural:tree", "amenity:bench", "highway:street_lamp",
-           "highway:traffic_signals", "highway:crossing", "barrier:kerb"}
+           "highway:traffic_signals", "highway:crossing", "barrier:kerb", "amenity:bicycle_parking", "amenity:waste_basket"}
 for node in osm.FileProcessor(str(source), osm.osm.NODE).with_filter(
     osm.filter.KeyFilter("railway", "highway", "public_transport", "natural", "amenity", "barrier")
 ):

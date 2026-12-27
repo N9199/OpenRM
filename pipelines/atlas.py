@@ -47,3 +47,14 @@ for low,high in [(0,1000),(0,20),(20,1000)]:
     if sample:
         print(low,high,len(sample),"median absolute difference",round(median(abs(a-b) for a,b in sample),2),
               "median signed",round(median(b-a for a,b in sample),2))
+
+if "--overlap" in sys.argv:
+    file=Path(sys.argv[sys.argv.index("--overlap")+1])
+    by_id={r[0]:r for r in rows}
+    centers={r[0] for r,h in pairs}
+    with file.open() as f:
+        roofs={i for match in map(json.loads,f) if match["composite"] for i in match["ids"]}
+    for label,ids in [("shared",centers&roofs),("added",roofs-centers),("either",centers|roofs)]:
+        print(label,len(ids),"fallback",sum(not any(by_id[i][2:4]) for i in ids),
+              "levels only",sum(bool(by_id[i][3] and not by_id[i][2]) for i in ids),
+              "explicit",sum(bool(by_id[i][2]) for i in ids))

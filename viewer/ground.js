@@ -98,7 +98,7 @@ export function groundIndex({nav, heights}, rows) {
       return {x,y,z,kind:upper?"viaduct":"bridge",upper};
     }
     if(upper || contains(x,z,nav.bank))return null;
-    if(near(nav.canals,x,z,3.5) && !near(nav.crossings,x,z,5.5))return null;
+    if(near(nav.canals,x,z,3.5) && !near(nav.crossings,x,z,5.5) && !near(nav.footbridges||[],x,z,1.15))return null;
     const entry=metro(x,z,margin);
     if(entry!==undefined)return entry;
     const base=grade(x,z);

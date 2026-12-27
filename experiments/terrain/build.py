@@ -113,31 +113,74 @@ for point in entrances["points"]:
 assert len(descents)==4
 holes = s.union_all([s.LineString(path).buffer(1.15,cap_style="flat",join_style="mitre")
                      for _,path in descents.values()])
-plaza = land.difference(holes)
+# Keep street observations and inferred widths independent of the scene.
+street_source=json.loads((here.parents[1]/"data/costanera/streets.json").read_bytes())
+assert street_source["release"]==scene["release"] and street_source["source"]==entrances["source"]
+facts={int(k):v for k,v in street_source["ways"].items()}
+assert facts[195234374]["junction_nodes"]==facts[1557777157]["junction_nodes"]==[607196182]
+channels={i:s.LineString(p) for k,p,i in ground if k=="canal" and tags[i].get("name")=="Canal San Carlos"}
+# Open reaches only. The archived tunnel ways remain covered.
+cuts={i:l.buffer(3.5,cap_style="flat",join_style="mitre").intersection(extent).difference(water)
+      for i,l in channels.items()}
+cut=s.union_all(list(cuts.values()))
+assert cuts[195234374].boundary.intersection(water.boundary.buffer(1e-6)).length>6
+plaza=land.difference(holes)
+stairs_pad=s.union_all([s.LineString(p).buffer(1.85,join_style="mitre") for _,p in descents.values()])
+
+def street_width(i,k):
+    t=facts.get(i,{})
+    try:
+        width=float(t.get("width",0))
+        if 2<=width<=35:return width
+    except ValueError:pass
+    n=t.get("lanes","")
+    return 3.2*int(n) if n.isdigit() and 1<=int(n)<=8 else (12 if k=="major" else 7)
+
+def surface_rules(flat=False):
+    shapes={k:[] for k in ("park","road","major","walk","bridge","canal","zebra")}
+    for k,p,i in ground:
+        if k not in shapes or i in bridges or (i in viaducts and not flat) or i in channels:continue
+        if k=="park":
+            shapes[k].append(s.make_valid(s.Polygon(p)))
+            continue
+        line=s.LineString(p)
+        if i==1192569135:
+            # Tobalaba A. The mapped axis leaves too little clearance for
+            # both a full lane and the stair. Taper an illustrative offset
+            # back to the original endpoints, keeping the crossing connected.
+            assert len(p)==2 and facts[i]["lanes"]=="1"
+            a,b=p
+            normal=(b-a)[::-1]*[-1,1]/line.length
+            line=s.LineString([a,a+0.28*(b-a)+1.75*normal,a+0.52*(b-a)+1.75*normal,b])
+        if k=="walk" and facts.get(i,{}).get("crossing") in ("marked","zebra"):
+            for start in np.arange(0,line.length-0.2,0.85):
+                a,b=[np.array(line.interpolate(t).coords[0]) for t in (start,min(start+0.42,line.length))]
+                shapes["zebra"].append(s.LineString([a,b]).buffer(1.15,cap_style="flat"))
+            continue
+        width={"walk":2.3,"bridge":11,"canal":7}.get(k) or street_width(i,k)
+        shapes[k].append(line.buffer(width/2,cap_style="flat",join_style="bevel"))
+    # Resolve intersections once. Roads share an asphalt surface, with the
+    # primary class owning overlaps. Preserve the landing around mapped stairs.
+    base=extent if flat else plaza
+    areas={k:s.union_all(v).intersection(base) for k,v in shapes.items()}
+    areas["major"]=areas["major"].difference(stairs_pad)
+    areas["road"]=areas["road"].difference(stairs_pad.union(areas["major"]))
+    asphalt=areas["road"].union(areas["major"])
+    areas["walk"]=areas["walk"].union(stairs_pad.intersection(base)).difference(asphalt)
+    assert asphalt.intersection(stairs_pad).area<1e-6
+    assert asphalt.intersection(areas["walk"]).area<1e-6
+    areas["zebra"]=areas["zebra"].intersection(asphalt)
+    for k in ("park","road","major"):
+        areas[k]=areas[k].difference(cut)
+    return areas
 
 def geometry():
-    yield "land", triangles(plaza)
-    yield "wall", triangles(bank.difference(foot))
-    yield "bed", triangles(foot)
+    yield "land", triangles(plaza.difference(cut))
+    yield "wall", triangles(bank.difference(foot).difference(cut))
+    yield "bed", triangles(foot.difference(cut))
     yield "water", triangles(water)
-    widths = {"road": 7, "major": 12, "walk": 2.3, "bridge": 11, "canal": 7}
-    for key in ["park", *widths]:
-        shapes = []
-        for k, p, i in ground:
-            if k != key or i in bridges or i in viaducts:
-                continue
-            geom = (
-                s.make_valid(s.Polygon(p))
-                if k == "park"
-                else s.LineString(p).buffer(
-                    widths[k] / 2, cap_style="flat", join_style="bevel"
-                )
-            )
-            if geom.area > 0:
-                shapes.append(geom)
-        if shapes:
-            yield key, triangles(s.intersection(shapes, plaza))
-
+    for key,area in surface_rules().items():
+        if not area.is_empty:yield key,triangles(area)
 
 colors = {
     "land": "dfd7c5",
@@ -147,6 +190,10 @@ colors = {
     "walk": "faf2d8",
     "bridge": "697782",
     "canal": "469fad",
+    "sanBed": "94775f",
+    "sanCarlos": "268da0",
+    "canalWall": "a48d76",
+    "zebra": "fafafa",
     "wall": "a78663",
     "bed": "c4ad86",
     "water": "3195a7",
@@ -170,6 +217,7 @@ lifts = {
     "walk": 0.30,
     "bridge": 0.38,
     "canal": 0.34,
+    "zebra": 0.32,
 }
 
 
@@ -304,6 +352,9 @@ def compile_mesh(model, groups):
                canals=[p.tolist() for k,p,i in ground if k=="canal"],
                crossings=[p.tolist() for k,p,i in ground if k=="bridge" and i not in bridges],
                stairs=[list(line.coords) for line in stairs.values()], decks=[])
+    nav["footbridges"]=[p.tolist() for k,p,i in ground if k=="walk" and
+        tags[i].get("bridge")=="yes" and any(l.crosses(s.LineString(p)) for l in channels.values())]
+    nav["widths"]={i:street_width(i,k) for k,p,i in ground if k in ("road","major")}
     for i in bridges:
         p,q,center,top,_ = bridge_profile(i)
         nav["decks"].append(dict(id=i, a=p.tolist(), b=q.tolist(), width=11,
@@ -324,6 +375,52 @@ def compile_mesh(model, groups):
     for i in bridges:
         for k, tris in bridge_faces(i):
             emit(k, tris)
+    # Vertical section per open canal reach. Limit the water to below the
+    # lower bank and enforce downstream fall even across covered intervals.
+    previous=np.inf
+    outlet=195234374
+    for way in (1291002771,30347117,211743420,1380891277,outlet):
+        line=channels[way]
+        section=cuts[way]
+        d=np.linspace(0,line.length,int(line.length/3)+2)
+        center=s.get_coordinates(s.line_interpolate_point(line,d))
+        normal=np.gradient(center,axis=0)[:,::-1]*[-1,1]
+        normal/=np.linalg.norm(normal,axis=1)[:,None]
+        low=np.minimum(level(center+3.5*normal,"land"),level(center-3.5*normal,"land"))
+        top=np.minimum.accumulate(np.minimum(previous,low-1.2)+0.001*d)-0.001*d
+        if way==outlet:
+            # Descend toward the adjacent river profile. Follow the exact
+            # river water elevation through the last few metres of the bed.
+            top=np.linspace(min(previous,low[0]-1.2),level(center[-1:],"water")[0],len(d))
+        previous=top[-1]
+        def wet(xy):
+            y=np.interp(s.line_locate_point(line,s.points(xy)),d,top)
+            if way==outlet:
+                w=np.clip((s.distance(axis,s.points(xy))-8)/7,0,1)
+                y=y*w+level(xy,"water")*(1-w)
+            return y
+        def surface(xy,y):
+            return np.column_stack((xy[:,0],y-zero,xy[:,1]))
+        xy=triangles(section).reshape(-1,2)
+        y=wet(xy)
+        if way==outlet:
+            mouth=s.distance(water.boundary,s.points(xy))<1e-6
+            assert mouth.sum()>=2 and np.allclose(y[mouth],level(xy[mouth],"water"))
+            assert np.ptp(y)>0.5
+        emit("sanCarlos",surface(xy,y))
+        emit("sanBed",surface(xy,y-0.35))
+        # Split banks at the same 15 m grid and river boundaries as the ground.
+        for kind,zone_area in (("land",land),("wall",bank.difference(foot)),("bed",foot)):
+            rim=section.boundary.intersection(zone_area).difference(water.boundary.buffer(1e-6))
+            pieces=s.get_parts(s.intersection(rim,cells[tree.query(rim)]))
+            segments=[edge for p in pieces if p.geom_type=="LineString"
+                      for edge in zip(list(p.coords),list(p.coords)[1:])]
+            if not segments:continue
+            xy=np.array(segments).reshape(-1,2)
+            bottom=surface(xy,wet(xy)-0.35)
+            upper=surface(xy,level(xy,kind))
+            emit("canalWall",np.stack([upper[::2],upper[1::2],bottom[1::2],
+                upper[::2],bottom[1::2],bottom[::2]],axis=1))
     # Illustrative tread markings indicate source steps, with no invented
     # vertical access through the adjacent buildings.
     def band(a,b,width):
@@ -356,16 +453,16 @@ def compile_mesh(model, groups):
             quad("parapet",xy[[j,k,k,j]],y[[0,1,1,0]]+[-0.22,-0.22,1,1])
         if i == 159710318:
             # OSM 159710317 v6, incline=up, joins 159710318 v7 at node 1718226976.
-            foot,head=np.array(stairs[159710317].coords)
+            stair_base,head=np.array(stairs[159710317].coords)
             assert np.array_equal(head,b)
-            base=float(level(foot[None,:],"land")[0]-zero)
+            base=float(level(stair_base[None,:],"land")[0]-zero)
             top=float(y[1])
             assert top>base
-            nav["flight"]=dict(id=159710317,deck=i,a=foot.tolist(),b=b.tolist(),
+            nav["flight"]=dict(id=159710317,deck=i,a=stair_base.tolist(),b=b.tolist(),
                                width=2.3,y=[base,top],inferred=True)
             # Symbolic treads. Walking uses a separate continuous incline.
             n=30
-            edges=np.linspace(foot,b,n+1)
+            edges=np.linspace(stair_base,b,n+1)
             levels=np.linspace(base+0.32,top,n+1)
             for j,(u,v) in enumerate(zip(edges,edges[1:])):
                 corners=band(u,v,2.3)
@@ -437,3 +534,8 @@ if __name__ == "__main__":
     print("Crossing distances, local and report", anchors)
     for model in ["GEDTM30", "ANADEM"]:
         compile_mesh(model, groups)
+    # Same planar decisions for the current flat view, with intact landings.
+    flat={k:np.rint(100*s.get_coordinates(s.constrained_delaunay_triangles(area))
+          .reshape(-1,4,2)[:,:3]).astype(int).tolist()
+          for k,area in surface_rules(True).items() if k in ("road","major","walk","zebra")}
+    (here/"generated/streets.json").write_text(json.dumps(flat,separators=(",",":")))

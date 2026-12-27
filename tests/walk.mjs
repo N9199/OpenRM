@@ -10,6 +10,12 @@ for(const model of ["ANADEM","GEDTM30"]){
   const heights=new Float32Array(bytes.buffer,bytes.byteOffset,bytes.length/4);
   const terrain={nav:JSON.parse(read(path+".nav.json")),heights};
   const idx=groundIndex(terrain,visible(scene.buildings));
+  assert.equal(terrain.nav.widths[1192569135],3.2);
+  assert.equal(idx.place(-213.8,-149),null,"Canal San Carlos outlet");
+  assert.equal(terrain.nav.footbridges.length,5);
+  for(const [a,b] of terrain.nav.footbridges){
+    assert.ok(idx.place((a[0]+b[0])/2,(a[1]+b[1])/2),"mapped canal walkway");
+  }
   let probes=0;
   for(const id of decks){
     const a=crossing(scene,id,-3), b=crossing(scene,id,a.length+3);
