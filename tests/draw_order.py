@@ -6,7 +6,7 @@ from playwright.sync_api import sync_playwright
 from pathlib import Path
 import os
 pw=sync_playwright().start()
-b=pw.chromium.launch(executable_path="/tmp/chrome-headless-shell-linux64/chrome-headless-shell",args=['--use-gl=angle','--use-angle=swiftshader','--enable-unsafe-swiftshader','--no-proxy-server'])
+b=pw.chromium.launch(executable_path=os.getenv("CHROMIUM"),args=['--use-gl=angle','--use-angle=swiftshader','--enable-unsafe-swiftshader','--no-proxy-server'])
 p=b.new_page(viewport={'width':900,'height':570},has_touch=True,is_mobile=True)
 p.on('pageerror',lambda e:print('ERR',e))
 p.on('console',lambda e:print(e.text) if e.type=='error' else None)
@@ -35,7 +35,7 @@ for label,cam in [('plaza',[-296,14,445,-296,14,395]),('station',[85,10,-173,85,
 
  def count(other):
   dif=ImageChops.difference(ims[0],other)
-  return sum(max(pixel)>8 for pixel in dif.getdata())
+  return sum(max(pixel)>8 for pixel in (dif.get_flattened_data() if hasattr(dif,"get_flattened_data") else dif.getdata()))
  changed, restored=count(ims[1]),count(ims[2])
  print(label,changed,restored,flush=True)
  assert restored==0 and changed<512, label
