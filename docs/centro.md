@@ -39,7 +39,7 @@ Centro contains 4,299 building and part records. Only 95 use explicit heights an
 
 The 2,230 ground records include paths, steps, cycleways, parks, streets and the river. Unresolved steps retain markings on estimated terrain. The Mapocho uses a 30 m assumed channel and a linear water surface falling 9 m/km towards the west. The compiler requires at least 1.5 m of modelled separation at sampled bank edges and bridge vertices. This is an illustrative clearance check. It does not establish flood levels, a navigable route or a surveyed profile.
 
-The viewer has 14 Metro entrance points and 110 bus markers. It shows 1,498 schematic street objects from 1,503 observations after suppressing five trees inside footprints. Historical comparisons, review submissions and the Bevy experiment remain confined to Costanera. Personal display edits are stored by sector.
+The viewer has 14 Metro entrance points, three additional station lift points and 110 bus markers. See the [station audit and field workflow](ingress.md). It shows 1,498 schematic street objects from 1,503 observations after suppressing five trees inside footprints. Historical comparisons, review submissions and the Bevy experiment remain confined to Costanera. Personal display edits are stored by sector.
 
 ## Santa Lucía and San Borja walkthrough
 

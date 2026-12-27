@@ -1,5 +1,6 @@
 # Pilot dataset review · 27 December 2026
 
+See the [station graph and evidence review](ingress.md) for later corrections to lift coverage and the field-note importer.
 [Metro Tobalaba C](https://n9199.github.io/OpenRM/?terrain=GEDTM30&walk=985856806) · [Street detail](https://n9199.github.io/OpenRM/?terrain=GEDTM30&poi=bus,metro,street) · [Published file digests](https://n9199.github.io/OpenRM/data/manifest.json)
 
 The strongest joins use stable source IDs and shared nodes. Keep the dates and geometries of other observations separate. The biggest remaining risks are heights matched to the wrong roof and pedestrians entering solid geometry at changes of level.

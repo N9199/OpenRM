@@ -14,6 +14,13 @@ Snapshot of 27 December 2026. [Pilot guide and decisions](docs/pilot.md). The [t
 | D04 · SPOT / CIREN | Deferred | If D02 is unavailable or coverage is incomplete | Check [SPOT 2014](https://doi.org/10.5069/G97M064K) point coverage and unknown vertical datum, then price and rights for [CIREN contours](https://www.ciren.cl/productos/curvas_de_nivel). |
 | D05 · Water level | Missing | Before presenting real water depth | Obtain timestamped local stage tied to a surveyed benchmark. Do not substitute a flood simulation or upstream discharge. |
 
+## Evidence intake
+
+- [x] [Review the model](docs/ingress.md), collect direct station memberships, test full-width tunnel cover and add local manual notes with photo regions.
+- [ ] Verify GTFS lift associations at Santa Lucía A, Los Leones C and E, Tobalaba C and Pedro de Valdivia ASC03. Check the 16 station graphs without direct walkway reach.
+- [ ] Bind notes to versioned evidence, support separate review of individual claims and preserve independent observers. Link profile IDs to rendered triangles.
+- [ ] Compare photo-assisted labels against a held-out station before automating any changes. Check Providencia soleras and regional sidewalk coverage.
+
 ## Geometry and provenance
 
 - [x] Apply common street decisions and publish the [two-area review](docs/centro.md). Verify five Centro walking starts and Pío Nono.
