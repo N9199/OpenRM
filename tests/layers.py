@@ -39,6 +39,7 @@ with sync_playwright() as pw:
             .shadowRoot.querySelector('#hud').dataset.x !== x""", arg=before)
         session.send("Input.dispatchTouchEvent", dict(type="touchEnd", touchPoints=[]))
         page.locator("#exit").tap()
+        hud.wait_for(state="hidden")
         page.locator("#plan").tap()
         page.locator("#open").tap()
         page.locator("#layers #terrain").select_option("ANADEM")

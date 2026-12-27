@@ -154,8 +154,28 @@ export function pedestrian({scene, terrain, view, pose, restore, info}) {
     }
   },true);
   addEventListener("keyup",e=>keys.delete(e.key.toLowerCase()));
-  $("#exit").onclick=exit; $("select").onchange=start;
-  $("#info").onclick=()=>{clear();info.point(Array.from(view()));};
+  // Mobile browsers can suppress the click immediately following a drag.
+  // Consume a short touch on release and retain click for mouse and keyboard.
+  function action(button, run) {
+    let startTouch;
+    button.onclick=run;
+    button.addEventListener("touchstart", e=>{
+      startTouch=e.changedTouches[0];
+    },{passive:true});
+    button.addEventListener("touchcancel",()=>{startTouch=null;});
+    button.addEventListener("touchend", e=>{
+      if(!startTouch || !e.cancelable)return;
+      const end=e.changedTouches[0];
+      if(end.identifier!==startTouch.identifier)return;
+      e.preventDefault();
+      const distance=Math.hypot(end.clientX-startTouch.clientX,end.clientY-startTouch.clientY);
+      startTouch=null;
+      if(distance<10)run();
+    },{passive:false});
+  }
+  action($("#exit"),exit);
+  $("select").onchange=start;
+  action($("#info"),()=>{clear();info.point(Array.from(view()));});
   if(terrain && shown("bridge") && shown("buildings") && new URLSearchParams(location.search).get("walk")==="1")enter();
   info.setWalk(enter);
   return ()=>enter();
