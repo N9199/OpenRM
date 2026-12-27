@@ -70,20 +70,22 @@ The module is built with the Rust wasm32-unknown-unknown target and a matching w
 3. Compare the same path on both engines, using the same decorations and scripted motion. Record transfer bytes, time to first selectable building, p95 frame time, peak memory and idle GPU use. Test real iOS Safari, Android Chrome and a native build before claiming parity.
 4. Promote Bevy when the walk or simulation solves a concrete problem for contributors or planners. Avoid maintaining two complete editors. Keep the evidence panel in HTML and send only selection, viewpoint and scenario changes across the boundary.
 
-## Pages build caching · 27 December 2026
+## Renderer packaging · 27 December 2026
 
-The [shared action](../.github/actions/build-bevy/action.yml) uses two exact cache keys scoped to the runner OS and architecture. Both workflows call it. Keep the same locked build, size profile and browser tests. The cache is disposable.
+[Separate releases and pinned promotion](pilot.md#build-and-release-decisions) now supersede the earlier integrated Pages build. The timings below refer to that earlier workflow.
+
+The [shared action](../.github/actions/build-bevy/action.yml) uses two exact cache keys scoped to the runner OS and architecture. The renderer release and manual smoke workflows call it. Pages consumes a pinned prerelease. Keep the same locked build, size profile and browser tests. The cache is disposable.
 
 | Change | Expected work with populated caches |
 | --- | --- |
-| Viewer JavaScript, HTML, CSS, scene, terrain, size report | Restore the matching pair of JS bindings and WASM. Skip Rust setup and Cargo. |
+| Viewer JavaScript, HTML, CSS, scene, terrain, size report | Keep the existing renderer pin. A Pages run fetches the pair directly. |
 | Rust source under experiments/bevy/src | Restore locked dependency outputs. Run Cargo and wasm-bindgen again. Fat LTO still runs. |
 | Manifest, lockfile, Cargo configuration, build script, tool pins or action | Rebuild and populate both caches. |
 | Missing or evicted entries | Rebuild the missing artifacts from the checkout. |
 
 Keys use Git tree entries, including filenames and blob IDs. There is no fallback to an older module. If Rust begins embedding assets from outside src, add those inputs to the package digest. Include any new compiler flags in the action or its key. To force a refresh, delete the corresponding Actions cache entries. The job summary records SHA-256 for both files. Compare the fingerprints before comparing timings.
 
-The size report reads current web files on both paths. It includes the shared layer controls for new measurements. Historical tables above retain their original inputs. Terrain assembly, source validation and mobile layer tests still run on every Pages build.
+The size report reads current web files on both paths. It includes the shared layer controls for new measurements. Historical tables above retain their original inputs. Pages verifies the staged site and reuses unchanged terrain products.
 
 ### Initial measurements
 

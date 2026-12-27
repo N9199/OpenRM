@@ -18,11 +18,13 @@ The simulation uses metres in EPSG:32719. The local origin is 350670 E, 6301153 
 
 ## Explore
 
+[Walk from Suecia · Three.js](https://n9199.github.io/OpenRM/?terrain=GEDTM30&walk=1) · [Walk from Suecia · Bevy](https://n9199.github.io/OpenRM/experiments/bevy/?terrain=GEDTM30&walk=1) · [2024 archive](https://n9199.github.io/OpenRM/?snapshot=2024) · [Pilot guide and release decisions](docs/pilot.md)
+
 [Open Relieve](https://n9199.github.io/OpenRM/) · [Gran Torre Costanera](https://n9199.github.io/OpenRM/#way=1179710949) · [Deployment history](https://github.com/N9199/OpenRM/actions/workflows/pages.yml)
 
 GitHub Actions checks the source scene and deploys the static viewer after relevant changes on main. The [Bevy experiment](https://n9199.github.io/OpenRM/experiments/bevy/) loads separately, so visiting the main map incurs no WebAssembly download. See the [build instructions](experiments/bevy/). See [the comparison](docs/bevy.md).
 
-Serve this repository at its root. No API keys, external tiles, package installation or build step are needed for the viewer.
+Serve the repository at its root for the flat 2026 viewer. [Prepare the optional terrain, archived scene and source lookups](docs/pilot.md#reproduce-locally) for the full experiment.
 
 ```sh
 python3 -m http.server 8000 --bind 127.0.0.1
@@ -36,7 +38,7 @@ Open [the panorama](http://127.0.0.1:8000/) or [Gran Torre Costanera](http://127
 * **Aplicar** saves a local test height for this release. **Restaurar** removes it for the selected way. **Exportar** downloads all current overrides as JSON in metres keyed by OSM way ID. A shared URL does not carry these values.
 * **Proponer una corrección** opens a draft issue on GitHub. Please include the place, date, method and evidence. Submission is manual. Issues are public. The project has no automatic ingest or field verification.
 
-Read the [design review, alternatives, experiments and limitations](docs/design.md), then the [executable identity model and selector examples](core/README.md). The visual model is an early extrusion study on flat ground. The camera does not simulate walking or collisions.
+Read the [design review, alternatives, experiments and limitations](docs/design.md), then the [executable identity model and selector examples](core/README.md). Use **Caminar** to explore modeled surfaces and **Ficha** to select evidence. The walking simulation tests geometry only. It cannot establish safe or legal pedestrian access.
 
 ## Reproduce the pilot
 

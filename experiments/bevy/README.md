@@ -2,7 +2,22 @@
 
 [Try the live experiment](https://n9199.github.io/OpenRM/experiments/bevy/). Drag with one finger to orbit. Pinch to zoom and move two fingers together to pan. Tap a building to see its height and follow its link to the main viewer. Panorama resets the camera. Mapocho, Gran Torre and Planta match the main viewer’s presets. Browsers without WebGL 2 show a rotating 2D map and skip the WASM download. See [the design assessment](../../docs/bevy.md). It uses the same OSM data and policy as Relieve. The generated WebAssembly, JavaScript bindings and Cargo target directory stay out of git.
 
-## Try it
+## Use the pinned renderer
+
+The [release workflow](../../.github/workflows/renderer.yml) packages a tested pair independently. Pages promotes the version selected by [renderer.lock](renderer.lock). With GitHub CLI available, run the following in a fresh checkout from the repository root. This leaves locally built artifacts alone if the destination already contains files.
+
+```sh
+(
+  set -e
+  cd experiments/bevy
+  gh release download "$(head -1 renderer.lock)" -R N9199/OpenRM -p relieve.js -p relieve_bg.wasm -D pkg
+  (cd pkg && tail -n +2 ../renderer.lock | sha256sum -c -)
+)
+```
+
+See the [integrated pilot guide](../../docs/pilot.md) for the data package and walking controls.
+
+## Build from source
 
 Run these commands at the repository root using rustup, Bash, Python 3 and a current Chromium or Firefox with WebGL 2. Tested with Rust 1.101.0. The matching wasm-bindgen CLI version matters. Prebuilt [release binaries](https://github.com/wasm-bindgen/wasm-bindgen/releases/tag/0.2.131) can replace the install command.
 

@@ -1,5 +1,7 @@
 # Relieve 01 • Which parts of a city should a game engine own?
 
+This design review describes the initial flat pilot. See the [current integrated pilot](pilot.md) for walking, terrain, observation review and historical comparisons.
+
 Decision record, 26 December 2026. Scope is Costanera–Tobalaba on static hosting. All measurements below use the checked-in extract. Comparisons with other engines are architectural. Only Relieve was benchmarked here.
 
 ## Start with a person who knows the place

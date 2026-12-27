@@ -1,6 +1,6 @@
 # Relieve-Trama · OpenRM backlog
 
-Snapshot of 27 December 2026. The [terrain comparison](experiments/terrain/README.md) uses existing evidence. No outreach has been sent. Resume here when a source arrives, when a task below needs better evidence, or before adding a new source.
+Snapshot of 27 December 2026. [Pilot guide and decisions](docs/pilot.md). The [terrain comparison](experiments/terrain/README.md) uses existing evidence. No outreach has been sent. Resume here when a source arrives, when a task below needs better evidence, or before adding a new source.
 
 ## Data requests
 
@@ -26,12 +26,13 @@ Snapshot of 27 December 2026. The [terrain comparison](experiments/terrain/READM
 
 - [ ] **V01** Compare the same Suecia view on iPhone in both renderers. Record download, WASM initialization, mesh upload and first interactive frame separately.
 - [ ] **V02** Measure indexed geometry, compressed transport and tile updates against the current unindexed stream. Keep terrain optional.
-- [ ] **V03** Add an evidence overlay for profile coverage, assumptions and dates. Preserve way links, camera controls and the no-WebGL fallback.
+- [ ] **V03** Distinguish interpolated and extrapolated segments at the actual pick position. Add coverage bounds and per-feature uncertainty where the source supplies them.
+- [ ] **V04** Test both banks and custom starts on a physical iPhone. Include pinch, two-finger movement, rotation, exit immediately after dragging and return to orbit.
+- [ ] **V05** Model parallel floors at underpasses and test ramps, internal openings, legal access and measured curb transitions separately.
 
 ## Completed
 
 - [x] Keep the OSM scene independent and compute building placement at runtime in the noncommercial comparison.
-
 - [x] Bevy touch controls, camera presets, picking and links on the flat pilot.
 - [x] Extract the 2017 historical profile and compare GEDTM30 against ANADEM.
 - [x] Compile and exercise a shared local terrain mesh in both renderers.
@@ -39,12 +40,19 @@ Snapshot of 27 December 2026. The [terrain comparison](experiments/terrain/READM
 ## Integrated pilot · 27 December 2026
 
 - [x] Choose one ground surface and toggle six display groups in both WebGL viewers. Keep the measured profiles and schematic channel tied to the terrain.
-- [ ] Expose source date, confidence and evidence links for individually picked surface features. Connect the historical selector and review results to the inspector.
-- [ ] Test a complete correction cycle from field evidence through review, journal entry, rebuild and comparison with the prior release.
+- [x] 4. Walk the shared terrain in Three.js and Bevy. Exercise five crossings in both directions, deck sides, solid footprint collision and map limits.
+- [x] 1. Inspect surfaces and building height evidence. Show candidate OSM records and the basis of estimates. Mark unresolved bridge identity explicitly.
+- [x] 3. Replay synthetic observations through manual review, kernel journal, staged scene, original comparison, conflicts and withdrawal.
+- [x] 2. Switch between two OSM extracts and revisit 107 historical sidewalk roles with the topology kernel.
+- [ ] Validate the correction workflow with a real, rights-cleared observation. Extend review beyond current building heights.
+- [ ] Evaluate alternate brackets for the 61 roles without usable immediate neighbours. Preserve ambiguity and record the search policy.
+- [ ] Support building splits, merges and changing way IDs in the GUI. Current building comparison uses equal IDs only.
 - [ ] Evaluate transit, curb observations and unmatched building candidates independently before adding them as dated overlays.
 - [ ] Compare live layer updates with the current reload on iPhone, including peak memory and viewpoint drift.
 
 ## Deployment · 27 December 2026
 
+- [x] Package the tested Bevy pair as a separate release. Pin promotion independently and fingerprint the 12 geographic files. Check both engines against the staged site.
+- [ ] Exercise a renderer rollback on a test deployment. Keep the data digest fixed and check the reverse case after the first accepted observation.
 - [x] [Measure finished Bevy artifact reuse](docs/bevy.md#initial-measurements) on Pages with both mobile renderers tested.
 - [ ] On the next Rust source edit, record dependency restore time, crates recompiled and final link time. Compare with a clean build under the same locked profile.
