@@ -5,7 +5,7 @@ from pathlib import Path
 
 app = Path(__file__).resolve().parent
 root = app.parents[1]
-shared = [root / "viewer/model.js", root / "data/costanera/scene.json"]
+shared = [root / "viewer/model.js", root / "viewer/layers.js", root / "data/costanera/scene.json"]
 for title, paths in [
     (
         "Three.js",
