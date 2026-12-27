@@ -10,6 +10,8 @@ from pyproj import Transformer
 import shapely as s
 
 import aerial
+import roof_forms
+import surface_review
 import levels
 from envelope import compile_plan
 from streets import audit, bars, partition, width
@@ -131,7 +133,7 @@ report=audit(scene,areas,metrics,decisions)
 report["omitted_footprints"]=omitted
 save("review",report)
 save("tags",tags)
-save("shell",compile_plan(scene))
+plan=compile_plan(scene)
 nav["channels"]=[list(p.exterior.coords) for p in polygons(river)]
 nav["spans"]=[list(p.exterior.coords) for p in polygons(areas["bridge"]) if p.intersects(river)]
 assert nav["channels"] and nav["spans"]
@@ -167,6 +169,9 @@ for feature in lifts["features"]:
 fau=json.loads((folder/"fau.json").read_text())
 assert fau["origin"]==area["origin"] and fau["archive"]==data["source"]
 fau=aerial.reviewed(folder,fau)
+review=surface_review.read(folder,fau)
+roof_forms.attach(plan,scene["buildings"],review.get("roofs"))
+save("shell",plan)
 court=s.Polygon(fau["forecourt"])
 if "apron" in fau:
     apron=s.Polygon(fau["apron"])
@@ -291,6 +296,9 @@ for k,color,lift in [("land","e1d9c5",0),("park","91b67d",0),("road","9aabb1",0.
     emit(k,vertices(p,grade(p)+lift),color)
 q=surface(paving.difference(holes))
 emit("forecourt",vertices(q,grade(q)+.08),"ada99f")
+for kind,color,shape in roof_forms.ground(review.get("ground"),areas,paving,scene["buildings"],holes):
+    q=surface(shape)
+    emit("forecourt",vertices(q,grade(q)+.08),color)
 result=np.concatenate(stream).astype("<f4")
 assert np.isfinite(result).all()
 result.tofile(out/"GEDTM30.bin")

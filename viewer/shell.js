@@ -2,7 +2,7 @@ import {resolve} from "./model.js";
 
 // One roof per planar cell and just the exposed interval at each shared edge.
 // The plan is independent of height edits, layer colors and camera position.
-export function exterior(plan,rows,bases,edits,emit){
+export function exterior(plan,rows,bases,edits,emit,aerial=false){
   const groups=new Map(), candidates=new Map();
   for(const row of rows){
     const id=row[0], key=plan.aliases[id]??id;
@@ -21,7 +21,11 @@ export function exterior(plan,rows,bases,edits,emit){
       if(candidate && (!top || candidate.high>top.high ||
         (candidate.high===top.high && candidate.rank>top.rank)))top=candidate;
     }
-    if(top)for(const tri of plan.roofs[i])
+    const cap=aerial && plan.aerialRoofs?.[i];
+    if(top && cap && top.row[0]===cap.way){
+      for(const tri of cap.faces)
+        emit(...tri.map(([x,rise,z])=>[x,top.high+rise,z]),top.row,"#"+cap.finish);
+    }else if(top)for(const tri of plan.roofs[i])
       emit(...tri.map(([x,z])=>[x/10,top.high,z/10]),top.row);
     return top;
   });

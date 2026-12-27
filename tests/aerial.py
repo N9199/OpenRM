@@ -25,3 +25,19 @@ try:replay(base,dict(src,patches=[]),[a])
 except ValueError:pass
 else:raise AssertionError('changed evidence')
 print('PASS aerial replay, scoped review, conflicts, stale evidence and independent withdrawal')
+
+from surface_review import replay as replay_forms
+p=d
+base=json.loads((p/'fau.json').read_text())
+src=json.loads((p/'fau-surfaces.json').read_text())
+a,b=[json.loads(line) for line in (p/'fau-surface-review.jsonl').read_text().splitlines()[:2]]
+def undo(e):
+    return dict(id='undo-'+e['id'],target=e['id'],action='withdraw',digest=e['digest'])
+assert not replay_forms(base,src,[a,b,undo(a),undo(b)])
+assert set(replay_forms(base,src,[a,b,undo(a)]))=={'ground'}
+assert set(replay_forms(base,src,[a,b,undo(b)]))=={'roofs'}
+for record in (dict(a,scope='collision'),dict(a,digest='stale'),undo(a)):
+    try:replay_forms(base,src,[record])
+    except ValueError:continue
+    raise AssertionError(record)
+print("PASS separate roof and ground review, stale and navigation rejection")

@@ -384,7 +384,9 @@ async function init3D() {
       if(!plan)batch3.polygon(row[4],h,palette.get(row),row);
     }
     if(plan)exterior(plan,rows,terrain?.bases,edits,
-      (a,b,c,row)=>batch3.tri(a,b,c,palette.get(row),row));
+      (a,b,c,row,finish)=>batch3.tri(a,b,c,
+        finish && !evidence && row!==selected ? finish : palette.get(row),row),
+      central && shown("aerial"));
     blocks = tileMesh(T, batch3.mesh(true));
     canvas.dataset.totalTriangles = ground.userData.triangles + blocks.userData.triangles + markers.length*2 + streetTriangles;
     layer.add(blocks);

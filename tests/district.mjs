@@ -132,3 +132,28 @@ if(aerial.apron)assert.equal(aerial.apron.length,10);
 if(aerial.patches)assert.equal(aerial.patches.length,118);
 assert.ok(meta.ranges.some(([kind,n])=>kind==="forecourt"&&n>0));
 console.log("PASS FAU inferred layer distinct from OSM observations");
+
+// The aerial cap replaces the flat roof for rendering only, preserving selection.
+import {exterior} from "../viewer/shell.js";
+const plan=get("shell");
+if(plan.aerialRoofs){
+  const owners=new Set(), painted=new Set();
+  let count=0,total=0;
+  for(const [cell,cap] of Object.entries(plan.aerialRoofs)){
+    assert.ok(plan.owners[cell].includes(cap.way));
+    owners.add(cap.way);
+    for(const tri of cap.faces){
+      total++;
+      assert.equal(tri.length,3);
+      assert.ok(tri.every(([x,h,z])=>Number.isFinite(x+z+h)&&h>=0&&h<=1.6));
+    }
+  }
+  assert.equal(owners.size,7);
+  exterior(plan,scene.buildings,null,{},(a,b,c,row,tint)=>{
+    if(tint){painted.add(row[0]);count++;}
+  },true);
+  assert.deepEqual(painted,owners);
+  assert.equal(count,total);
+  exterior(plan,scene.buildings,null,{},(a,b,c,row,tint)=>assert.equal(tint,undefined),false);
+  console.log("PASS FAU cap ownership, heights and aerial-off fallback");
+}
