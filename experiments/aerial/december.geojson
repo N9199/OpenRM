@@ -1,0 +1,275 @@
+{
+  "type": "FeatureCollection",
+  "scenes": [
+    "S2B_19HCC_20221214_0_L2A",
+    "S2B_19HCC_20221224_0_L2A",
+    "S2B_19HCC_20251218_0_L2A",
+    "S2C_19HCC_20251223_0_L2A"
+  ],
+  "valid": 36696,
+  "tested": 37200,
+  "flags": 191,
+  "credit": "Contains modified Copernicus Sentinel data 2022, 2025 via Earth Search",
+  "features": [
+    {
+      "type": "Feature",
+      "properties": {
+        "direction": "loss",
+        "cells": 22,
+        "medians": [
+          0.56,
+          0.558,
+          0.141,
+          0.149
+        ]
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          -70.6419428,
+          -33.4347924
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "direction": "loss",
+        "cells": 11,
+        "medians": [
+          0.503,
+          0.575,
+          0.119,
+          0.138
+        ]
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          -70.6343326,
+          -33.430474
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "direction": "gain",
+        "cells": 11,
+        "medians": [
+          0.094,
+          0.095,
+          0.469,
+          0.503
+        ]
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          -70.6313463,
+          -33.4433193
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "direction": "loss",
+        "cells": 10,
+        "medians": [
+          0.457,
+          0.489,
+          0.088,
+          0.071
+        ]
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          -70.6342392,
+          -33.4369684
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "direction": "loss",
+        "cells": 6,
+        "medians": [
+          0.418,
+          0.44,
+          0.095,
+          0.072
+        ]
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          -70.6335991,
+          -33.4372474
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "direction": "gain",
+        "cells": 6,
+        "medians": [
+          0.42,
+          0.428,
+          0.7,
+          0.743
+        ]
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          -70.6275112,
+          -33.4338103
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "direction": "gain",
+        "cells": 6,
+        "medians": [
+          0.099,
+          0.118,
+          0.499,
+          0.531
+        ]
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          -70.6348827,
+          -33.4368698
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "direction": "gain",
+        "cells": 6,
+        "medians": [
+          0.54,
+          0.542,
+          0.809,
+          0.868
+        ]
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          -70.6378456,
+          -33.4399871
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "direction": "loss",
+        "cells": 5,
+        "medians": [
+          0.414,
+          0.427,
+          0.122,
+          0.117
+        ]
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          -70.647656,
+          -33.4297566
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "direction": "loss",
+        "cells": 5,
+        "medians": [
+          0.327,
+          0.407,
+          0.029,
+          0.023
+        ]
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          -70.6343552,
+          -33.4374178
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "direction": "loss",
+        "cells": 4,
+        "medians": [
+          0.358,
+          0.328,
+          0.02,
+          0.04
+        ]
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          -70.6309506,
+          -33.433675
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "direction": "loss",
+        "cells": 4,
+        "medians": [
+          0.447,
+          0.526,
+          0.122,
+          0.129
+        ]
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          -70.6332612,
+          -33.4364402
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "direction": "loss",
+        "cells": 4,
+        "medians": [
+          0.358,
+          0.304,
+          0.046,
+          0.051
+        ]
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          -70.6293531,
+          -33.4402793
+        ]
+      }
+    }
+  ]
+}

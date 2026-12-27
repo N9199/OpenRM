@@ -1,3 +1,4 @@
+import {captureDay} from "./capture.js";
 import {notebook,reviewer} from "./notebook.js";
 // Each exported submission is immutable. Its photo stays on the device.
 const properties={
@@ -33,6 +34,8 @@ export function fieldNote(dialog,area,release,target,candidates=[]){
       <label><input name="anchor" type="checkbox" checked> Incluir selección del mapa como contexto</label>
       <label>Foto local · opcional<input type="file" accept="image/*"></label>
       <div hidden class="photo">
+        <button type="button" hidden class="day"></button>
+        <p>El borrador guarda la foto original con sus metadatos en este navegador. No se envía. La fecha sugerida solo se exporta si la eliges. El JSON no incluye GPS del archivo.</p>
         <label>Vista <select name="viewpoint">${options({unknown:"Sin determinar",street:"Calle",window:"Ventana",rooftop:"Azotea",satellite:"Satélite",aerial:"Aérea"})}</select></label>
         <p>Marca dos esquinas por objeto o usa la imagen completa. El JSON solo incluye la huella, dimensiones y zonas. Guarda la foto aparte.</p>
         <canvas></canvas>
@@ -100,22 +103,27 @@ export function fieldNote(dialog,area,release,target,candidates=[]){
   async function decode(image){
     const token=++ticket;
     photo=preview=first=box=null;$(".photo").hidden=true;
-    if(!image){refresh();return;}
+    if(!image){busy=false;refresh();return;}
     busy=true;refresh();status.textContent="Leyendo foto local…";
     try{
-      const digest=await crypto.subtle.digest("SHA-256",await image.arrayBuffer());
+      const bytes=await image.arrayBuffer();
+      const digest=await crypto.subtle.digest("SHA-256",bytes);
       const bitmap=await createImageBitmap(image,{imageOrientation:"from-image"});
       if(token!==ticket){bitmap.close();return;}
       const {width,height}=bitmap,scale=Math.min(1,1000/Math.max(width,height));
       canvas.width=Math.max(1,Math.round(width*scale));canvas.height=Math.max(1,Math.round(height*scale));
       ctx.drawImage(bitmap,0,0,canvas.width,canvas.height);bitmap.close();
       preview=ctx.getImageData(0,0,canvas.width,canvas.height);
+      const day=captureDay(bytes),use=$(".day");
+      use.hidden=!day;
+      use.textContent=day?"Usar fecha EXIF · "+day:"";
+      use.onclick=day?()=>{form.elements.observed.value=day;changed();}:null;
       imageBlob=image;
       photo={type:"photo",sha256:Array.from(new Uint8Array(digest),n=>n.toString(16).padStart(2,"0")).join(""),width,height};
       status.textContent=width+" × "+height+" · foto local";
       $(".photo").hidden=false;busy=false;refresh();
     }catch{
-      if(token===ticket)status.textContent="No se pudo leer. Quita la foto y prueba con JPEG.";
+      if(token===ticket){busy=false;refresh();status.textContent="No se pudo leer. Quita la foto y prueba con JPEG.";}
     }
   };
   canvas.onclick=e=>{

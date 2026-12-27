@@ -99,3 +99,9 @@ Snapshot of 27 December 2026. [Pilot guide and decisions](docs/pilot.md). The [t
 - [x] Compare two external height sources and [review the integrated datasets](docs/datasets.md). Expose street detail as a display-only layer.
 - [ ] Check Atlas acquisition dates and resolve roof versus part identity for the nine explicit comparisons. Check tall buildings against independent evidence before changing any default heights.
 - [ ] Review the ten suppressed trees, two kerb conflicts and street object orientations. Check the four indoor stairways against entrances and openings.
+
+## Aerial evidence · 27 December 2026
+
+- FAU pilot shipped as a reversible interpretation. Compare with street views of the forecourt edge, entrance gates and vegetation. Check roof displacement against ground control before any footprint edits.
+- Review the 13 December Sentinel clusters against independent images. Extend coverage 140 m north with the neighbouring tile and compare more seasons. Verify source rights and look for newer flights via IDE Chile before adding SECTRA products.
+- Check phone JPEG and HEIC behaviour on real iOS photos. Keep location and camera identifiers out of exports. Consider local camera geometry only if the matching trial needs it.

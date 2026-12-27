@@ -76,3 +76,8 @@ All three experiments use the pinned OpenStreetMap archive. The private evidence
 - [Teatro Puente](https://n9199.github.io/OpenRM/?area=centro&view=teatro) uses bridge polygon 829530211 as well as pedestrian way 370100205. The model formerly used only a narrow path. An inset canopy and supports illustrate the theatre. Height, enclosure and access are unknown.
 - [Parque Bustamante](https://n9199.github.io/OpenRM/?area=centro&view=bustamante) uses ornamental fountain 39925560. The basin excludes ground-level movement independently of the water layer. Water level, coping and fill are assumptions.
 - [Puente Racamalac](https://n9199.github.io/OpenRM/?area=centro&view=racamalac) connects stair 987546539 to footbridge 29213269 at their common node. A sloping deck joins the north bank. Trial support height at Andrés Bello 346376353 is 5.5 m above the local terrain. The test traverses both directions and checks separate supports at the planar intersection. This check does not establish actual vehicle clearance.
+
+### FAU interpretation, 4 November 2022
+
+[FAU](https://n9199.github.io/OpenRM/?area=centro&view=fau) · [same view with the inference disabled](https://n9199.github.io/OpenRM/?area=centro&view=fau&hide=aerial).
+Adapted from [Open Imagery Network contributors via OpenAerialMap](https://api.openaerialmap.org/meta/643e96a12155f00005463500), [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). The switch in Capas hides the forecourt and canopy estimates. The crowns also require street objects. A crown is a vegetation patch with an illustrative trunk. No collision or access changes. [Methods, review and comparison](../experiments/aerial/README.md).

@@ -162,7 +162,17 @@ for feature in lifts["features"]:
         by_id[i]=point
     assert by_id[i]["version"]==feature["version"]
     by_id[i]["sites"]=[[s["id"],s["version"],s["tags"]["name"]] for s in sites]
-save("street",dict(base,observations=objects))
+# Keep raster hypotheses separate from OSM nodes, routing and collisions.
+fau=json.loads((folder/"fau.json").read_text())
+assert fau["origin"]==area["origin"] and fau["archive"]==data["source"]
+court=s.Polygon(fau["forecourt"])
+assert court.is_valid and extent.contains(court)
+blocked=s.union_all([s.Polygon(np.asarray(b[4])/10).buffer(.2) for b in scene["buildings"]
+                     if s.Polygon(np.asarray(b[4])/10).intersects(court.buffer(1))])
+paving=court.difference(blocked.union(s.union_all(list(areas.values()))))
+fau["added_m2"]=round(paving.area,1)
+print("FAU",fau["added_m2"],"m² additional paving",len(fau["canopy"]),"crowns")
+save("street",dict(base,observations=objects,aerial=fau))
 print("buildings, ground, objects, transit",len(scene["buildings"]),len(scene["ground"]),len(objects),len(points),flush=True)
 # Viewpoint anchors, separate from any claim of surveyed street access.
 scene["starts"]=[[1,"Santa Lucía",-474,553,2.8],[2,"Lastarria",-278,417,0.04],
@@ -273,6 +283,8 @@ for k,color,lift in [("land","e1d9c5",0),("park","91b67d",0),("road","9aabb1",0.
     p=surface(areas[k])
     if k=="bridge":assert np.min(grade(p)+lift-wet(p))>1.5
     emit(k,vertices(p,grade(p)+lift),color)
+q=surface(paving.difference(holes))
+emit("forecourt",vertices(q,grade(q)+.08),"ada99f")
 result=np.concatenate(stream).astype("<f4")
 assert np.isfinite(result).all()
 result.tofile(out/"GEDTM30.bin")

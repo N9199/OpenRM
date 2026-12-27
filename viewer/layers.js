@@ -1,10 +1,11 @@
 import {historical, historyList, central} from "./snapshots.js";
 // Layer choices travel with the URL. Camera state is only for the next reload.
 const names = {
+  ...(central?{aerial:"FAU · inferencias aéreas 2022"}:{}),
   buildings: "Edificios y partes", road: "Calles y avenidas", walk: "Vías peatonales",
   park: "Parques", water: "Agua y canales", bridge: "Puentes",
 };
-const group = {theatre:"bridge",basin:"water",rim:"water",handrail:"walk",ramp:"bridge",cycle:"walk",sanCarlos:"water",zebra:"walk",steps:"walk",flight:"bridge",viaduct:"bridge",parapet:"bridge",major:"road", river:"water", canal:"water", rail:"bridge", girder:"bridge", stripe:"bridge"};
+const group = {forecourt:"aerial",theatre:"bridge",basin:"water",rim:"water",handrail:"walk",ramp:"bridge",cycle:"walk",sanCarlos:"water",zebra:"walk",steps:"walk",flight:"bridge",viaduct:"bridge",parapet:"bridge",major:"road", river:"water", canal:"water", rail:"bridge", girder:"bridge", stripe:"bridge"};
 export const pointLayers=(new URLSearchParams(location.search).get("poi")??(central?"metro,street":"bus,metro")).split(",");
 const hidden = new Set(new URLSearchParams(location.search).get("hide")?.split(","));
 export const shown = kind => !Object.hasOwn(names, group[kind] ?? kind) || !hidden.has(group[kind] ?? kind);
@@ -69,7 +70,7 @@ export function layers(model, camera, restore, walk, inspect) {
     date.disabled=true;
     select.disabled=true;
     root.querySelector("#history").hidden=true;
-    root.querySelector("#poi + p").textContent="Ensayo 2026 · Santa Lucía, Lastarria, Bellas Artes, Baquedano y Bellavista. Solo GEDTM30.";
+    root.querySelector("#poi + p").textContent="Ensayo 2026 · Santa Lucía, Lastarria, Bellas Artes, Baquedano y Bellavista. FAU · adaptación de colaboradores de Open Imagery Network vía OpenAerialMap · CC BY 4.0. Copas con la capa de objetos.";
     const credit=root.querySelector('a');
     credit.href="https://github.com/N9199/OpenRM/blob/main/docs/centro.md";
     credit.textContent="Fuentes y límites de Santiago Centro";

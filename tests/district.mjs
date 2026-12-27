@@ -1,3 +1,4 @@
+import "./capture.mjs";
 import assert from "node:assert/strict";
 import {readFileSync} from "node:fs";
 import {groundIndex} from "../viewer/ground.js";
@@ -122,3 +123,9 @@ assert.equal(idx.place(546,376),null);
 assert.equal(idx.place(124,-38)?.kind,"bridge");
 assert.ok(meta.ranges.some(([k])=>k==="theatre"));
 console.log("PASS Racamalac both ways, separate street, basin and Teatro Puente");
+const aerial=get("street").aerial;
+assert.equal(aerial.archive,scene.source);
+assert.equal(aerial.canopy.length,15);
+assert.ok(aerial.added_m2>1700 && aerial.added_m2<1750);
+assert.ok(meta.ranges.some(([kind,n])=>kind==="forecourt"&&n>0));
+console.log("PASS FAU inferred layer distinct from OSM observations");

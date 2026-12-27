@@ -1,3 +1,4 @@
+import {shown} from "./layers.js";
 import {asset,area} from "./snapshots.js";
 import {contains} from "./ground.js";
 
@@ -44,6 +45,12 @@ export async function streetObjects(T,scene,terrain,release,buildings){
       add("pole",0x303b3b,x,y+1.03,z,0.21,0.04,0.21);
     }else continue;
     count++;
+  }
+  // A canopy peak is neither a mapped trunk nor a collision obstacle.
+  if(shown("aerial"))for(const [x,z,r] of data.aerial?.canopy??[]){
+    const y=terrain?.sample([10*x,10*z])||0;
+    add("pole",0x725844,x,y+r*.45,z,.21,r*1.2,.21);
+    add("crown",0x598651,x,y+r*1.24,z,r,r*.9,r);
   }
   for(const {type,color,matrices} of batches.values()){
     const geo=type==="pole"?new T.CylinderGeometry(1,1,1,6):type==="crown"?new T.IcosahedronGeometry(1,0):new T.BoxGeometry();

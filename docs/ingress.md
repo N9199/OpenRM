@@ -9,7 +9,7 @@ In [Centro](https://n9199.github.io/OpenRM/?area=centro&walk=1180651093) or Cost
 1. Give the source and optional observer alias. Leave the date blank if unknown. Uncheck the map selection when documenting a different place. The selection is scene context only.
 2. For a field note, skip the file picker. For a photo, select it before adding any object. Choose the viewpoint. A window or rooftop view does not establish camera height, range or scale.
 3. Tap opposite corners for an optional box, name the object and press **Añadir objeto**. Add properties with **+ Dato**. Create other objects before relating them. Use **Valor desconocido** and explain any obscuration. Distinguish an overlay label from text actually painted on a sign.
-4. Download the JSON for review. Drafts save locally without cross-device sync. Keep originals separately. The export excludes image bytes, filenames and EXIF fields. Coordinates, text and hashes can still be sensitive.
+4. Download the JSON for review. Drafts save locally without cross-device sync. Keep originals separately. The export excludes image bytes, filenames and raw EXIF. JPEG DateTimeOriginal can suggest a local calendar day. Only pressing the date button copies it to the editable observation date. GPS and camera identifiers are ignored. Orientation is handled by the browser. IndexedDB drafts on this origin retain the original including all metadata until deleted or evicted. Coordinates, text and hashes can still be sensitive.
 
 ```sh
 python pipelines/field.py /tmp/openrm.sqlite /path/to/openrm-*.json
