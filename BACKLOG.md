@@ -70,3 +70,4 @@ Snapshot of 27 December 2026. [Pilot guide and decisions](docs/pilot.md). The [t
 - [ ] Resolve PC394 and the three missing stop codes. Check the ambiguous Los Leones entrance pair against station plans.
 - [ ] Compare independently sourced heights on a held-out sample before replacing fallback volumes.
 - [ ] Benchmark conservative occlusion during street turns with frame comparisons and hardware timings. Compare building LOD separately from path detail.
+- [ ] Inspect unsupported stop locations PC187, PC270 and PC209 and Metro nodes 301706936, 4259250232, 5219059071, 5219059072 and 5219059073. Reproduce with `node tests/access.mjs`. Do not move source points to clear collisions.
