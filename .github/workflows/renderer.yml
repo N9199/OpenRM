@@ -1,0 +1,74 @@
+name: Package Bevy renderer
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - ".github/workflows/renderer.yml"
+      - ".github/actions/build-bevy/**"
+      - "experiments/bevy/src/**"
+      - "experiments/bevy/Cargo.*"
+      - "experiments/bevy/build.*"
+      - "experiments/bevy/.cargo/**"
+      - ".cargo/**"
+      - "Cargo.*"
+      - "rust-toolchain*"
+      - "experiments/bevy/rust-toolchain*"
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - uses: ./.github/actions/build-bevy
+      - name: Exercise browser adapter before packaging
+        run: |
+          python3 -m venv "$RUNNER_TEMP/check"
+          source "$RUNNER_TEMP/check/bin/activate"
+          python -m pip install playwright==1.62.0 pillow==13.0.0
+          python -m playwright install chromium --only-shell
+          python experiments/bevy/smoke.py
+          TEST_FALLBACK=1 python experiments/bevy/smoke.py
+      - uses: actions/upload-artifact@v7
+        with:
+          name: renderer
+          if-no-files-found: error
+          path: |
+            experiments/bevy/pkg/relieve.js
+            experiments/bevy/pkg/relieve_bg.wasm
+  package:
+    needs: build
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v8
+        with:
+          name: renderer
+      - name: Publish a versioned pair without changing the live data or viewer
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        run: |
+          set -euo pipefail
+          tag="renderer-$GITHUB_SHA"
+          sha256sum relieve.js relieve_bg.wasm | tee SHA256SUMS
+          if gh release view "$tag" >/dev/null 2>&1; then
+            gh release download "$tag" -D existing -p relieve.js -p relieve_bg.wasm
+            (cd existing && sha256sum -c ../SHA256SUMS)
+          else
+            gh release create "$tag" --target "$GITHUB_SHA" --prerelease --latest=false \
+              --title "Bevy web · ${GITHUB_SHA:0:10}" \
+              --notes "OpenRM renderer for scene v1. Paired module and bindings, no geographic data. Promotion to Pages is a separate step." \
+              relieve.js relieve_bg.wasm SHA256SUMS
+          fi
+          echo "$tag" >> "$GITHUB_STEP_SUMMARY"
+          cat SHA256SUMS >> "$GITHUB_STEP_SUMMARY"
