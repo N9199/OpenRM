@@ -8,7 +8,7 @@ import sys
 import tempfile
 import threading
 
-from playwright.sync_api import sync_playwright
+from playwright.sync_api import sync_playwright, expect
 
 root=Path(__file__).resolve().parents[1]
 os.chdir(root.parent)
@@ -42,11 +42,11 @@ with sync_playwright() as pw,tempfile.TemporaryDirectory() as tmp:
     subprocess.run(cmd+["build",tmp],check=True)
     p.route("**/data/costanera/scene.json",lambda route:route.fulfill(path=tmp/"scene.json"))
     p.reload()
-    assert p.locator("#height").inner_text()=="299.8 m"
+    expect(p.locator("#height")).to_have_text("299.8 m",timeout=15000)
     p.locator("#record").tap()
     p.get_by_text("Comparar con la fuente original").tap()
     p.wait_for_url("**/*original=1*")
-    assert p.locator("#height").inner_text()=="300 m"
+    expect(p.locator("#height")).to_have_text("300 m",timeout=15000)
     p.locator("#close").tap()
     p.locator("#open").tap()
     p.locator("#layers #date").select_option("2024")

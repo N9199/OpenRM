@@ -3,12 +3,13 @@ import { shown } from "../../viewer/layers.js";
 export async function load(model, scene) {
   if (!["GEDTM30", "ANADEM"].includes(model)) throw Error("Unknown terrain");
   const url = new URL("./generated/" + model, import.meta.url);
-  const [meta, texture, bytes] = await Promise.all([
+  const [meta, texture, bytes, nav] = await Promise.all([
     fetch(url + ".json").then((r) => r.json()),
     fetch(url + ".heights").then((r) => r.arrayBuffer()),
     fetch(url + ".bin").then((r) => r.arrayBuffer()),
+    fetch(url + ".nav.json").then(r=>r.json()),
   ]);
-  if (scene.release !== meta.release || bytes.byteLength !== meta.triangles * 48 ||
+  if (nav.model!==model || nav.release!==scene.release || scene.release !== meta.release || bytes.byteLength !== meta.triangles * 48 ||
       meta.side !== 301 || texture.byteLength !== meta.side ** 2 * 4)
     throw Error("Terrain and scene do not match");
   // Sample the rendering texture locally. Keep the OSM scene unchanged.
@@ -49,7 +50,7 @@ export async function load(model, scene) {
   else document.querySelector("header").append(link);
   return {
     surface: floats.subarray(0, write),
-    model, bases, ranges,
+    model, bases, ranges, heights, nav,
     river: [-398, 24, 39, -340, -4, -27],
   };
 }

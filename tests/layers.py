@@ -59,7 +59,7 @@ with sync_playwright() as pw:
             assert page.locator("#plan").get_attribute("aria-pressed") == "true"
         else:
             assert page.locator("#plan").get_attribute("class") == "active"
-            assert int(page.locator("canvas").get_attribute("data-triangles")) == 57478
+            assert int(page.locator("canvas").get_attribute("data-triangles")) == 58246
         assert not errors, errors
         page.close()
     browser.close()

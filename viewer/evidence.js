@@ -4,11 +4,11 @@ import {contains,segment} from "./ground.js";
 import {resolve} from "./model.js";
 import {shown} from "./layers.js";
 
-const title={land:"Suelo",bridge:"Puente",rail:"Pretil",stripe:"Demarcación",girder:"Viga",
+const title={steps:"Escalera",viaduct:"Pasarela elevada",parapet:"Pretil de pasarela",land:"Suelo",bridge:"Puente",rail:"Pretil",stripe:"Demarcación",girder:"Viga",
   wall:"Talud del cauce",water:"Agua",bed:"Lecho",walk:"Vía peatonal",major:"Avenida",road:"Calle",
   park:"Área verde",canal:"Canal",river:"Río"};
 const width={bridge:5.5,road:3.5,major:6,walk:1.15,river:17,canal:3.5};
-const category=k=>({rail:"bridge",stripe:"bridge",girder:"bridge",bed:"river",wall:"river",water:"river"}[k]||k);
+const category=k=>({steps:"walk",viaduct:"walk",parapet:"walk",rail:"bridge",stripe:"bridge",girder:"bridge",bed:"river",wall:"river",water:"river"}[k]||k);
 const report="https://repositoriodirplan.mop.gob.cl/biblioteca/handle/20.500.12140/25855";
 const root=new URL("../",import.meta.url);
 const repo="https://github.com/N9199/OpenRM";
@@ -35,7 +35,7 @@ function nearby(scene,x,z,kind) {
 }
 
 // Intersect the visible triangles on demand. Camera vectors use a 44° vertical FOV.
-function trace(values,terrain,rows,edits,u,v) {
+function trace(values,terrain,rows,edits,u,v,pickShell) {
   const [x,y,z,X,Y,Z]=values;
   const yaw=Math.atan2(X-x,z-Z), pitch=Math.atan2(Y-y,Math.hypot(X-x,Z-z));
   const sn=Math.sin(yaw),cs=Math.cos(yaw),sp=Math.sin(pitch),cp=Math.cos(pitch);
@@ -67,6 +67,11 @@ function trace(values,terrain,rows,edits,u,v) {
       }
     }
   } else if(dy<0 && Math.max(Math.abs(x-y*dx/dy),Math.abs(z-y*dz/dy))<=750)hit(-y/dy,null);
+  if(pickShell){
+    const hitWall=pickShell(u,v);
+    if(hitWall)hit(hitWall.distance/Math.hypot(dx,dy,dz),"building",hitWall.row);
+    return result;
+  }
   for(const row of rows) {
     const [base,low]=terrain?.bases[row[0]]||[0,0];
     const high=base+resolve(row,edits)[0], t=(high-y)/dy;
@@ -84,7 +89,7 @@ function trace(values,terrain,rows,edits,u,v) {
   return result;
 }
 
-export function inspector(scene,terrain,rows,edits={}) {
+export function inspector(scene,terrain,rows,edits={},plan,pickShell) {
   const dialog=document.createElement("dialog");
   dialog.id="evidence";
   dialog.setAttribute("aria-label","Ficha de evidencia");
@@ -137,27 +142,43 @@ export function inspector(scene,terrain,rows,edits={}) {
     const [height,type]=resolve(row,edits);
     p(height+" m · "+["altura etiquetada","estimación de 3,2 m por piso","valor supuesto","ensayo local","corrección revisada"][type]);
     if(terrain)p("Base estimada "+(612+terrain.bases[id][0]).toFixed(1)+" m · mediana de los vértices.");
+    if(plan){
+      const overlaps=new Set(plan.owners.filter(ids=>ids.includes(id)).flat());
+      overlaps.delete(id);
+      if(overlaps.size){
+        heading("Huellas superpuestas");
+        p("Se muestra una sola envolvente. Los registros superpuestos pueden representar partes distintas.");
+        for(const other of rows.filter(r=>overlaps.has(r[0]))){
+          const [way,label,h,n]=other;
+          const same=(plan.aliases[way]??way)===(plan.aliases[id]??id);
+          p((same?"Misma huella · ":"")+(label||way)+" · "+(h?h/1000+" m":"sin altura")+" · "+(n?n+" pisos":"sin pisos"));
+          osm(way);
+        }
+      }
+    }
     heading("Comparación de fuentes");
     compare(row,p(""));
     if(!historical)proposal(dialog,scene,id);
     sources();
   }
   function point(view,u=0,v=0){
-    const hit=trace(view,terrain,rows,edits,u,v);
+    const hit=trace(view,terrain,rows,edits,u,v,pickShell);
     if(hit?.row)return building(hit.row);
     begin();
     if(!hit){p("Sin superficie a la vista. Apunta hacia el suelo.");return;}
     const {x,y,z,kind}=hit;
     const candidates=nearby(scene,x,z,kind);
     const k=kind||candidates[0]?.k||"land";
-    put("h2",title[k]||k);
+    put("h2",k==="stripe"?"Puente · demarcación central":title[k]||k);
+    if(k==="steps")p("Escalera registrada. Marcas ilustrativas. Sin cotas ni acceso interior verificados.");
+    if(k==="viaduct" || k==="parapet")p("Viaducto peatonal OSM. Altura de ensayo de 5 m sobre los extremos. No se conocen las conexiones de acceso.");
     p("UTM 19S · "+Math.round(x+350670)+" E · "+Math.round(6301153-z)+" N");
     if(terrain)p("Cota del modelo · "+(612+y).toFixed(1)+" m aprox.");
     if(terrain && walkHere && !document.body.classList.contains("walking") && shown("bridge") && shown("buildings") &&
-       ["land","bridge","road","major","walk","park","stripe"].includes(k)) {
+       ["viaduct","steps","land","bridge","road","major","walk","park","stripe"].includes(k)) {
       const button=put("button","Caminar desde aquí");
       button.onclick=()=>{
-        if(walkHere({x,z,yaw:Math.atan2(view[3]-view[0],view[2]-view[5])})) dialog.close();
+        if(walkHere({x,z,upper:k==="viaduct",yaw:Math.atan2(view[3]-view[0],view[2]-view[5])})) dialog.close();
         else {button.textContent="Sin apoyo seguro en el modelo";button.disabled=true;}
       };
     }

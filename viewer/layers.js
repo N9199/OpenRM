@@ -4,7 +4,7 @@ const names = {
   buildings: "Edificios y partes", road: "Calles y avenidas", walk: "Vías peatonales",
   park: "Parques", water: "Agua y canales", bridge: "Puentes",
 };
-const group = {major:"road", river:"water", canal:"water", rail:"bridge", girder:"bridge", stripe:"bridge"};
+const group = {steps:"walk",viaduct:"bridge",parapet:"bridge",major:"road", river:"water", canal:"water", rail:"bridge", girder:"bridge", stripe:"bridge"};
 const hidden = new Set(new URLSearchParams(location.search).get("hide")?.split(","));
 export const shown = kind => !Object.hasOwn(names, group[kind] ?? kind) || !hidden.has(group[kind] ?? kind);
 

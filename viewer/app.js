@@ -1,3 +1,4 @@
+import {exterior} from "./shell.js";
 import { snapshot, historical } from "./snapshots.js";
 import { inspector } from "./evidence.js";
 import { pedestrian } from "./walk.js";
@@ -24,7 +25,7 @@ let render, reset, pick, locate;
 const initialWay = Number(
   new URLSearchParams(location.hash.slice(1)).get("way"),
 );
-let terrain;
+let terrain,plan;
 if (canvas.getContext("webgl2", { antialias: true })) {
   const model = new URLSearchParams(location.search).get("terrain");
   if (model && !historical) {
@@ -34,6 +35,13 @@ if (canvas.getContext("webgl2", { antialias: true })) {
       console.warn("No se pudo cargar el relieve", err);
       document.querySelector("header b").textContent = "Sin relieve";
     }
+  }
+  if(rows.length){
+    const url=new URL("../experiments/terrain/generated/shell-"+data.release+".json",import.meta.url);
+    const response=await fetch(url);
+    if(response.ok)plan=await response.json();
+    if(plan?.release!==data.release)plan=null;
+    if(!plan)console.warn("Sin partición de fachadas, usando volúmenes originales");
   }
   init3D();
 }
@@ -58,13 +66,18 @@ function init3D() {
   };
   const pose = values => {
     controls.enabled=false;
-    camera.near=0.12; camera.updateProjectionMatrix();
+    camera.near=0.20; camera.updateProjectionMatrix();
     camera.position.fromArray(values);
     controls.target.fromArray(values,3);
     camera.lookAt(controls.target);
     draw();
   };
-  const info = inspector(data,terrain,rows,edits);
+  const info = inspector(data,terrain,rows,edits,plan,(u,v)=>{
+    const ray=new T.Raycaster();
+    ray.setFromCamera({x:u/camera.aspect,y:v},camera);
+    const hit=ray.intersectObject(blocks)[0];
+    if(hit)return {row:blocks.userData.rows[hit.faceIndex],distance:hit.distance};
+  });
   $("record").onclick=()=>info.building(selected);
   $("record").hidden=false;
   mountLayers = () => layers(terrain?.model, view, restore,
@@ -164,20 +177,23 @@ function init3D() {
               `#include <color_fragment>
  if(abs(dot(normalize(cross(dFdx(point), dFdy(point))),vec3(0.,1.,0.)))<.2){
  float y=point.y/3.6;
- float x=(point.x+point.z)/2.8;
- float clear=1.-smoothstep(.25,1.,fwidth(y));
- float windowMask=step(.25,fract(y))*step(.14,fract(x));
+ vec3 wallNormal=normalize(cross(dFdx(point), dFdy(point)));
+ float x=(abs(wallNormal.x)>abs(wallNormal.z)?point.z:point.x)/2.8;
+ float clear=1.-smoothstep(.08,.45,max(fwidth(x),fwidth(y)));
+ vec2 w=max(fwidth(vec2(x,y)),vec2(.001));
+ vec2 pane=1.-smoothstep(vec2(.40,.35)-w,vec2(.40,.35)+w,abs(fract(vec2(x,y))-.5));
+ float windowMask=pane.x*pane.y;
  diffuseColor.rgb *= mix(vec3(.78,.86,.92),mix(vec3(1.),vec3(.32,.55,.66),windowMask),clear);
  }`,
             );
         };
       const obj = new T.Mesh(geo, mat);
       obj.castShadow = walls;
-      obj.receiveShadow = true;
+      obj.receiveShadow = !walls;
       obj.userData.rows = owners;
       return obj;
     }
-    return { strip, polygon, mesh };
+    return { strip, polygon, mesh, tri };
   }
   if (terrain) {
     const { surface } = terrain;
@@ -241,7 +257,7 @@ function init3D() {
       blocks.geometry.dispose();
       blocks.material.dispose();
     }
-    const batch3 = batch();
+    const batch3 = batch(), palette=new Map();
     for (const row of rows) {
       const [h, type] = resolve(row, edits);
       let c = evidence
@@ -251,8 +267,11 @@ function init3D() {
           : h >= 45
             ? "#abccd3"
             : ["#ead1af", "#f1dbce", "#f4ede0", "#ded7cb"][row[0] % 4];
-      batch3.polygon(row[4], h, row === selected ? "#ff6038" : c, row);
+      palette.set(row,row===selected?"#ff6038":c);
+      if(!plan)batch3.polygon(row[4],h,palette.get(row),row);
     }
+    if(plan)exterior(plan,rows,terrain?.bases,edits,
+      (a,b,c,row)=>batch3.tri(a,b,c,palette.get(row),row));
     blocks = batch3.mesh(true);
     layer.add(blocks);
     scene.background = new T.Color(evening ? "#edb69e" : "#c8e0e7");

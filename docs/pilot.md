@@ -6,17 +6,25 @@
 
 With WebGL 2, **Caminar** starts three metres before the south end of Avenida Suecia. Choose a different crossing in the top menu. Push the circle up to advance or down to reverse, drag elsewhere to look, and use **Inspeccionar** to query the centre dot. On a keyboard use WASD, the arrow keys, Shift to move faster and Escape to leave. **Salir** restores the orbit view. For a custom start, open a terrain, tap **Ficha**, tap a visible piece of ground and choose **Caminar desde aquí**. Building and bridge layers must be visible. Starting from the flat 2026 viewer loads GEDTM30. Both terrain models remain available under **Capas**.
 
-Both renderers use the [same spatial lookup](../viewer/ground.js) and [movement policy](../viewer/walk.js). The grid bins visible triangles and building footprints into 15 m cells. The highest eligible triangle under the walker supplies a barycentric floor height. The eye is 1.65 m above that point. Nominal speeds are 1.65 and 4 m/s. The simulation caps each frame at 80 ms and breaks translation into steps of at most 12 cm. This avoids large jumps after a stall but slows movement at low frame rates.
+Both renderers share [movement](../viewer/walk.js) and [collision queries](../viewer/ground.js). The controller consumes a separate navigation file, a 5 m height grid and source footprints. It never reads the triangle colors, display offsets or layer filters. Buildings are indexed in 15 m cells. The eye is 1.65 m above the floor. Speeds are 1.65 and 4 m/s. Each frame is capped at 80 ms with steps of at most 12 cm.
 
 The joystick snaps near-axis input to straight travel. When a diagonal step is blocked, the controller tests shorter steps up to 60 degrees either side of the request, with the same support and collision checks. This approximates sliding along a rail. Head-on obstacles still require turning or reversing.
 
-Footprints block movement inside a 38 cm margin. Four support samples check the surrounding 34 cm. A single step above 56 cm or a support difference above 65 cm blocks movement. These thresholds tolerate approximate road lifts and deck joints. They are simulation choices. Channel walls, bed, water, markings, rails and girders never supply a walking floor. Buildings behave as solid footprints even if the actual building has an arcade. The model cannot follow an underpass under a higher eligible surface. It has no doors, stairs, legal crossing rules or accessible-route guarantees. Use it for visual inspection only.
+Footprints and parapets have 38 cm of clearance. Four support samples check the surrounding 34 cm. A step above 56 cm or a support difference above 65 cm blocks movement. River decks have explicit end and midpoint grades and a 2 m transition on each approach. The 18 m boundary warning includes a turn-back button. These are simulation choices. The rendered path markings do not imply legal access.
+
+**Pasarela · ensayo** starts on a separate upper level for OSM way 159710318. The endpoint heights are a trial 5 m above ground. The evidence identifies a viaduct but does not establish its clearance, ramp geometry or connections. Street movement stays below. The two levels do not automatically connect. Stair stripes identify tagged steps. Indoor access, actual risers and arcade geometry remain unknown, so solid footprints still block them.
+
+### Three.js building surfaces
+
+[The plan compiler](../experiments/terrain/envelope.py) splits intersecting boundaries into cells and indexes each edge once. [The viewer](../viewer/shell.js) evaluates local edits at display time. For identical plans, priority is local trial, reviewed correction, tagged height, level estimate, then fallback. A tie uses the smaller way ID for repeatability. Across distinct overlapping polygons the highest roof wins each cell. The shared wall spans only the exposed height difference. This is a display policy. Records stay separate in the inspector. The flat fallback without generated files and experimental Bevy renderer still use original volumes.
+
+The regression suite checks 1,054 lateral probes per terrain, each with and without sliding, and the five center lines in both directions. Run `python tests/draw_order.py` with Playwright Chromium and Pillow after building the scene to measure pixels sensitive to triangle order. The test reverses the building buffer and restores it at six fixed cameras. This measures depth conflicts, not a frame rate or an iOS flicker rate.
 
 [The traversal test](../tests/walk.mjs) checks five bridge centre lines in both directions on two terrains, edge blocking, outer bounds and a synthetic 10 cm wall. The three report matches and two inferred decks remain distinct. The local names Nueva Tobalaba and Nueva Tajamar come from OSM. The two Tajamar labels in the report remain unresolved. See [source credits and assumptions](../experiments/terrain/README.md).
 
 ## 2. Inspect evidence
 
-**Ficha** arms the next map tap. The inspector casts a ray through the visible terrain triangles and extruded building rings. It tests the flat ground plane in flat mode. A building pick leads to the dated source way, original height or levels, displayed height policy, any local trial and the other snapshot by way ID. A ground pick shows coordinates, the kind of surface, model elevation when available and nearby candidate ways with their archived tags. The method uses distance to the displayed centre line or inclusion in the polygon. A merged mesh can have several candidates. No inferred match becomes an OSM fact.
+**Ficha** arms the next map tap. The inspector casts a ray through the visible terrain and building triangles in Three.js. It tests the flat ground plane in flat mode. A building pick leads to the dated source way, original height or levels, displayed height policy, any local trial and the other snapshot by way ID. A ground pick shows coordinates, the kind of surface, model elevation when available and nearby candidate ways with their archived tags. The method uses distance to the displayed centre line or inclusion in the polygon. A merged mesh can have several candidates. No inferred match becomes an OSM fact.
 
 The small viewfinder in walking mode targets the visible surface. Kimen grade readings from Table 3, longitudinal profiles from Figures 22, 29 and 35, model assumptions and OSM identifiers stay auditable separately. An elevation shown to a decimal place is a value in the rendering, with no claim of corresponding survey precision.
 
@@ -72,6 +80,7 @@ uv run --with shapely==2.2.0 --with pyproj==3.8.0 python pipelines/history.py
 python3 pipelines/tags.py > data/costanera/tags.json
 uv run --with shapely==2.2.0 --with numpy==2.5.5 --with rasterio==1.5.2 --with pyproj==3.8.0 python experiments/terrain/build.py experiments/terrain/evidence
 uv run --with numpy==2.5.5 python experiments/terrain/check.py
+uv run --with shapely==2.2.0 python experiments/terrain/envelope.py
 node tests/walk.mjs
 python3 pipelines/package_data.py _products
 uv run --with playwright==1.62.0 python -m playwright install chromium

@@ -26,6 +26,8 @@ def package(output):
     old = json.loads((base/"2024/scene.json").read_bytes())
     assert old["release"] == "2024-01-01" and old["origin"] == current["origin"]
     for folder, scene in [(base,current),(base/"2024",old)]:
+        shell="shell-"+scene["release"]+".json"
+        shutil.copy(ROOT/terrain/shell,output/terrain/shell)
         assert scene["version"] == 1
         tags = json.loads((folder/"tags.json").read_bytes())
         assert all(str(row[2]) in tags for row in scene["ground"])
@@ -34,7 +36,7 @@ def package(output):
         assert meta["release"] == current["release"]
         assert (ROOT/terrain/(model+".bin")).stat().st_size == 48*meta["triangles"]
         assert (ROOT/terrain/(model+".heights")).stat().st_size == 4*meta["side"]**2
-        for suffix in (".json",".bin",".heights"):
+        for suffix in (".json",".bin",".heights",".nav.json"):
             shutil.copy(ROOT/terrain/(model+suffix),output/terrain/(model+suffix))
     files={p.relative_to(output).as_posix():sha256(p.read_bytes()).hexdigest()
            for p in sorted(output.rglob("*")) if p.is_file()}

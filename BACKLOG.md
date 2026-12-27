@@ -56,3 +56,11 @@ Snapshot of 27 December 2026. [Pilot guide and decisions](docs/pilot.md). The [t
 - [ ] Exercise a renderer rollback on a test deployment. Keep the data digest fixed and check the reverse case after the first accepted observation.
 - [x] [Measure finished Bevy artifact reuse](docs/bevy.md#initial-measurements) on Pages with both mobile renderers tested.
 - [ ] On the next Rust source edit, record dependency restore time, crates recompiled and final link time. Compare with a clean build under the same locked profile.
+
+## Street-level follow-up · 27 December 2026
+
+- [x] Separate walking height, bank exclusions, decks and rail constraints from the display stream. Check lateral escape along all five crossings.
+- [x] Split overlapping Three.js volumes into an exterior shell. Preserve source alternatives and retest the six fixed views after edits.
+- [ ] Verify the ends and clearance of way 159710318 and survey the other bridge-tagged paths. Keep the trial upper deck separate until supported.
+- [ ] Review staircase endpoints at Cenco Costanera and Estación Tobalaba. Classify the 790 footprint-blocked samples before adding doors or passages.
+- [ ] Recheck depth stability and mobile performance on iOS. Track residual edge pixels separately from large coincident faces.

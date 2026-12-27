@@ -1,4 +1,4 @@
-// Local metres. +x east, +z south. Triangle offsets refer to the visible stream.
+// Local metres. +x east, +z south.
 export function segment(x,z,[ax,az],[bx,bz]) {
   const dx=bx-ax, dz=bz-az;
   const t=Math.max(0, Math.min(1, ((x-ax)*dx+(z-az)*dz)/(dx*dx+dz*dz || 1)));
@@ -18,64 +18,93 @@ export function contains(x,z,ring,radius=0) {
 
 const cell = x => Math.floor(x/15);
 const key = (i,j) => i*4096+j;
-const blocked = new Set(["water","bed","wall","canal","rail","girder","stripe"]);
-export function groundIndex({surface:s,ranges}, rows) {
-  const cells=new Map(), buildings=new Map(), kinds=[];
-  function add(map,id,x0,x1,z0,z1) {
-    for(let i=cell(x0);i<=cell(x1);i++) for(let j=cell(z0);j<=cell(z1);j++) {
-      const k=key(i,j);
-      if (!map.has(k)) map.set(k,[]);
-      map.get(k).push(id);
-    }
-  }
-  let p=0;
-  for(const [kind,count] of ranges) {
-    for(let n=0;n<count;n++,p+=12) {
-      kinds.push(kind);
-      const a=s[p],b=s[p+3],c=s[p+6],d=s[p+2],e=s[p+5],f=s[p+8];
-      add(cells,p,Math.min(a,b,c),Math.max(a,b,c),Math.min(d,e,f),Math.max(d,e,f));
-    }
-  }
-  if(p!==s.length) throw Error("Invalid terrain range");
+// The collision product has no reference to draw buffers or visible layers.
+export function groundIndex({nav, heights}, rows) {
+  if(nav?.version!==1 || heights.length!==301*301) throw Error("Invalid walking data");
+  const buildings=new Map();
   for(const row of rows) {
     const ring=row[4].map(([x,z])=>[x/10,z/10]);
     const xs=ring.map(v=>v[0]), zs=ring.map(v=>v[1]);
-    add(buildings,ring,Math.min(...xs)-1,Math.max(...xs)+1,Math.min(...zs)-1,Math.max(...zs)+1);
+    for(let i=cell(Math.min(...xs)-1);i<=cell(Math.max(...xs)+1);i++)
+      for(let j=cell(Math.min(...zs)-1);j<=cell(Math.max(...zs)+1);j++){
+        const k=key(i,j);
+        if(!buildings.has(k))buildings.set(k,[]);
+        buildings.get(k).push(ring);
+      }
   }
-  function floor(x,z) {
-    const k=key(cell(x),cell(z));
-    let best=null, canal=false;
-    for(const i of cells.get(k) || []) {
-      const kind=kinds[i/12];
-      if(blocked.has(kind) && kind!=="canal") continue;
-      const ax=s[i],az=s[i+2],bx=s[i+3]-ax,bz=s[i+5]-az,cx=s[i+6]-ax,cz=s[i+8]-az;
-      const det=bx*cz-bz*cx;
-      if(Math.abs(det)<1e-8) continue;
-      const u=((x-ax)*cz-(z-az)*cx)/det,v=(bx*(z-az)-bz*(x-ax))/det;
-      if(u < -1e-6 || v < -1e-6 || u+v>1.000001) continue;
-      if(kind==="canal"){canal=true;continue;}
-      const y=s[i+1]*(1-u-v)+s[i+4]*u+s[i+7]*v;
-      if(!best || y>best.y) best={x,y,z,kind};
+  const decks=nav.decks.map(d=>{
+    const dx=d.b[0]-d.a[0], dz=d.b[1]-d.a[1], len=Math.hypot(dx,dz);
+    return {...d,len,ux:dx/len,uz:dz/len};
+  });
+  const along=(x,z,d)=>(x-d.a[0])*d.ux+(z-d.a[1])*d.uz;
+  const across=(x,z,d)=>Math.abs((x-d.a[0])*d.uz-(z-d.a[1])*d.ux);
+  const near=(lines,x,z,r)=>lines.some(line=>line.some((b,i)=>i && segment(x,z,line[i-1],b)<r));
+  function grade(x,z){
+    const u=x/5+150,v=z/5+150,i=Math.min(299,Math.floor(u)),j=Math.min(299,Math.floor(v));
+    const row=k=>heights[k*301+i]*(1-u+i)+heights[k*301+i+1]*(u-i);
+    return row(j)*(1-v+j)+row(j+1)*(v-j);
+  }
+  function floor(x,z,upper=false) {
+    if(!Number.isFinite(x+z)||Math.max(Math.abs(x),Math.abs(z))>750)return null;
+    let transition;
+    for(const d of decks) {
+      if(!!d.upper!==upper || across(x,z,d)>d.width/2)continue;
+      const t=along(x,z,d);
+      if(t<0 || t>d.len){
+        const gap=Math.max(-t,t-d.len);
+        if(!upper && gap<2)transition={weight:1-gap/2,y:t<0?d.y[0]:d.y[2]};
+        continue;
+      }
+      const [a,b,c]=d.y;
+      const y=t<d.mid?a+(b-a)*t/d.mid:b+(c-b)*(t-d.mid)/(d.len-d.mid);
+      return {x,y,z,kind:upper?"viaduct":"bridge",upper};
     }
-    return canal && best?.kind!=="bridge" ? null : best;
+    if(upper || contains(x,z,nav.bank))return null;
+    if(near(nav.canals,x,z,3.5) && !near(nav.crossings,x,z,5.5))return null;
+    const base=grade(x,z);
+    const y=transition?base+(transition.y-base)*transition.weight:base;
+    return {x,y,z,kind:"land",upper:false};
   }
-  function place(x,z) {
+  function reason(x,z,upper=false){
+    if(Math.max(Math.abs(x),Math.abs(z))>749.66)return "Límite del piloto";
+    for(const d of decks){
+      if(!!d.upper!==upper)continue;
+      const t=along(x,z,d),side=across(x,z,d);
+      if(Math.hypot(Math.max(-t,t-d.len,0),side-d.width/2)<0.38)return "Pretil";
+      if(upper && (t<0.34 || t>d.len-0.34))return "Extremo sin conexión verificada";
+    }
     const tile=buildings.get(key(cell(x),cell(z)));
-    if(tile?.some(ring=>contains(x,z,ring,0.38))) return null;
-    const hit=floor(x,z);
-    if(!hit) return null;
-    // Leave a foot's width to the edge of the deck, channel or pilot.
+    if(tile?.some(ring=>contains(x,z,ring,0.38)))
+      return near(nav.stairs,x,z,2)?"Escalera · acceso sin verificar":"Edificio · sin paso modelado";
+    return null;
+  }
+  function place(x,z,upper=false) {
+    if(reason(x,z,upper))return null;
+    const hit=floor(x,z,upper);
+    if(!hit)return null;
     for(const [dx,dz] of [[0.34,0],[-0.34,0],[0,0.34],[0,-0.34]]) {
-      const side=floor(x+dx,z+dz);
+      const side=floor(x+dx,z+dz,upper);
       if(!side || Math.abs(side.y-hit.y)>0.65) return null;
     }
     return hit;
+  }
+  function warning(at,dx,dz) {
+    const {x,z,upper}=at;
+    const margin=750-Math.max(Math.abs(x),Math.abs(z));
+    if(margin<18)return "Límite del piloto · "+Math.round(margin)+" m · Gira";
+    const len=Math.hypot(dx,dz);
+    if(len)for(const r of [0.05,0.18,0.38,0.65]){
+      const msg=reason(x+r*dx/len,z+r*dz/len,upper);
+      if(msg)return msg;
+    }
+    if(near(nav.stairs,x,z,2.2))return "Escalera · acceso sin verificar";
+    return "";
   }
   function move(start,dx,dz) {
     let at=start;
     const steps=Math.max(1,Math.ceil(Math.hypot(dx,dz)/0.12));
     for(let n=0;n<steps;n++) {
-      const next=place(at.x+dx/steps,at.z+dz/steps);
+      const next=place(at.x+dx/steps,at.z+dz/steps,at.upper);
       if(!next || Math.abs(next.y-at.y)>0.56) break;
       at=next;
     }
@@ -104,7 +133,7 @@ export function groundIndex({surface:s,ranges}, rows) {
     }
     return at;
   }
-  return {floor, place, move, glide, kinds};
+  return {floor, place, move, glide, warning};
 }
 
 export function crossing(scene,id,offset=0) {

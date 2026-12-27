@@ -1,6 +1,7 @@
 """Compile optional local terrain surfaces. Run from OpenRM with the elevation pack."""
 
 import csv
+import gzip
 import hashlib
 import json
 import sys
@@ -20,6 +21,10 @@ scene = json.loads((here.parents[1] / "data/costanera/scene.json").read_text())
 assert scene["release"] == "2026-12-25" and scene["origin"] == [350670, 6301153]
 ground = [(k, np.asarray(p) * 0.1, i) for k, p, i in scene["ground"]]
 (river,) = [s.LineString(p) for k, p, i in ground if k == "river"]
+with gzip.open(here.parents[1]/"data/costanera/surface.ndjson.gz") as f:
+    tags = {i:t for i,t,_ in map(json.loads,f)}
+viaducts = {i:s.LineString(p) for k,p,i in ground if k=="walk" and tags[i].get("bridge")=="viaduct"}
+stairs = {i:s.LineString(p) for k,p,i in ground if k=="walk" and tags[i].get("highway")=="steps"}
 extent = s.box(-750, -750, 750, 750)
 zero = 612.0
 nc = source / "Kimen-NC"
@@ -99,7 +104,7 @@ def geometry():
     for key in ["park", *widths]:
         shapes = []
         for k, p, i in ground:
-            if k != key or i in bridges:
+            if k != key or i in bridges or i in viaducts:
                 continue
             geom = (
                 s.make_valid(s.Polygon(p))
@@ -127,6 +132,10 @@ colors = {
     "water": "3195a7",
     "girder": "485667",
     "rail": "c2c8bb",
+    "viaduct": "e7be83",
+    "parapet": "916737",
+    "steps": "a46432",
+
     "stripe": "f3d794",
 }
 lifts = {
@@ -184,7 +193,7 @@ def river_values(xy):
     return s.distance(axis, pts), crest, profile("bed", m)
 
 
-def bridge_faces(i):
+def bridge_profile(i):
     line = bridges[i]
     p, q = map(np.array, line.coords)
     center = np.array(line.intersection(river).coords[0])
@@ -201,6 +210,12 @@ def bridge_faces(i):
         top = [max(profile("south", m), profile("north", m)) + 0.55] * 3
         low = np.array(top) - 2
     assert min(low) > profile("bed", station(i)) + 0.35
+    return p,q,center,top,low
+
+
+def bridge_faces(i):
+    p,q,center,top,low = bridge_profile(i)
+    line = bridges[i]
     side = np.array([q[1] - p[1], p[0] - q[0]]) * 5.5 / line.length
 
     def section(xy, h):
@@ -259,6 +274,16 @@ def compile_mesh(model, groups):
         blend = np.clip((dist - 17) / 60, 0, 1)
         return crest + (sample(xy) - crest) * blend + lifts[kind]
 
+    # Independent physics inputs. None of the color batches, layer masks or
+    # display lifts participate in navigation.
+    nav = dict(version=1,release=scene["release"],model=model,bank=list(bank.exterior.coords),
+               canals=[p.tolist() for k,p,i in ground if k=="canal"],
+               crossings=[p.tolist() for k,p,i in ground if k=="bridge" and i not in bridges],
+               stairs=[list(line.coords) for line in stairs.values()], decks=[])
+    for i in bridges:
+        p,q,center,top,_ = bridge_profile(i)
+        nav["decks"].append(dict(id=i, a=p.tolist(), b=q.tolist(), width=11,
+            mid=float(np.linalg.norm(center-p)), y=[float(h-zero) for h in top]))
     stream = []
     ranges = []
 
@@ -275,6 +300,33 @@ def compile_mesh(model, groups):
     for i in bridges:
         for k, tris in bridge_faces(i):
             emit(k, tris)
+    # Illustrative tread markings indicate source steps, with no invented
+    # vertical access through the adjacent buildings.
+    def band(a,b,width):
+        x,z=b-a
+        r=np.array([-z,x])*width/(2*np.hypot(x,z))
+        return np.array([a+r,a-r,b-r,b+r])
+    def quad(kind,xy,y):
+        xyz=np.column_stack((xy[:,0],np.broadcast_to(y,4),xy[:,1]))
+        emit(kind,xyz[[0,1,2,0,2,3]])
+    treads=[]
+    for line in stairs.values():
+        for d in np.arange(0.1,line.length-0.15,0.48):
+            a,b=[np.array(line.interpolate(m).coords[0]) for m in [d,d+0.15]]
+            xy=band(a,b,2.15)
+            treads.extend(xy[[0,1,2,0,2,3]])
+    xy=np.array(treads)
+    emit("steps",np.column_stack((xy[:,0],level(xy,"land")-zero+0.39,xy[:,1])))
+    # A separate conceptual deck. No access ramp or measured elevation inferred.
+    for i,line in viaducts.items():
+        a,b=np.array(line.coords)
+        y=level(np.array([a,b]),"land")-zero+5
+        nav["decks"].append(dict(id=i,a=a.tolist(),b=b.tolist(),width=2.3,
+            mid=line.length/2,y=[y[0],float(y.mean()),y[1]],upper=True))
+        xy=band(a,b,2.3)
+        quad("viaduct",xy,y[[0,0,1,1]])
+        for j,k in [(0,3),(1,2)]:
+            quad("parapet",xy[[j,k,k,j]],y[[0,1,1,0]]+[-0.22,-0.22,1,1])
     # Rendering texture sampled by the client, independent of building IDs.
     grid = np.linspace(-750, 750, 301)
     xy = np.stack(np.meshgrid(grid, grid), axis=-1).reshape(-1, 2)
@@ -284,6 +336,7 @@ def compile_mesh(model, groups):
     assert np.isfinite(result).all()
     out = here / "generated"
     out.mkdir(exist_ok=True)
+    (out/(model+".nav.json")).write_text(json.dumps(nav,separators=(",",":")))
     heights.tofile(out / (model + ".heights"))
     result.tofile(out / (model + ".bin"))
     (out / (model + ".json")).write_text(

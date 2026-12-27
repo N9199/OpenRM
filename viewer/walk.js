@@ -1,12 +1,12 @@
-import { crossing, groundIndex } from "./ground.js?v=2";
+import { crossing, groundIndex } from "./ground.js";
 import { visible } from "./model.js";
 import { shown } from "./layers.js";
 
 export const crossings = new Map([[20946920,"Suecia"],[23476839,"Los Leones"],
-  [14810222,"Padre Letelier"],[110768615,"Nueva Tobalaba (OSM)"],[35610253,"Nueva Tajamar (OSM)"]]);
+  [14810222,"Padre Letelier"],[110768615,"Nueva Tobalaba (OSM)"],[35610253,"Nueva Tajamar (OSM)"],[159710318,"Pasarela · ensayo"]]);
 
 export function pedestrian({scene, terrain, view, pose, restore, info}) {
-  let grid, at, yaw, pitch, previous, last, frame, dragging, stick, blocked;
+  let hint="", grid, at, yaw, pitch, previous, last, frame, dragging, stick, blocked;
   const keys=new Set();
   const host=document.createElement("div");
   host.id="pedestrian";
@@ -23,6 +23,8 @@ export function pedestrian({scene, terrain, view, pose, restore, info}) {
       button,select,#walkStatus,#pad{border:0;background:#fffef7f5;box-shadow:0 2px 16px #10293126;border-radius:14px;padding:12px;min-height:44px;cursor:pointer}
       select{font-size:16px;width:min(58vw,280px)}
       #walkStatus{position:absolute;left:12px;top:calc(max(12px, env(safe-area-inset-top)) + 52px);font-size:12px;line-height:1.5;pointer-events:none;min-height:auto;padding:8px 12px}
+      #walkStatus{max-width:calc(100vw - 24px)}
+      #return{position:absolute;left:50%;top:34%;transform:translateX(-50%);background:#123d42;color:white;white-space:nowrap}
       #pad{border:2px solid #fff9;width:118px;height:118px;position:relative;border-radius:50%;background:#123d4277;touch-action:none}
       #pad:before{content:"▲";color:white;position:absolute;top:6px;left:51px}
       #pad:after{content:"▼";color:white;position:absolute;bottom:6px;left:51px}
@@ -36,6 +38,7 @@ export function pedestrian({scene, terrain, view, pose, restore, info}) {
     <div hidden id="hud" aria-label="Recorrido a pie">
       <div id="bar"><select aria-label="Inicio del recorrido">${[...crossings].map(([id,name])=>`<option value="${id}">${name}</option>`).join("")}</select><button id="exit">Salir</button></div>
       <div id="walkStatus"></div><div id="target"></div>
+      <button id="return" hidden>↶ Volver hacia el centro</button>
       <div id="bottom">
         <div id="pad" role="group" aria-label="Arrastra para caminar o usa WASD"><span id="knob"></span></div>
         <div id="credit"><button id="info">Inspeccionar</button><br><br>
@@ -47,15 +50,24 @@ export function pedestrian({scene, terrain, view, pose, restore, info}) {
   function draw(){
     const {x,y,z}=at, c=32*Math.cos(pitch);
     pose([x,y+1.65,z,x+c*Math.sin(yaw),y+1.65+32*Math.sin(pitch),z-c*Math.cos(yaw)]);
-    const state=blocked?"Obstáculo · Retrocede o gira":at.kind==="bridge"?"Sobre el puente":"En tierra";
+    $("#return").hidden=Math.max(Math.abs(x),Math.abs(z))<732;
+    const state=hint || (blocked?"Desnivel o cauce · Gira":at.upper?"Pasarela · altura supuesta":at.kind==="bridge"?"Sobre el puente":"En tierra");
     const label=state+" · "+terrain.model+" · "+(612+y).toFixed(1)+" m aprox.";
     if($("#walkStatus").textContent!==label) $("#walkStatus").textContent=label;
     hud.dataset.x=x.toFixed(2); hud.dataset.z=z.toFixed(2); hud.dataset.surface=at.kind;
   }
   function start(){
     const id=Number($("select").value);
+    const upper=terrain.nav.decks.find(d=>d.upper && d.id===id);
+    if(upper){
+      const [x,z]=upper.a, [u,v]=upper.b;
+      at=grid.place((x+u)/2,(z+v)/2,true);
+      if(!at){exit();return;}
+      yaw=Math.atan2(x-u,v-z);pitch=-0.105;hint="";blocked=false;draw();
+      return;
+    }
     const spawn=crossing(scene,id,-3);
-    at=grid.place(spawn.x,spawn.z);
+    hint="";at=grid.place(spawn.x,spawn.z);
     if(!at){exit();return;}
     yaw=spawn.yaw; pitch=-0.105; blocked=false; draw();
     $("#walkStatus").textContent="Círculo ↑ avanzar ↓ retroceder · Arrastra para mirar";
@@ -74,7 +86,7 @@ export function pedestrian({scene, terrain, view, pose, restore, info}) {
       const dz=dist*(Math.sin(yaw)*right-Math.cos(yaw)*forward);
       const next=grid.glide(at,dx,dz);
       blocked=!!(dx||dz)&&at===next;
-      at=next; draw();
+      at=next; hint=grid.warning(at,dx,dz); draw();
     }
     frame=requestAnimationFrame(tick);
   }
@@ -101,12 +113,12 @@ export function pedestrian({scene, terrain, view, pose, restore, info}) {
     }
     if(!hud.hidden)return;
     grid??=groundIndex(terrain,visible(scene.buildings));
-    const custom=locationHint && grid.place(locationHint.x,locationHint.z);
+    const custom=locationHint && grid.place(locationHint.x,locationHint.z,!!locationHint.upper);
     if(locationHint && !custom)return false;
     previous=Array.from(view());
     document.body.classList.add("walking"); hud.hidden=false;
     if(custom){
-      at=custom;yaw=locationHint.yaw;pitch=-0.1;blocked=false;
+      hint=grid.warning(custom,0,0);at=custom;yaw=locationHint.yaw;pitch=-0.1;blocked=false;
       if(!$("select").querySelector('[value="custom"]')){
         const opt=new Option("Punto elegido","custom");
         opt.disabled=true;$("select").add(opt);
@@ -132,7 +144,7 @@ export function pedestrian({scene, terrain, view, pose, restore, info}) {
     }else if(dragging?.pointerId===e.pointerId){
       yaw-=(e.clientX-dragging.clientX)*0.005;
       pitch=Math.max(-1.35,Math.min(1.35,pitch+(e.clientY-dragging.clientY)*0.005));
-      dragging=e;draw();
+      dragging=e;blocked=false;hint=grid.warning(at,Math.sin(yaw),-Math.cos(yaw));draw();
     }
   }
   hud.onpointerdown=e=>{
@@ -177,6 +189,9 @@ export function pedestrian({scene, terrain, view, pose, restore, info}) {
     },{passive:false});
   }
   action($("#exit"),exit);
+  action($("#return"),()=>{
+    clear();yaw=Math.atan2(-at.x,at.z);pitch=-0.105;blocked=false;hint="";draw();
+  });
   $("select").onchange=start;
   action($("#info"),()=>{clear();info.point(Array.from(view()));});
   if(terrain && shown("bridge") && shown("buildings") && new URLSearchParams(location.search).get("walk")==="1")enter();

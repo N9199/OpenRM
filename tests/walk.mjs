@@ -6,12 +6,25 @@ const scene=JSON.parse(read("data/costanera/scene.json"));
 const decks=[14810222,20946920,23476839,35610253,110768615];
 for(const model of ["ANADEM","GEDTM30"]){
   const path="experiments/terrain/generated/"+model;
-  const bytes=read(path+".bin");
-  const surface=new Float32Array(bytes.buffer,bytes.byteOffset,bytes.length/4);
-  const terrain={...JSON.parse(read(path+".json")),surface};
+  const bytes=read(path+".heights");
+  const heights=new Float32Array(bytes.buffer,bytes.byteOffset,bytes.length/4);
+  const terrain={nav:JSON.parse(read(path+".nav.json")),heights};
   const idx=groundIndex(terrain,visible(scene.buildings));
+  let probes=0;
   for(const id of decks){
     const a=crossing(scene,id,-3), b=crossing(scene,id,a.length+3);
+    for(let m=0;m<a.length;m+=0.5){
+      const {x,z,yaw}=crossing(scene,id,m);
+      const start=idx.place(x,z);
+      for(const sign of [-1,1]){
+        const dx=sign*Math.cos(yaw),dz=sign*Math.sin(yaw);
+        for(const advance of [idx.move,idx.glide]){
+          const end=advance(start,7*dx,7*dz);
+          assert.ok((end.x-x)*dx+(end.z-z)*dz<5.5,model+" rail "+id+" at "+m);
+        }
+        probes++;
+      }
+    }
     const mid=crossing(scene,id,a.length/2);
     for(const [p,q] of [[a,b],[b,a]]){
       const start=idx.place(p.x,p.z);
@@ -25,6 +38,13 @@ for(const model of ["ANADEM","GEDTM30"]){
       assert.ok(Math.hypot(edge.x-center.x,edge.z-center.z)<5.5);
     }
   }
+  assert.equal(probes,1054);
+  const street=idx.place(99.05,-102.73), deck=idx.place(99.05,-102.73,true);
+  assert.ok(deck.y-street.y>4);
+  assert.ok(!idx.move(street,2,5).upper);
+  assert.ok(idx.move(deck,2,5).upper);
+  const curb=idx.place(644.2,93.8);
+  assert.ok(Math.abs(idx.move(curb,-0.00755,-0.02383).y-curb.y)<0.003);
   assert.equal(idx.place(751,0),null);
   const spawn=crossing(scene,20946920,-3);
   const {x,z}=spawn;
@@ -43,4 +63,31 @@ for(const model of ["ANADEM","GEDTM30"]){
   assert.ok(blocked.move(blocked.place(x,z),5,0).x<x+0.4);
   assert.ok(blocked.glide(blocked.place(x,z),5,0).x<x+0.4);
   console.log(model,"PASS ten traversals, deck edges, bounds and thin building");
+}
+
+// A shell remains stable if the source rows are enumerated in another order.
+import {exterior} from "../viewer/shell.js";
+for(const file of ["data/costanera/scene.json","data/costanera/2024/scene.json"]){
+  const data=JSON.parse(read(file));
+  const plan=JSON.parse(read("experiments/terrain/generated/shell-"+data.release+".json"));
+  const rows=visible(data.buildings);
+  const triangles=order=>{
+    const unique=new Set();
+    exterior(plan,order,null,{},(a,b,c,row)=>{
+      const key=JSON.stringify([a,b,c].sort());
+      assert.ok(!unique.has(key),"duplicate triangle "+row[0]);
+      unique.add(key);
+    });
+    return unique;
+  };
+  assert.deepEqual(triangles(rows),triangles(rows.reverse()));
+  console.log(data.release,"PASS unique triangles and order-independent exterior");
+}
+const ring=[[0,0],[10,0],[0,10]];
+const plan={owners:[[1,2]],aliases:{2:1},edges:[],roofs:[[ring]]};
+const duplicate=[[1,"",null,12,ring],[2,"",8500,null,ring]];
+for(const [trial,expected] of [[{},8.5],[{1:12},12]]){
+  const roofs=[];
+  exterior(plan,duplicate,null,trial,a=>roofs.push(a[1]));
+  assert.deepEqual(roofs,[expected]);
 }
