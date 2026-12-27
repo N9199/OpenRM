@@ -1,5 +1,7 @@
 # Coarse depth, masking and reconstruction
 
+[Permanent regression suite, object-relative release and storage](TRANSFER.md)
+
 27 December 2026 · Offline research. No photos, model weights, individual masks or per-frame depth maps are in the repository. The viewer, notebook and server paths are unchanged. Treat every raster as private.
 
 ## Decision

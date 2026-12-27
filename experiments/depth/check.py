@@ -30,3 +30,21 @@ assert rows['32-oracle']['instances_any']==0
 assert rows['32-box']['person_pixels_pct']==rows['32-noisy']['person_pixels_pct']
 assert rows['32-noisy']['relative_mae']>rows['32-box']['relative_mae']
 print('PASS masks and missing detections, payload size, monotonic support, perfect-label control, noise')
+
+import sys
+for n in [16,32,64]:
+    row=rows[f'{n}-box']
+    assert 0 < row['mean_zlib_bytes'] < row['mean_dense_bytes']
+assert rows['32-box']['instances_any'] <= 12 and rows['32-static']['instances_any'] <= 6
+assert rows['32-box']['background_kept_pct'] >= 53
+if len(sys.argv)>1:
+    fresh=json.loads(Path(sys.argv[1]).read_text())
+    for k in ('images','instances'):
+        assert fresh[k]==result[k]
+    assert fresh['rows'].keys()==rows.keys()
+    for key,row in rows.items():
+        actual=fresh['rows'][key]
+        assert actual.keys()==row.keys()
+        for k,v in row.items():
+            assert abs(actual[k]-v)<=(5 if k=='mean_zlib_bytes' else 0), (key,k,actual[k],v)
+    print('PASS fresh image aggregates, excluding machine-specific timing')

@@ -1,5 +1,7 @@
 # OpenRM · Relieve
 
+[Foundation review](docs/foundation.md) · [Depth and disclosure benchmark](experiments/depth/TRANSFER.md)
+
 [Compare Mapocho terrain on mobile](https://n9199.github.io/OpenRM/experiments/terrain/) · [Sources and noncommercial conditions](experiments/terrain/README.md) · [Backlog](BACKLOG.md)
 
 An open, 1:1 model of the Región Metropolitana de Santiago, Chile. **Relieve** is the working name. Our first 1.5 km square spans Los Leones, Costanera and Tobalaba.

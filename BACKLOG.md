@@ -119,3 +119,11 @@ Snapshot of 27 December 2026. [Pilot guide and decisions](docs/pilot.md). The [t
 - [Offline exposure and geometry study](experiments/depth/README.md) completed. Keep camera-space rasters private. No automated upload or anonymous designation.
 - Test the same filters against real calibrated depth and repeated street views. Validate bystander, reflection, plate, text, interior and location leakage separately. Use manually reviewed negatives, including missed small and occluded pedestrians.
 - Compare local high-resolution plane, curb and stair fits with coarsened object-relative patches. Test a server mock using approved dimensions and uncertainty only. Check whether linking contributions reveals camera locations before enabling any transmission.
+
+## Foundation review · 27 December
+
+- [x] [Repeatable depth and disclosure control](experiments/depth/TRANSFER.md) with paired releases, storage and isolated receiver. Restrict Centro staging and verify unchanged public products.
+- [ ] P0 · [Bridge reviewed evidence to one signed landing difference](docs/foundation.md). Require rights, disclosure, disagreement, withdrawal and replay checks before any public promotion.
+- [ ] P1 · Track dependencies and shared photo support. Give both districts typed anchors, vertical references and product provenance including tags. Migrate one Centro level rule and test both walking directions.
+- [ ] P1 · Repeat local multi-view fitting with calibrated, consented street views and hard negatives. Measure changing illumination, pose error, false alarms, abstentions and stronger linked-release attacks. Keep raw trials private.
+- [ ] P2 · Compare per-district rebuilds against whole-product digests and verify renderer capability flags against each data schema.

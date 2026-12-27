@@ -9,6 +9,36 @@ import sys
 from review import ROOT, DATA, compile_reviews, LOG, encode
 
 
+CENTRO = ("scene.json", "transit.json", "street.json", "shell.json", "review.json",
+          "tags.json", "GEDTM30.nav.json", "GEDTM30.json", "GEDTM30.bin", "GEDTM30.heights")
+
+
+def stage_centro(district, target, release):
+    """Only reviewed product names may cross the staging boundary."""
+    if district.is_symlink():
+        raise ValueError("linked district")
+    for name in CENTRO:
+        path = district / name
+        if path.is_symlink() or not path.is_file():
+            raise ValueError(name)
+    source = json.loads((district/"scene.json").read_bytes())["source"]
+    if not source:
+        raise ValueError("missing district provenance")
+    for name in CENTRO:
+        if not name.endswith(".json") or name=="tags.json":
+            continue
+        item = json.loads((district/name).read_bytes())
+        if item["release"] != release:
+            raise ValueError(name)
+        if name not in ("review.json", "shell.json") and item["id"] != "centro":
+            raise ValueError(name)
+        if name not in ("review.json", "shell.json", "GEDTM30.nav.json") and item["source"] != source:
+            raise ValueError(name)
+    target.mkdir()
+    for name in CENTRO:
+        shutil.copy(district/name, target/name)
+
+
 def package(output):
     if output.exists():
         raise ValueError("choose a fresh output folder")
@@ -51,9 +81,7 @@ def package(output):
             shutil.copy(ROOT/terrain/(model+suffix),output/terrain/(model+suffix))
     shutil.copy(terrain/"review.json",base/"review.json")
     district=terrain/"centro"
-    info=json.loads((district/"scene.json").read_bytes())
-    assert info["id"]=="centro" and info["release"]==current["release"]
-    shutil.copytree(district,output/"data/centro")
+    stage_centro(district,output/"data/centro",current["release"])
     files={p.relative_to(output).as_posix():sha256(p.read_bytes()).hexdigest()
            for p in sorted(output.rglob("*")) if p.is_file()}
     manifest=dict(schema=1,scenes=[old["release"],current["release"]],

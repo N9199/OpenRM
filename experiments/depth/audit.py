@@ -1,6 +1,7 @@
 """Measure support overlap at native annotation resolution. Never write an image."""
 from pathlib import Path
 import json,sys
+import zlib
 import numpy as np
 from PIL import Image
 from scipy import ndimage as nd
@@ -14,6 +15,7 @@ def rectangular(mask):
     boxes=np.zeros_like(mask)
     for sl in nd.find_objects(nd.label(mask)[0]):boxes[sl]=True
     return boxes
+
 
 def evaluate(paths):
     totals={}
@@ -50,7 +52,7 @@ def evaluate(paths):
             if cols==32:methods.update(noisy=box,oracle=sensitive)
             for name,deny in methods.items():
                 k=f'{cols}-{name}'
-                acc=totals.setdefault(k,np.zeros(9))
+                acc=totals.setdefault(k,np.zeros(10))
                 ok=np.ones(mean.shape,bool) if deny is None else ~reduce(np.logical_or,deny)
                 # Simulate noise only on retained values. No export or re-rolling interface.
                 field=mean.copy()
@@ -68,13 +70,13 @@ def evaluate(paths):
                       np.abs(out[kept]-rel[kept]).sum(),ok.size,
                       ((counts[1:]>0)&(counts[1:]>=.01*per[1:])).sum(),
                       ((counts[1:]>0)&(counts[1:]>=.10*per[1:])).sum(),
-                      ok.sum()]
+                      ok.sum(),len(zlib.compress(np.where(ok,np.rint(field.clip(0,1)*254),255).astype("u1").tobytes(),9))]
     rows={}
-    for k,(leak,n,images,kept,err,cells,n1,n10,valid) in totals.items():
+    for k,(leak,n,images,kept,err,cells,n1,n10,valid,packed) in totals.items():
         rows[k]=dict(person_pixels_pct=round(100*leak/fg,4),instances_any=int(n),
                      instances_1pct=int(n1),instances_10pct=int(n10),images_any=int(images),
                      background_kept_pct=round(100*kept/bg,2),relative_mae=round(err/kept,5),
-                     mean_dense_bytes=round(cells/len(paths)),valid_cells=int(valid))
+                     mean_zlib_bytes=round(packed/len(paths)),mean_dense_bytes=round(cells/len(paths)),valid_cells=int(valid))
     return dict(images=len(paths),instances=people,median_ms=np.round(np.median(times,axis=0)*1000,1).tolist(),rows=rows)
 if __name__=='__main__':
     paths=sorted((Path(sys.argv[1])/'private').glob('*.npz'))

@@ -1,0 +1,28 @@
+name: Depth and evidence boundaries
+on:
+  push:
+    paths: ['experiments/depth/**', 'viewer/**', 'pipelines/**', 'tests/staging.py', '.github/workflows/depth.yml']
+  pull_request:
+    paths: ['experiments/depth/**', 'viewer/**', 'pipelines/**', 'tests/staging.py', '.github/workflows/depth.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  regression:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v6
+        with:
+          python-version: '3.12'
+      - run: python -m pip install --only-binary=:all: numpy==2.5.5 scipy==1.18.1
+      - run: python tests/staging.py
+      - working-directory: experiments/depth
+        run: |
+          python check.py
+          python geometry.py > "$RUNNER_TEMP/geometry.json"
+          diff -u geometry.json "$RUNNER_TEMP/geometry.json"
+          python transfer.py --check
