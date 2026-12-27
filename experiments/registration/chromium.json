@@ -1,0 +1,355 @@
+{
+  "browser": "151.0.7922.34",
+  "samples": [
+    "graf1.png",
+    "graf3.png",
+    "box.png",
+    "box_in_scene.png",
+    "building.jpg",
+    "left01.jpg",
+    "right01.jpg"
+  ],
+  "startupMs": 626.9000000003725,
+  "runs": [
+    {
+      "limit": 500,
+      "extract": 26.199999999254942,
+      "pair": 6.299999998882413,
+      "runs": [
+        {
+          "i": 0,
+          "j": 1,
+          "n": 45,
+          "inliers": 35,
+          "pass": true
+        },
+        {
+          "i": 0,
+          "j": 2,
+          "n": 2,
+          "inliers": 0,
+          "pass": false
+        },
+        {
+          "i": 0,
+          "j": 3,
+          "n": 1,
+          "inliers": 0,
+          "pass": false
+        },
+        {
+          "i": 0,
+          "j": 4,
+          "n": 7,
+          "inliers": 0,
+          "pass": false
+        },
+        {
+          "i": 0,
+          "j": 5,
+          "n": 2,
+          "inliers": 0,
+          "pass": false
+        },
+        {
+          "i": 0,
+          "j": 6,
+          "n": 1,
+          "inliers": 0,
+          "pass": false
+        },
+        {
+          "i": 1,
+          "j": 2,
+          "n": 2,
+          "inliers": 0,
+          "pass": false
+        },
+        {
+          "i": 1,
+          "j": 3,
+          "n": 2,
+          "inliers": 0,
+          "pass": false
+        },
+        {
+          "i": 1,
+          "j": 4,
+          "n": 3,
+          "inliers": 0,
+          "pass": false
+        },
+        {
+          "i": 1,
+          "j": 5,
+          "n": 1,
+          "inliers": 0,
+          "pass": false
+        },
+        {
+          "i": 1,
+          "j": 6,
+          "n": 3,
+          "inliers": 0,
+          "pass": false
+        },
+        {
+          "i": 2,
+          "j": 3,
+          "n": 20,
+          "inliers": 18,
+          "pass": true
+        },
+        {
+          "i": 2,
+          "j": 4,
+          "n": 3,
+          "inliers": 0,
+          "pass": false
+        },
+        {
+          "i": 2,
+          "j": 5,
+          "n": 1,
+          "inliers": 0,
+          "pass": false
+        },
+        {
+          "i": 2,
+          "j": 6,
+          "n": 1,
+          "inliers": 0,
+          "pass": false
+        },
+        {
+          "i": 3,
+          "j": 4,
+          "n": 4,
+          "inliers": 0,
+          "pass": false
+        },
+        {
+          "i": 3,
+          "j": 5,
+          "n": 0,
+          "inliers": 0,
+          "pass": false
+        },
+        {
+          "i": 3,
+          "j": 6,
+          "n": 2,
+          "inliers": 0,
+          "pass": false
+        },
+        {
+          "i": 4,
+          "j": 5,
+          "n": 3,
+          "inliers": 0,
+          "pass": false
+        },
+        {
+          "i": 4,
+          "j": 6,
+          "n": 1,
+          "inliers": 0,
+          "pass": false
+        },
+        {
+          "i": 5,
+          "j": 6,
+          "n": 66,
+          "inliers": 11,
+          "pass": false
+        }
+      ]
+    },
+    {
+      "limit": 1200,
+      "extract": 39.70000000111759,
+      "pair": 47.5,
+      "runs": [
+        {
+          "i": 0,
+          "j": 1,
+          "n": 118,
+          "inliers": 90,
+          "pass": true
+        },
+        {
+          "i": 0,
+          "j": 2,
+          "n": 7,
+          "inliers": 0,
+          "pass": false
+        },
+        {
+          "i": 0,
+          "j": 3,
+          "n": 7,
+          "inliers": 0,
+          "pass": false
+        },
+        {
+          "i": 0,
+          "j": 4,
+          "n": 6,
+          "inliers": 0,
+          "pass": false
+        },
+        {
+          "i": 0,
+          "j": 5,
+          "n": 4,
+          "inliers": 0,
+          "pass": false
+        },
+        {
+          "i": 0,
+          "j": 6,
+          "n": 1,
+          "inliers": 0,
+          "pass": false
+        },
+        {
+          "i": 1,
+          "j": 2,
+          "n": 12,
+          "inliers": 4,
+          "pass": false
+        },
+        {
+          "i": 1,
+          "j": 3,
+          "n": 6,
+          "inliers": 0,
+          "pass": false
+        },
+        {
+          "i": 1,
+          "j": 4,
+          "n": 8,
+          "inliers": 4,
+          "pass": false
+        },
+        {
+          "i": 1,
+          "j": 5,
+          "n": 4,
+          "inliers": 0,
+          "pass": false
+        },
+        {
+          "i": 1,
+          "j": 6,
+          "n": 3,
+          "inliers": 0,
+          "pass": false
+        },
+        {
+          "i": 2,
+          "j": 3,
+          "n": 36,
+          "inliers": 33,
+          "pass": true
+        },
+        {
+          "i": 2,
+          "j": 4,
+          "n": 3,
+          "inliers": 0,
+          "pass": false
+        },
+        {
+          "i": 2,
+          "j": 5,
+          "n": 4,
+          "inliers": 0,
+          "pass": false
+        },
+        {
+          "i": 2,
+          "j": 6,
+          "n": 1,
+          "inliers": 0,
+          "pass": false
+        },
+        {
+          "i": 3,
+          "j": 4,
+          "n": 9,
+          "inliers": 4,
+          "pass": false
+        },
+        {
+          "i": 3,
+          "j": 5,
+          "n": 2,
+          "inliers": 0,
+          "pass": false
+        },
+        {
+          "i": 3,
+          "j": 6,
+          "n": 4,
+          "inliers": 0,
+          "pass": false
+        },
+        {
+          "i": 4,
+          "j": 5,
+          "n": 5,
+          "inliers": 0,
+          "pass": false
+        },
+        {
+          "i": 4,
+          "j": 6,
+          "n": 4,
+          "inliers": 0,
+          "pass": false
+        },
+        {
+          "i": 5,
+          "j": 6,
+          "n": 166,
+          "inliers": 23,
+          "pass": false
+        }
+      ]
+    }
+  ],
+  "pose": [
+    {
+      "sigma": 0,
+      "success": 200,
+      "medianMs": 2.599999999627471,
+      "medians": [
+        0.05229954297947065,
+        0.17416648577425978,
+        38
+      ]
+    },
+    {
+      "sigma": 0.1,
+      "success": 200,
+      "medianMs": 13.199999999254942,
+      "medians": [
+        0.2756037873208331,
+        0.8069828501119533,
+        22
+      ]
+    },
+    {
+      "sigma": 0.5,
+      "success": 45,
+      "medianMs": 12.699999999254942,
+      "medians": [
+        2.0962581824741537,
+        5.1578523525811395,
+        6
+      ]
+    }
+  ]
+}

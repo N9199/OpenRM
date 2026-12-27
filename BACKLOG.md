@@ -107,3 +107,9 @@ Snapshot of 27 December 2026. [Pilot guide and decisions](docs/pilot.md). The [t
 - Check phone JPEG and HEIC behaviour on real iOS photos. Keep location and camera identifiers out of exports. Validate the local camera preview with known control points, magnetic corrections, portrait images and real heading uncertainty.
 
 - HEIC and local multi-view trial · validate original versus Photos picker on iPhone, test repeated landmarks against independent control, then assess consented persistent links and on-device crop descriptors. Keep the 2D experiment separate from any future calibrated 3D solver.
+
+## Camera registration · 27 December 2026
+
+- [Worker benchmark](experiments/registration/README.md) runs on public examples and generated controls. Measure on physical iPhone Safari, including native HEIC decoding, repeated-session memory and thermal behaviour. Keep an isolated worker and require a build compatible with the deployed content security policy before integration.
+- Benchmark overlapping street, window and rooftop captures with manually verified point correspondences and held-out landmarks. Include repeated windows, different entrances with the same number, reflections and seasonal change.
+- Evaluate candidate suggestions with explicit rejection, manual linking and undo. Keep OCR, camera metadata, visual descriptors and tie points local. Separate private evidence exports from minimal reviewed map changes before any shared submission flow.
