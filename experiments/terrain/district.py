@@ -14,6 +14,7 @@ import roof_forms
 import surface_review
 import levels
 import structures
+import sections
 from envelope import compile_plan
 from streets import audit, bars, partition, width
 
@@ -55,6 +56,12 @@ def polygons(geom):
 omitted=[]
 for i,version,t,p,refs in data["ways"]:
     closed=refs[0]==refs[-1] and len(p)>3
+    if i in sections.PASSAGES:
+        w=sections.PASSAGES[i][2]
+        shapes["road"].append(s.LineString(p).buffer(w/2))
+        tags[i]=dict(t,version=version)
+        scene["ground"].append(["road",dm(p),i])
+        continue
     if i in levels.TUNNELS:
         tags[i]=dict(t,version=version)
         scene["ground"].append(["walk" if t["highway"]=="footway" else "road",dm(p),i])
@@ -172,7 +179,6 @@ assert fau["origin"]==area["origin"] and fau["archive"]==data["source"]
 fau=aerial.reviewed(folder,fau)
 review=surface_review.read(folder,fau)
 roof_forms.attach(plan,scene["buildings"],review.get("roofs"))
-save("shell",plan)
 court=s.Polygon(fau["forecourt"])
 if "apron" in fau:
     apron=s.Polygon(fau["apron"])
@@ -279,8 +285,11 @@ for shape,h,kind,color in [(inner,lip-.12,"basin","458e92"),(basin.difference(in
     emit(kind,vertices(q,flat(h)(q)),color)
 side_faces(basin,flat(lip),lambda p:grade(p)-.6,"rim","a29684")
 side_faces(inner,flat(lip),flat(lip-.14),"rim","847664")
-holes=levels.build(data,scene,nav,grade,emit,vertices,surface)
-structures.build(data,scene,extent,grade,surface,emit,vertices,side_faces,flat)
+records=sections.interpret(data,scene)
+sections.compile_sections(records,scene,plan,nav,grade,surface)
+holes=levels.build(data,scene,nav,grade,emit,vertices,surface,records)
+save("shell",plan)
+structures.build(records,scene,extent,grade,surface,emit,vertices,side_faces,flat)
 # A single surface per hillside avoids depth ties even at distant viewpoints.
 areas["land"]=land.difference(areas["park"])
 for kind in ("land","park","walk","steps","road","major","cycle","zebra"):

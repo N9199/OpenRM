@@ -23,8 +23,7 @@ export function groundIndex({nav, heights}, rows) {
   const radius=nav?.radius??750, side=2*radius/5+1;
   if(nav?.version!==1 || !Number.isInteger(side) || heights.length!==side*side) throw Error("Invalid walking data");
   const buildings=new Map();
-  for(const row of rows) {
-    const ring=row[4].map(([x,z])=>[x/10,z/10]);
+  function register(ring) {
     const xs=ring.map(v=>v[0]), zs=ring.map(v=>v[1]);
     for(let i=cell(Math.min(...xs)-1);i<=cell(Math.max(...xs)+1);i++)
       for(let j=cell(Math.min(...zs)-1);j<=cell(Math.max(...zs)+1);j++){
@@ -32,6 +31,11 @@ export function groundIndex({nav, heights}, rows) {
         if(!buildings.has(k))buildings.set(k,[]);
         buildings.get(k).push(ring);
       }
+  }
+  for(const row of rows){
+    const pieces=nav.groundSolids?.[row[0]]?.rings;
+    if(pieces)pieces.forEach(register);
+    else register(row[4].map(([x,z])=>[x/10,z/10]));
   }
   function axis(d){
     const dx=d.b[0]-d.a[0], dz=d.b[1]-d.a[1], len=Math.hypot(dx,dz);

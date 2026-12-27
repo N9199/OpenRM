@@ -8,7 +8,9 @@ export function exterior(plan,rows,bases,edits,emit,aerial=false){
     const id=row[0], key=plan.aliases[id]??id;
     const [height,type]=resolve(row,edits);
     const [base,low]=bases?.[id]??[0,0];
-    const record={row,low,high:base+height,rank:[3,2,1,5,4][type]};
+    // OSM height includes the roof. Keep the peak fixed when lowering the eave.
+    const rise=Math.min(height*.5,plan.sections?.[id]?.roof?.rise??0);
+    const record={row,low,high:base+height-rise,rise,rank:[3,2,1,5,4][type]};
     const old=groups.get(key);
     if(!old || record.rank>old.rank ||
        (record.rank===old.rank && id<old.row[0]))groups.set(key,record);
@@ -22,11 +24,32 @@ export function exterior(plan,rows,bases,edits,emit,aerial=false){
         (candidate.high===top.high && candidate.rank>top.rank)))top=candidate;
     }
     const cap=aerial && plan.aerialRoofs?.[i];
-    if(top && cap && top.row[0]===cap.way){
+    const profile=top && plan.profiles?.[i]?.[top.row[0]];
+    if(profile){
+      const scale=top.rise/plan.sections[top.row[0]].roof.rise;
+      for(const tri of profile)
+        emit(...tri.map(([x,y,z])=>[x,top.high+y*scale,z]),top.row);
+    }else if(top && cap && top.row[0]===cap.way){
       for(const tri of cap.faces)
         emit(...tri.map(([x,rise,z])=>[x,top.high+rise,z]),top.row,"#"+cap.finish);
     }else if(top)for(const tri of plan.roofs[i])
       emit(...tri.map(([x,z])=>[x/10,top.high,z/10]),top.row);
+    const opening=top && plan.openings?.[top.row[0]];
+    if(opening){
+      // These reviewed single-owner cells retain their upper storeys.
+      const ceiling=bases ? opening.ceiling : plan.sections[plan.sections[top.row[0]].opening].below.clearance;
+      const y=Math.min(top.high,ceiling);
+      const pt=([x,z],h)=>[x,h,z];
+      for(const ring of opening.rings)ring.forEach((a,k)=>{
+        const b=ring[(k+1)%ring.length];
+        emit(pt(a,top.low),pt(b,top.low),pt(b,y),top.row);
+        emit(pt(a,top.low),pt(b,y),pt(a,y),top.row);
+      });
+      if(y<top.high){
+        for(const tri of opening.soffit)emit(...tri.map(q=>pt(q,y)),top.row);
+      }
+      return {...top,low:y};
+    }
     return top;
   });
   for(const [a,b,i,j] of plan.edges){
@@ -34,6 +57,7 @@ export function exterior(plan,rows,bases,edits,emit,aerial=false){
     if(!hi || (lo && lo.high>hi.high))[hi,lo]=[lo,hi];
     if(!hi || (lo && hi.high-lo.high<1e-5))continue;
     const y=lo?.high??hi.low;
+    if(y>=hi.high)continue;
     const point=([x,z],h)=>[x/10,h,z/10];
     const A=point(a,y), B=point(b,y), C=point(b,hi.high), D=point(a,hi.high);
     emit(A,B,C,hi.row);

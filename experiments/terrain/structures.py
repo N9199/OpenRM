@@ -1,4 +1,4 @@
-"""Reviewed, display-only non-solid structures in the Centro survey."""
+"""Non-solid structure forms and display meshes in the Centro survey."""
 import numpy as np
 import shapely as s
 
@@ -23,20 +23,21 @@ def form(i,v,t,p):
     return s.Polygon(p[:5]).union(stem),6.1
 
 
-def build(data,scene,extent,grade,surface,emit,vertices,side_faces,flat):
+def build(records,scene,extent,grade,surface,emit,vertices,side_faces,flat):
     solids=[s.Polygon(np.asarray(b[4])/10).buffer(0) for b in scene['buildings']]
     index=s.STRtree(solids)
     seen=set()
-    for i,v,t,p,_ in data['ways']:
+    for i,record in records.items():
         if i not in SPANS and i not in CANOPIES:continue
-        shape,rise=form(i,v,t,p)
+        shape=s.Polygon(record["slab"]["ring"])
+        rise=record["slab"]["trialRise"]
         assert shape.is_valid
         cut=s.union_all([solids[j] for j in index.query(shape)])
         for poly in s.get_parts(shape.intersection(extent).difference(cut)):
             if poly.geom_type!='Polygon' or poly.area<1:continue
             xy=surface(poly)
             y=float(grade(xy).max())+rise
-            deck=i in SPANS
+            deck=record["deck"] is not None
             kind='viaduct' if deck else 'canopy'
             bottom=y-(.36 if deck else .18)
             emit(kind,vertices(xy,flat(y)(xy)),'d9b684' if deck else '86afba')

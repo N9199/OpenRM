@@ -167,3 +167,38 @@ if(plan.aerialRoofs){
   }
   console.log("PASS San Borja canopies and ground clearance below both hospital links");
 }
+
+{
+  const records=Object.values(plan.sections);
+  assert.equal(records.filter(r=>r.roof?.rise).length,8);
+  assert.equal(records.filter(r=>r.roof && !r.enclosure).length,7);
+  assert.equal(records.filter(r=>r.enclosure==="partial").length,2);
+  assert.equal(records.filter(r=>r.deck?.plane).length,7);
+  for(const route of nav.routes.filter(r=>plan.sections[r.way]?.deck?.plane)){
+    const [a,b,c]=plan.sections[route.way].deck.plane;
+    route.path.forEach(([x,z],i)=>assert.ok(Math.abs(route.y[i]-a*x-b*z-c)<1e-6));
+  }
+  const peaks=new Map();
+  exterior(plan,scene.buildings,null,{},(a,b,c,row)=>{
+    if(plan.sections[row[0]]?.roof?.rise){
+      peaks.set(row[0],Math.max(peaks.get(row[0])||0,a[1],b[1],c[1]));
+    }
+  });
+  assert.equal(peaks.size,8);
+  for(const [id,y] of peaks)assert.equal(y,scene.buildings.find(r=>r[0]===id)[2]/1000);
+  const closed=groundIndex({nav:{...nav,groundSolids:null},heights},scene.buildings);
+  for(const [a,b,id] of [[[894,-425],[864,-396],807000690],[[485,521],[477.5,490.27],1168315485]]){
+    const dx=b[0]-a[0], dz=b[1]-a[1];
+    const old=closed.move(closed.place(...a),dx,dz);
+    assert.ok(Math.hypot(old.x-b[0],old.z-b[1])>10);
+    const end=idx.move(idx.place(...a),dx,dz);
+    assert.ok(Math.hypot(end.x-b[0],end.z-b[1])<.01);
+    const back=idx.move(end,-dx,-dz);
+    assert.ok(Math.hypot(back.x-a[0],back.z-a[1])<.01);
+    const {rings,source}=nav.groundSolids[id];
+    assert.equal(plan.sections[source].below.host,id);
+    assert.equal(rings.length,2);
+    for(const ring of rings)assert.equal(idx.place(...ring[0]),null);
+  }
+  console.log("PASS tagged peaks, shared deck planes, solid flanks and two reversible through streets");
+}

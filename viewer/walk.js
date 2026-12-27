@@ -10,7 +10,9 @@ export function pedestrian({scene, terrain, view, pose, restore, info}) {
     [6,"Santa Lucía · escalera",-470.6,563.76,0.58],
     [7,"San Borja · pasarela",-139.6,460.25,2.47],
     [8,"San Borja · paso inferior",-6.1,559.12,-2.23],
-    [9,"Carabineros de Chile",-27.5,449.6,-2.26]
+    [9,"Carabineros de Chile",-27.5,449.6,-2.26],
+    [10,"José Arrieta · bajo edificio",485,521,-0.24],
+    [11,"Fernando Manterola · bajo edificio",894,-425,-2.35]
   ];
   const options=starts?new Map(starts.map(([id,name])=>[id,name])):crossings;
   if(starts){

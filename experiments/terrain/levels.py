@@ -11,7 +11,7 @@ UPPER=BORJA|PUC|{29213269,987546539,1180651099,1180651102,1180651104,1180651107,
 TUNNELS={162513730,1180651139,23321627,1181253233}
 
 
-def build(data,scene,nav,grade,emit,vertices,surface):
+def build(data,scene,nav,grade,emit,vertices,surface,records):
     ways={i:p for i,v,t,p,n in data["ways"]}
     nodes={i:n for i,v,t,p,n in data["ways"]}
     entrances={i:t for i,v,t,p in data["points"] if t.get("railway")=="subway_entrance"}
@@ -113,22 +113,44 @@ def build(data,scene,nav,grade,emit,vertices,surface):
             if not any(line.intersects(c) for c in cuts):
                 flight(i,p,ys,2.3,"hill")
 
-    def deck(ids,y,name,w,openings=(),private=False):
-        parts=[]
-        for i in sorted(ids):
-            path=ways[i]
-            parts.append(s.LineString(path).buffer(w/2,cap_style="flat",join_style="round"))
-            if not private:record(i,path,[y]*len(path),w,"deck",name)
+    def deck(ids,y,name,w,openings=(),private=False,fit=False):
+        parts=[s.LineString(ways[i]).buffer(w/2,cap_style="flat",join_style="round") for i in sorted(ids)]
         poly=s.union_all(parts)
         xy=surface(poly)
-        emit("viaduct",vertices(xy,np.full(len(xy),y+.17)),"b6b4a3")
-        emit("girder",vertices(xy,np.full(len(xy),y-.15)),"716f69")
+        slope=np.zeros(2)
+        if fit:
+            # One continuous plane per connected landing. Limit the longitudinal
+            # and transverse gradient together, then lift the entire slab.
+            terrain=grade(xy)
+            if ids==BORJA:
+                slope=np.linalg.lstsq(xy-xy.mean(0),terrain-terrain.mean(),rcond=None)[0]
+                slope*=min(1,.06/max(np.linalg.norm(slope),1e-9))
+            slope=np.round(slope,8)
+            # 15 cm soffit offset, 23 cm ground overlays, 2.1 m trial headroom.
+            baseline=15.35 if ids=={1180651107} else y
+            before=float(np.min(baseline-.38-terrain))
+            y=max(y,float(np.ceil((np.max(terrain-xy@slope)+2.48)*1000)/1000))
+            after=float(np.min(y+xy@slope-.38-terrain))
+            assert after>=2.1-1e-6
+            for i in ids:
+                records[i]['deck'].update(plane=[*slope,y],width=w)
+            print('headroom',sorted(ids),round(before,3),round(after,3),slope)
+        def at(p):return float(y+np.dot(p,slope))
+        for i in sorted(ids):
+            path=ways[i]
+            if i in records:
+                assert records[i]["deck"]["route"] == (not private)
+            if not private:record(i,path,list(map(at,path)),w,"deck",name)
+        emit("viaduct",vertices(xy,y+xy@slope+.17),"b6b4a3")
+        emit("girder",vertices(xy,y+xy@slope-.15),"716f69")
         rim=poly.boundary
         for p in openings:rim=rim.difference(s.Point(p).buffer(w/2+.42))
         for line in s.get_parts(rim):
             for a,b in zip(line.coords,line.coords[1:]):
-                quad("girder",pt(a,y-.15),pt(b,y-.15),pt(b,y+.17),pt(a,y+.17))
-                quad("parapet",pt(a,y+.17),pt(b,y+.17),pt(b,y+1.1),pt(a,y+1.1))
+                u,v=at(a),at(b)
+                quad("girder",pt(a,u-.15),pt(b,v-.15),pt(b,v+.17),pt(a,u+.17))
+                quad("parapet",pt(a,u+.17),pt(b,v+.17),pt(b,v+1.1),pt(a,u+1.1))
+        return at
 
     # Racamalac passes over Andrés Bello. Use a sloping deck, estimated
     # south clearance and a terrain tie at the north end. Enter from either end.
@@ -150,16 +172,16 @@ def build(data,scene,nav,grade,emit,vertices,surface):
 
     assert nodes[1180651099][-1]==nodes[1180651105][0]
     assert nodes[1180651104][-1]==nodes[1180651107][0]
-    deck(BORJA,14.7,"borja",2.5,[ways[i][j] for i,j in [(1180651099,-1),(1180651102,0),(1180651104,0)]])
-    deck({1180651107},15.35,"borja",2.5,[ways[1180651107][0]])
+    main=deck(BORJA,14.7,"borja",2.5,[ways[i][j] for i,j in [(1180651099,-1),(1180651102,0),(1180651104,0)]],fit=True)
     p=ways[1180651104]
-    flight(1180651104,p,[14.7,15.35],2.2,"flight","borja")
-    for i,reverse,y,group in [(1180651099,False,14.7,"borja"),(1180651102,True,14.7,"borja"),
-                              (1180651091,True,14.7,"east"),(1180651126,False,12.5,"carabineros")]:
+    south=deck({1180651107},main(p[0])+.65,"borja",2.5,[p[-1]],fit=True)
+    flight(1180651104,p,[main(p[0]),south(p[-1])],2.2,"flight","borja")
+    east=deck({1180651092},14.7,"east",2.3,[ways[1180651091][0]],fit=True)
+    west=deck({1359370519},12.5,"carabineros",2.3,[ways[1180651126][-1]],fit=True)
+    for i,reverse,plane,group in [(1180651099,False,main,"borja"),(1180651102,True,main,"borja"),
+                                  (1180651091,True,east,"east"),(1180651126,False,west,"carabineros")]:
         p=ways[i][::-1] if reverse else ways[i]
-        flight(i,p,np.linspace(height(p[0]),y,len(p)).tolist(),2.2,"flight",group,[0])
-    deck({1180651092},14.7,"east",2.3,[ways[1180651091][0]])
-    deck({1359370519},12.5,"carabineros",2.3,[ways[1180651126][-1]])
+        flight(i,p,np.linspace(height(p[0]),plane(p[-1]),len(p)).tolist(),2.2,"flight",group,[0])
     puc=max(height(q) for q in ways[1171264964])+5
     deck({1171264964},puc,"puc",2.1,[ways[287979534][0]],private=True)
     p=ways[287979534]

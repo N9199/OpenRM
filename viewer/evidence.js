@@ -5,7 +5,7 @@ import {contains,segment} from "./ground.js";
 import {resolve} from "./model.js";
 import {shown} from "./layers.js";
 
-const title={theatre:"Teatro Puente",basin:"Fuente de Parque Bustamante",rim:"Borde de fuente",lip:"Borde de peldaño",portal:"Rampa de paso inferior",ramp:"Acceso a desnivel",passage:"Paso inferior",tread:"Peldaño",riser:"Contrahuella",cheek:"Muro lateral",handrail:"Pasamanos",cycle:"Ciclovía",zebra:"Cruce demarcado",sanCarlos:"Canal San Carlos",sanBed:"Lecho del canal",canalWall:"Muro del canal",nosing:"Escalera de Metro",metro:"Escalera de Metro",lining:"Acceso al Metro",flight:"Escalera de la pasarela",steps:"Escalera",viaduct:"Pasarela elevada",parapet:"Pretil de pasarela",land:"Suelo",bridge:"Puente",rail:"Pretil",stripe:"Demarcación",girder:"Viga",
+const title={canopy:"Cubierta sin cerramiento verificado",theatre:"Teatro Puente",basin:"Fuente de Parque Bustamante",rim:"Borde de fuente",lip:"Borde de peldaño",portal:"Rampa de paso inferior",ramp:"Acceso a desnivel",passage:"Paso inferior",tread:"Peldaño",riser:"Contrahuella",cheek:"Muro lateral",handrail:"Pasamanos",cycle:"Ciclovía",zebra:"Cruce demarcado",sanCarlos:"Canal San Carlos",sanBed:"Lecho del canal",canalWall:"Muro del canal",nosing:"Escalera de Metro",metro:"Escalera de Metro",lining:"Acceso al Metro",flight:"Escalera de la pasarela",steps:"Escalera",viaduct:"Pasarela elevada",parapet:"Pretil de pasarela",land:"Suelo",bridge:"Puente",rail:"Pretil",stripe:"Demarcación",girder:"Viga",
   wall:"Talud del cauce",water:"Agua",bed:"Lecho",walk:"Vía peatonal",major:"Avenida",road:"Calle",
   park:"Área verde",canal:"Canal",river:"Río"};
 const width={cycle:1.15,bridge:5.5,road:3.5,major:6,walk:1.15,river:17,canal:3.5};
@@ -153,6 +153,15 @@ export function inspector(scene,terrain,rows,edits={},plan,pickShell) {
     p(height+" m · "+["altura etiquetada","estimación de 3,2 m por piso","valor supuesto","ensayo local","corrección revisada"][type]);
     if(terrain)p("Base estimada "+(datum+terrain.bases[id][0]).toFixed(1)+" m · mediana de los vértices.");
     if(plan){
+      const part=plan.sections?.[id];
+      if(part?.roof?.rise){
+        p("Techo "+(part.roof.shape==="hipped"?"a cuatro aguas":"piramidal")+" · "+part.roof.rise+" m incluidos en la altura de OSM. Cumbrera estimada.");
+      }
+      if(part?.opening){
+        const gap=plan.sections[part.opening].below;
+        p("Paso bajo edificio · ancho estimado "+gap.width+" m · gálibo estimado "+gap.clearance+" m. Acceso sin verificar.");
+        osm(part.opening);
+      }
       const overlaps=new Set(plan.owners.filter(ids=>ids.includes(id)).flat());
       overlaps.delete(id);
       if(overlaps.size){
