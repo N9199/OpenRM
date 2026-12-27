@@ -28,15 +28,20 @@ with sync_playwright() as pw:
         page.locator("#info").tap()
         page.get_by_text("OSM · historial de la vía 20946920").wait_for()
         page.locator("#evidence button").first.tap()
-        before = hud.get_attribute("data-x")
+        before = float(hud.get_attribute("data-z"))
         session = page.context.new_cdp_session(page)
         pad = page.locator("#pad").bounding_box()
         point = dict(id=1, x=pad["x"] + pad["width"]/2, y=pad["y"] + pad["height"]/2)
         session.send("Input.dispatchTouchEvent", dict(type="touchStart", touchPoints=[point]))
+        point["x"] += 6  # Slight thumb drift should still walk straight.
         point["y"] -= 40
         session.send("Input.dispatchTouchEvent", dict(type="touchMove", touchPoints=[point]))
         page.wait_for_function("""x => document.querySelector('#pedestrian')
-            .shadowRoot.querySelector('#hud').dataset.x !== x""", arg=before)
+            .shadowRoot.querySelector('#hud').dataset.z < x - 0.5""", arg=before)
+        point["y"] += 80
+        session.send("Input.dispatchTouchEvent", dict(type="touchMove", touchPoints=[point]))
+        page.wait_for_function("""x => +document.querySelector('#pedestrian')
+            .shadowRoot.querySelector('#hud').dataset.z > x + 0.2""", arg=before)
         session.send("Input.dispatchTouchEvent", dict(type="touchEnd", touchPoints=[]))
         page.locator("#exit").tap()
         hud.wait_for(state="hidden")

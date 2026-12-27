@@ -81,7 +81,30 @@ export function groundIndex({surface:s,ranges}, rows) {
     }
     return at;
   }
-  return {floor, place, move, kinds};
+  // Preserve the component along an obstacle. Only try directions within
+  // 60 degrees of the request, so a head-on collision stays stopped.
+  function glide(start,dx,dz) {
+    const steps=Math.max(1,Math.ceil(Math.hypot(dx,dz)/0.12));
+    dx/=steps; dz/=steps;
+    let at=start;
+    for(let n=0;n<steps;n++) {
+      let next=move(at,dx,dz);
+      if(next===at) {
+        for(const degrees of [10,20,30,45,60]) {
+          const angle=degrees*Math.PI/180, c=Math.cos(angle), s=Math.sin(angle);
+          for(const side of [-1,1]) {
+            next=move(at,c*(dx*c-side*dz*s),c*(dz*c+side*dx*s));
+            if(next!==at) break;
+          }
+          if(next!==at) break;
+        }
+      }
+      if(next===at) break;
+      at=next;
+    }
+    return at;
+  }
+  return {floor, place, move, glide, kinds};
 }
 
 export function crossing(scene,id,offset=0) {

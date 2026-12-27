@@ -1,4 +1,4 @@
-import { crossing, groundIndex } from "./ground.js";
+import { crossing, groundIndex } from "./ground.js?v=2";
 import { visible } from "./model.js";
 import { shown } from "./layers.js";
 
@@ -25,6 +25,7 @@ export function pedestrian({scene, terrain, view, pose, restore, info}) {
       #walkStatus{position:absolute;left:12px;top:calc(max(12px, env(safe-area-inset-top)) + 52px);font-size:12px;line-height:1.5;pointer-events:none;min-height:auto;padding:8px 12px}
       #pad{border:2px solid #fff9;width:118px;height:118px;position:relative;border-radius:50%;background:#123d4277;touch-action:none}
       #pad:before{content:"▲";color:white;position:absolute;top:6px;left:51px}
+      #pad:after{content:"▼";color:white;position:absolute;bottom:6px;left:51px}
       #knob{width:46px;height:46px;border-radius:50%;background:#fffef7;position:absolute;left:34px;top:34px;pointer-events:none}
       #info{background:#105853;color:white}
       #target{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);border-radius:50%;border:2px solid white;box-shadow:0 0 0 1px #164846;width:10px;height:10px;pointer-events:none}
@@ -46,7 +47,7 @@ export function pedestrian({scene, terrain, view, pose, restore, info}) {
   function draw(){
     const {x,y,z}=at, c=32*Math.cos(pitch);
     pose([x,y+1.65,z,x+c*Math.sin(yaw),y+1.65+32*Math.sin(pitch),z-c*Math.cos(yaw)]);
-    const state=blocked?"Paso bloqueado":at.kind==="bridge"?"Sobre el puente":"En tierra";
+    const state=blocked?"Obstáculo · Retrocede o gira":at.kind==="bridge"?"Sobre el puente":"En tierra";
     const label=state+" · "+terrain.model+" · "+(612+y).toFixed(1)+" m aprox.";
     if($("#walkStatus").textContent!==label) $("#walkStatus").textContent=label;
     hud.dataset.x=x.toFixed(2); hud.dataset.z=z.toFixed(2); hud.dataset.surface=at.kind;
@@ -57,7 +58,7 @@ export function pedestrian({scene, terrain, view, pose, restore, info}) {
     at=grid.place(spawn.x,spawn.z);
     if(!at){exit();return;}
     yaw=spawn.yaw; pitch=-0.105; blocked=false; draw();
-    $("#walkStatus").textContent="Arrastra para mirar · Mueve el círculo o usa WASD";
+    $("#walkStatus").textContent="Círculo ↑ avanzar ↓ retroceder · Arrastra para mirar";
   }
   function tick(now){
     const dt=Math.min(0.08,(now-last)/1000); last=now;
@@ -71,7 +72,7 @@ export function pedestrian({scene, terrain, view, pose, restore, info}) {
       const dist=dt*(keys.has("shift")?4:1.65)/Math.max(1,Math.hypot(right,forward));
       const dx=dist*(Math.cos(yaw)*right+Math.sin(yaw)*forward);
       const dz=dist*(Math.sin(yaw)*right-Math.cos(yaw)*forward);
-      const next=grid.move(at,dx,dz);
+      const next=grid.glide(at,dx,dz);
       blocked=!!(dx||dz)&&at===next;
       at=next; draw();
     }
@@ -124,7 +125,9 @@ export function pedestrian({scene, terrain, view, pose, restore, info}) {
     if(stick?.id===e.pointerId){
       const r=pad.getBoundingClientRect(), x=e.clientX-r.left-r.width/2,z=e.clientY-r.top-r.height/2;
       const d=Math.max(36,Math.hypot(x,z));
-      stick.x=x/d;stick.z=z/d;
+      // A thumb rarely tracks the exact centre line on a small screen.
+      stick.x=Math.abs(x)<=0.22*Math.abs(z)?0:x/d;
+      stick.z=Math.abs(z)<=0.22*Math.abs(x)?0:z/d;
       $("#knob").style.transform="translate("+36*stick.x+"px,"+36*stick.z+"px)";
     }else if(dragging?.pointerId===e.pointerId){
       yaw-=(e.clientX-dragging.clientX)*0.005;

@@ -28,8 +28,19 @@ for(const model of ["ANADEM","GEDTM30"]){
   assert.equal(idx.place(751,0),null);
   const spawn=crossing(scene,20946920,-3);
   const {x,z}=spawn;
+  // A sustained off-axis input used to stop at the rail after ~35 m.
+  for(const drift of [-0.15,0.15,-0.3,0.3]){
+    const yaw=spawn.yaw+Math.atan(drift);
+    let at=idx.place(x,z);
+    for(let i=0;i<2500;i++){
+      at=idx.glide(at,0.0275*Math.sin(yaw),-0.0275*Math.cos(yaw));
+    }
+    const progress=(at.x-x)*Math.sin(spawn.yaw)-(at.z-z)*Math.cos(spawn.yaw);
+    assert.ok(progress>spawn.length+6,model+" stalled at "+progress);
+  }
   const wall=[[0.6,-1],[0.7,-1],[0.7,1],[0.6,1]].map(([a,b])=>[(x+a)*10,(z+b)*10]);
   const blocked=groundIndex(terrain,[[0,"",null,null,wall]]);
   assert.ok(blocked.move(blocked.place(x,z),5,0).x<x+0.4);
+  assert.ok(blocked.glide(blocked.place(x,z),5,0).x<x+0.4);
   console.log(model,"PASS ten traversals, deck edges, bounds and thin building");
 }
