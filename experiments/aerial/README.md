@@ -1,5 +1,7 @@
 # From raster evidence to review · 27 December 2026
 
+[Revision 3 · Roof forms, connected surfaces and access requests](SURFACES.md)
+
 [Revision 2 · Reviewed changes, three validation surveys and reproducibility](VALIDATION.md)
 
 Run at repository root after generating Centro. Imagery stays outside the public build.

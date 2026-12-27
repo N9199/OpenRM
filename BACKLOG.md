@@ -133,3 +133,9 @@ Snapshot of 27 December 2026. [Pilot guide and decisions](docs/pilot.md). The [t
 - [x] [FAU revision 2](experiments/aerial/VALIDATION.md) with review withdrawal, three external survey controls, paired renders and unchanged navigation.
 - [ ] Request the FAU flight index and overlapping frames or a calibrated DSM/DTM pair. Confirm licence, ground control and vertical datum first. Providencia coverage is separate.
 - [ ] Label additional stratified controls with a second reader. Investigate Ñuñoa image smearing and Santo Domingo roof displacement. Keep unresolved time differences and ground-level access out of collision.
+
+## FAU roof and ground review · 27 December
+
+- [x] [Revision 3](experiments/aerial/SURFACES.md) with separate withdrawal, unchanged walls and navigation, 320 sampled locations across four mosaics and five paired views.
+- [ ] [Prepared inquiries](experiments/aerial/access-es.md), unsent. Check the 2022 FAU WebODM project, Providencia 2019 delivery index and SAF 2020 coverage. Record quotes, licence evidence, ground classification and vertical reference per product.
+- [ ] Verify the illustrative roof rise and four eaves from calibrated views. Sample near disputed edges separately from uniform tests. Check missing structures before extending hard surfaces, especially at Sucre.
