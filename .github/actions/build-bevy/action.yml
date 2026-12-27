@@ -3,7 +3,38 @@ description: Compile the experimental Bevy viewer and generate browser bindings
 runs:
   using: composite
   steps:
+    - name: Identify locked build inputs
+      id: inputs
+      shell: bash
+      run: |
+        set -euo pipefail
+        # Include names as well as blob IDs. The action pins Rust and bindgen.
+        common=(.github/actions/build-bevy .cargo Cargo.toml Cargo.lock rust-toolchain rust-toolchain.toml
+                experiments/bevy/{.cargo,Cargo.toml,Cargo.lock,build.rs,build.sh,rust-toolchain,rust-toolchain.toml})
+        digest() { git ls-tree -r HEAD -- "$@" | sha256sum | cut -d' ' -f1; }
+        echo "deps=$(digest "${common[@]}")" >> "$GITHUB_OUTPUT"
+        echo "pkg=$(digest "${common[@]}" experiments/bevy/src)" >> "$GITHUB_OUTPUT"
+    - name: Restore matching Bevy module and bindings
+      id: pkg
+      uses: actions/cache@v6
+      with:
+        key: openrm-bevy-web-v1-${{ runner.os }}-${{ runner.arch }}-${{ steps.inputs.outputs.pkg }}
+        path: |
+          experiments/bevy/pkg/relieve.js
+          experiments/bevy/pkg/relieve_bg.wasm
+    - name: Restore locked Rust dependencies on a module miss
+      if: steps.pkg.outputs.cache-hit != 'true'
+      id: cargo
+      uses: actions/cache@v6
+      with:
+        key: openrm-bevy-deps-v1-${{ runner.os }}-${{ runner.arch }}-${{ steps.inputs.outputs.deps }}
+        path: |
+          ~/.cargo/registry/index
+          ~/.cargo/registry/cache
+          experiments/bevy/target/wasm-release
+          experiments/bevy/target/wasm32-unknown-unknown/wasm-release
     - name: Prepare Rust and matching WebAssembly bindings
+      if: steps.pkg.outputs.cache-hit != 'true'
       shell: bash
       run: |
         rustup toolchain install 1.101.0 --profile minimal --target wasm32-unknown-unknown
@@ -14,5 +45,21 @@ runs:
         tar -xzf "$RUNNER_TEMP/bindgen.tar.gz" -C "$RUNNER_TEMP" "$tool/wasm-bindgen"
         echo "$RUNNER_TEMP/$tool" >> "$GITHUB_PATH"
     - name: Compile and compare asset sizes
+      if: steps.pkg.outputs.cache-hit != 'true'
       shell: bash
       run: bash experiments/bevy/build.sh
+    - name: Exclude the application crate from the dependency cache
+      if: steps.pkg.outputs.cache-hit != 'true' && steps.cargo.outputs.cache-hit != 'true'
+      shell: bash
+      working-directory: experiments/bevy
+      run: cargo clean -p relieve --profile wasm-release --target wasm32-unknown-unknown
+    - name: Check cached assets against the current viewer
+      if: steps.pkg.outputs.cache-hit == 'true'
+      shell: bash
+      run: python3 experiments/bevy/size.py
+    - name: Record the published asset fingerprints
+      shell: bash
+      working-directory: experiments/bevy/pkg
+      run: |
+        test -s relieve.js && test -s relieve_bg.wasm || exit 1
+        sha256sum relieve.js relieve_bg.wasm | tee -a "$GITHUB_STEP_SUMMARY"
