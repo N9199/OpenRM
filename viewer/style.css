@@ -29,7 +29,7 @@ header,
 header div,
 nav,
 footer,
-form div {
+#form div {
   display: flex;
   align-items: center;
 }
@@ -183,7 +183,7 @@ form {
   margin-top: 15px;
   padding-top: 14px;
 }
-form div {
+#form div {
   margin-top: 6px;
   gap: 8px;
 }

@@ -218,4 +218,26 @@ with sync_playwright() as pw:
     assert page.locator("canvas").get_attribute("data-markers")=="0"
     assert not errors,errors
     print("PASS Metro descent and street detail switching")
+    # Exercise the real viewer stylesheet with synthetic JPEG EXIF.
+    from PIL import Image, TiffImagePlugin
+    import io
+    q=TiffImagePlugin.IFDRational
+    exif=Image.Exif()
+    exif[0x8769]={0xa405:26,0x920a:q(57,10)}
+    exif[0x8825]={1:"S",2:(q(33),q(26),q(2996,100)),3:"W",4:(q(70),q(38),q(1616,100)),
+                  16:"T",17:q(174),31:q(7)}
+    data=io.BytesIO()
+    Image.new("RGB",(400,300)).save(data,format="JPEG",exif=exif)
+    page.goto(base+"?area=centro&walk=1180651093")
+    page.locator("#hud").wait_for()
+    page.locator("#info").tap()
+    note=page.locator("#evidence .field-note")
+    note.locator("summary").tap()
+    note.locator("[type=file]").set_input_files(dict(name="test.jpg",mimeType="image/jpeg",buffer=data.getvalue()))
+    preview=note.locator(".camera svg")
+    preview.wait_for()
+    assert preview.bounding_box()["width"]>200
+    assert "Bloque C" in note.locator(".camera").inner_text()
+    assert not errors,errors
+    print("PASS local camera preview in the mobile field form")
     browser.close()
