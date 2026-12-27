@@ -84,10 +84,54 @@ function init3D() {
   $("record").hidden=false;
   mountLayers = () => layers(terrain?.model, view, restore,
     pedestrian({scene:data,terrain,view,pose,restore,info}), info.point);
-  controls.maxPolarAngle = Math.PI * 0.486;
+  controls.maxPolarAngle = Math.PI - 0.01;
   controls.maxDistance = 2300;
   controls.minDistance = 22;
   controls.screenSpacePanning = false;
+  // OrbitControls still owns capture, panning, pinch zoom and Alt-drag orbit.
+  // For a plain drag, turn the sight line around the eye instead of moving it.
+  const pointers = new Map();
+  const offset = new T.Vector3();
+  const polar = new T.Spherical();
+  canvas.addEventListener("pointerdown", e => {
+    if (!controls.enabled) return;
+    const look = e.button === 0 && !e.altKey && !e.shiftKey && !e.ctrlKey && !e.metaKey;
+    pointers.set(e.pointerId, {x:e.clientX, y:e.clientY, look});
+    controls.enableRotate = !look || pointers.size > 1;
+    if (e.altKey && e.button === 0) {
+      // Retain the original orbit horizon limit unless already looking up.
+      controls.maxPolarAngle = Math.max(Math.PI * 0.486, controls.getPolarAngle());
+    }
+  });
+  canvas.addEventListener("pointermove", e => {
+    const point = pointers.get(e.pointerId);
+    if (!point || !controls.enabled) return;
+    controls.enableRotate = !point.look || pointers.size > 1;
+    const dx = e.clientX - point.x, dy = e.clientY - point.y;
+    point.x = e.clientX;
+    point.y = e.clientY;
+    if (!point.look || pointers.size !== 1 || (!dx && !dy)) return;
+    const radians = (e.pointerType === "touch" ? -1 : 1) * Math.PI / canvas.clientHeight;
+    polar.setFromVector3(offset.subVectors(camera.position, controls.target));
+    polar.theta -= dx * radians;
+    polar.phi = T.MathUtils.clamp(polar.phi - dy * radians, 0.00001, controls.maxPolarAngle);
+    controls.target.copy(camera.position).sub(offset.setFromSpherical(polar));
+    controls.update();
+  });
+  function releasePointer(e) {
+    pointers.delete(e.pointerId);
+    // Let OrbitControls reset its two-finger gesture when one finger lifts.
+    controls.enableRotate = true;
+    controls.maxPolarAngle = Math.PI - 0.01;
+  }
+  canvas.addEventListener("pointerup", releasePointer);
+  canvas.addEventListener("pointercancel", releasePointer);
+  window.addEventListener("blur", () => {
+    pointers.clear();
+    controls.enableRotate = true;
+    controls.maxPolarAngle = Math.PI - 0.01;
+  });
+
   const sun = new T.DirectionalLight(0xffefd6, 2.15);
   sun.castShadow = true;
   sun.shadow.mapSize.set(2048, 2048);
@@ -357,7 +401,9 @@ function init3D() {
   });
   resize();
   $("hint").textContent =
-    "Arrastra para girar · Pellizca o usa la rueda · Toca un edificio";
+    matchMedia("(pointer: coarse)").matches
+      ? "Arrastra para mirar · Pellizca para acercar · Toca un edificio"
+      : "Arrastra para mirar · Alt + arrastrar para orbitar · WASD para mover";
 }
 function initMap() {
   locate = (x, z) => {

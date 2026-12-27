@@ -113,4 +113,57 @@ with sync_playwright() as pw:
     assert difference(street,frame())<3
     assert not errors,errors
     print("PASS camera transition, orbit restoration, flat entry, saved view and data retry")
+    page.close()
+    # Sample the real camera and target after OrbitControls applies its constraints.
+    import math
+    page = browser.new_page(viewport={"width": 960, "height": 620}, has_touch=True)
+    page.on("pageerror", lambda err: errors.append(str(err)))
+    page.goto(base)
+    page.locator("#walk").wait_for()
+    page.evaluate("""async () => {
+      const {OrbitControls} = await import(new URL('vendor/OrbitControls.js',location.href));
+      const update = OrbitControls.prototype.update;
+      OrbitControls.prototype.update = function(...args) {
+        const result = update.apply(this,args);
+        window.testPose = [this.object.position.toArray(),this.target.toArray()];
+        return result;
+      };
+    }""")
+    session = page.context.new_cdp_session(page)
+    def touch(kind, points):
+        session.send("Input.dispatchTouchEvent", dict(type="touch"+kind, touchPoints=points))
+    def pose():
+        return page.evaluate("window.testPose")
+    def check_turn(first, second):
+        assert math.dist(first[0],second[0]) < 1e-6
+        assert math.dist(first[1],second[1]) > 1
+        assert abs(math.dist(*first)-math.dist(*second)) < 1e-6
+
+    page.locator("#home").click()
+    original = pose()
+    page.mouse.move(400,320)
+    page.mouse.down()
+    page.mouse.move(500,280,steps=3)
+    page.mouse.up()
+    turned = pose()
+    check_turn(original,turned)
+    page.keyboard.down("Alt")
+    page.mouse.down()
+    page.mouse.move(440,320)
+    page.mouse.up()
+    page.keyboard.up("Alt")
+    orbit = pose()
+    assert math.dist(turned[0],orbit[0]) > 1
+    assert math.dist(turned[1],orbit[1]) < 1e-6
+    touch("Start",[dict(id=1,x=400,y=320)])
+    touch("Move",[dict(id=1,x=500,y=280)])
+    check_turn(orbit,pose())
+    touch("End",[])
+    first = pose()
+    touch("Start",[dict(id=1,x=400,y=320),dict(id=2,x=620,y=320)])
+    touch("Move",[dict(id=1,x=360,y=320),dict(id=2,x=660,y=320)])
+    touch("End",[])
+    assert math.dist(*pose()) < math.dist(*first)
+    assert not errors,errors
+    print("PASS fixed-eye mouse and touch rotation, Alt orbit and pinch zoom")
     browser.close()
