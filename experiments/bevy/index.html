@@ -67,6 +67,92 @@
     span:nth-child(3):before {
       color: #f4b86e;
     }
+    body {
+      overscroll-behavior: none;
+    }
+    canvas {
+      -webkit-user-select: none;
+      user-select: none;
+    }
+    footer,
+    aside {
+      left: 50%;
+      transform: translateX(-50%);
+      width: min(420px, calc(100% - 20px));
+      max-width: none;
+      padding: 6px;
+      text-align: center;
+    }
+    footer {
+      bottom: max(8px, env(safe-area-inset-bottom));
+    }
+    nav:not([hidden]) {
+      display: flex;
+    }
+    button {
+      font: 600 13px system-ui;
+      color: inherit;
+      border: none;
+      border-radius: 12px;
+      background: transparent;
+      min-height: 44px;
+      padding: 0 3px;
+      flex: auto;
+      touch-action: manipulation;
+    }
+    button[aria-pressed="true"] {
+      background: #125358;
+      color: white;
+    }
+    aside {
+      position: fixed;
+      bottom: calc(96px + env(safe-area-inset-bottom));
+      background: #fffef8f5;
+      border-radius: 16px;
+    }
+    aside button {
+      float: right;
+      width: 44px;
+      font-size: 22px;
+    }
+    aside a {
+      display: block;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+    header {
+      pointer-events: none;
+    }
+    header a {
+      pointer-events: auto;
+    }
+    @media (max-width: 740px), (max-height: 500px) {
+      header {
+        top: 8px;
+        left: 8px;
+        padding: 8px 12px;
+        font-size: 13px;
+      }
+      b {
+        font-size: 16px;
+      }
+      header p {
+        margin: 2px 0;
+        font-size: 12px;
+      }
+    }
+    @media (max-height: 500px) {
+      header p:nth-of-type(2) {
+        display: none;
+      }
+      footer {
+        left: auto;
+        right: 8px;
+        transform: none;
+        width: min(390px, 65%);
+      }
+    }
   </style>
   <main><canvas id="view"></canvas></main>
   <header>
@@ -75,8 +161,18 @@
     <p><span>Altura OSM</span><span>Pisos</span><span>Supuesto</span></p>
     <a href="../../">Volver al visor</a>
   </header>
+  <aside hidden>
+    <button aria-label="Cerrar">×</button><a></a>
+    <p></p>
+  </aside>
   <footer>
-    <label
+    <nav hidden aria-label="Vistas">
+      <button id="home">Panorama</button>
+      <button id="river">Mapocho</button>
+      <button id="tower">Gran Torre</button>
+      <button id="plan">Planta</button>
+    </nav>
+    <label hidden
       >Girar la cámara<input type="range" min="-180" max="180" value="0"
     /></label>
     <p>
@@ -108,7 +204,7 @@
         canvas.width = innerWidth * scale;
         canvas.height = innerHeight * scale;
         ctx.translate(canvas.width / 2, canvas.height / 2);
-        ctx.rotate(-range.valueAsNumber * Math.PI / 180);
+        ctx.rotate((-range.valueAsNumber * Math.PI) / 180);
         const unit = Math.min(canvas.width, canvas.height) / 15500;
         ctx.scale(unit, unit);
         function trace(points) {
@@ -122,7 +218,9 @@
             ctx.fill();
           } else {
             ctx.lineWidth = { river: 340, walk: 23, major: 120 }[kind] ?? 70;
-            ctx.strokeStyle = ["river", "canal"].includes(kind) ? "#49a6c4" : "#f8f6ee";
+            ctx.strokeStyle = ["river", "canal"].includes(kind)
+              ? "#49a6c4"
+              : "#f8f6ee";
             ctx.stroke();
           }
         }
@@ -132,28 +230,179 @@
           ctx.fill();
         }
       }
+      document.querySelector("label").hidden = false;
       range.oninput = draw;
       range.disabled = false;
       addEventListener("resize", draw);
       draw();
     }
 
+    function controls(api, rows) {
+      const canvas = document.querySelector("#view");
+      const nav = document.querySelector("nav");
+      const panel = document.querySelector("aside");
+      const link = panel.querySelector("a");
+      const viewer = document.querySelector("header a");
+      function inspect(row) {
+        const hash = row ? "#way=" + row[0] : "";
+        history.replaceState(
+          null,
+          "",
+          location.pathname + location.search + hash,
+        );
+        viewer.href = "../../" + hash;
+        panel.hidden = !row;
+        if (!row) return;
+        const [id, name, , levels] = row;
+        const [height, source] = resolve(row, {});
+        link.textContent = name || (row[5] ? "Parte " : "Edificio ") + id;
+        link.href = viewer.href;
+        const provenance = [
+          "Altura OSM",
+          levels + " pisos × 3,2 m",
+          "Supuesto",
+        ];
+        panel.querySelector("p").textContent =
+          Number(height.toFixed(3)) + " m · " + provenance[source];
+      }
+      panel.querySelector("button").onclick = () => inspect(null);
+      const tower = rows.find((r) => r[0] === 1179710949);
+      const buttons = nav.querySelectorAll("button");
+      function preset(id) {
+        const views = {
+          home: [-620, 510, 660, -10, 80, -110],
+          river: [-590, 162, 205, -208, 22, -206],
+          tower:
+            innerWidth <= 740
+              ? [704, 290, 421, -67, 38, -184]
+              : [405, 228, 186, -67, 146, -184],
+          plan: [
+            0,
+            Math.min(2250, 1150 / Math.min(1, innerWidth / innerHeight)),
+            0.1,
+            0,
+            0,
+            0,
+          ],
+        };
+        api.look_at(...views[id]);
+        for (const button of buttons)
+          button.setAttribute("aria-pressed", button.id === id);
+        inspect(id === "tower" ? tower : null);
+      }
+      for (const button of buttons) button.onclick = () => preset(button.id);
+      const linked = rows.find((r) => "#way=" + r[0] === location.hash);
+      if (linked) {
+        const center = (i) =>
+          linked[4].reduce((sum, p) => sum + p[i], 0) / linked[4].length / 10;
+        const x = center(0),
+          z = center(1),
+          h = resolve(linked, {})[0];
+        const d = Math.max(140, h * 2.5);
+        api.look_at(x - d * 0.56, h / 2 + d * 0.6, z + d * 0.7, x, h / 2, z);
+        inspect(linked);
+      } else preset("home");
+      nav.hidden = false;
+      document.querySelector("label").hidden = true;
+
+      const pointers = new Map();
+      let tap;
+      canvas.oncontextmenu = (e) => e.preventDefault();
+      canvas.onpointerdown = (e) => {
+        canvas.setPointerCapture(e.pointerId);
+        tap = !pointers.size && e.button === 0 ? e : null;
+        pointers.set(e.pointerId, e);
+      };
+      const gap = (a, b) =>
+        Math.hypot(a.clientX - b.clientX, a.clientY - b.clientY);
+      canvas.onpointermove = (e) => {
+        const old = pointers.get(e.pointerId);
+        if (!old) return;
+        if (tap && gap(tap, e) >= 5) tap = null;
+        pointers.set(e.pointerId, e);
+        const dx = (e.clientX - old.clientX) / canvas.clientHeight;
+        const dy = (e.clientY - old.clientY) / canvas.clientHeight;
+        if (pointers.size === 2) {
+          // Only one pointer changed. The centroid moves half its delta.
+          const [a, b] = pointers.values();
+          const other = a === e ? b : a;
+          const scale =
+            Math.max(1, gap(old, other)) / Math.max(1, gap(e, other));
+          api.navigate(0, 0, dx / 2, dy / 2, scale);
+        } else if (pointers.size === 1) {
+          if (e.buttons & 4)
+            api.navigate(
+              0,
+              0,
+              0,
+              0,
+              0.95 ** ((old.clientY - e.clientY) * 0.01),
+            );
+          else if (
+            Boolean(e.buttons & 2) !== (e.shiftKey || e.ctrlKey || e.metaKey)
+          )
+            api.navigate(0, 0, dx, dy, 1);
+          else api.navigate(dx, dy, 0, 0, 1);
+        }
+      };
+      canvas.onpointerup = (e) => {
+        if (tap?.pointerId === e.pointerId && gap(tap, e) < 5) {
+          const rect = canvas.getBoundingClientRect();
+          inspect(
+            rows[
+              api.pick(
+                (2 * (e.clientX - rect.left) - rect.width) / rect.height,
+                1 - (2 * (e.clientY - rect.top)) / rect.height,
+              )
+            ],
+          );
+        }
+        pointers.delete(e.pointerId);
+        tap = null;
+      };
+      canvas.onpointercancel = canvas.onlostpointercapture = (e) => {
+        if (pointers.delete(e.pointerId)) tap = null;
+      };
+      addEventListener("blur", () => {
+        pointers.clear();
+        tap = null;
+      });
+      canvas.addEventListener(
+        "wheel",
+        (e) => {
+          e.preventDefault();
+          const delta =
+            e.deltaY * [1, 16, 100][e.deltaMode] * (e.ctrlKey ? 10 : 1);
+          api.navigate(0, 0, 0, 0, 0.95 ** (-delta * 0.01));
+        },
+        { passive: false },
+      );
+      addEventListener("keydown", (e) => {
+        if (e.ctrlKey || e.metaKey || e.altKey) return;
+        const step = { w: [0, 14], s: [0, -14], a: [-14, 0], d: [14, 0] }[
+          e.key
+        ];
+        if (step) api.walk(...step);
+        if (e.key === "Escape") inspect(null);
+      });
+    }
+
     try {
-      const data = await fetch("../../data/costanera/scene.json").then(r => r.json());
+      const data = await fetch("../../data/costanera/scene.json").then((r) =>
+        r.json(),
+      );
       if (data.version !== 1) throw Error("Versión de escena incompatible");
-      const blocks = visible(data.buildings).map((r) => [
-        r[4],
-        ...resolve(r, {}),
-      ]);
+      const rows = visible(data.buildings);
+      const blocks = rows.map((r) => [r[4], ...resolve(r, {})]);
       if (!supportsGL()) {
         mapFallback(blocks, data.ground);
       } else {
-        const { default: init, start, orbit } = await import("./pkg/relieve.js");
-        await init();
-        range.oninput = () => orbit(range.valueAsNumber);
-        range.disabled = false;
+        status.textContent = "Preparando Bevy…";
+        const api = await import("./pkg/relieve.js");
+        await api.default();
+        controls(api, rows);
         status.textContent = blocks.length + " registros · WebGL 2";
-        start(JSON.stringify({ blocks, ground: data.ground }));
+        api.start(JSON.stringify({ blocks, ground: data.ground }));
       }
     } catch (error) {
       if (!String(error).includes("Using exceptions for control flow")) {

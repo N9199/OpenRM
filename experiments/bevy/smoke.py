@@ -26,7 +26,8 @@ with sync_playwright() as pw:
             "--no-proxy-server",
         ],
     )
-    page = browser.new_page(viewport={"width": 960, "height": 640})
+    page = browser.new_page(viewport={"width": 390, "height": 844},
+                            has_touch=True, is_mobile=True)
     errors = []
 
     def message(m):
@@ -45,7 +46,7 @@ with sync_playwright() as pw:
         return (
             Image.open(io.BytesIO(page.screenshot()))
             .convert("RGB")
-            .crop((250, 200, 710, 450))
+            .crop((10, 210, 380, 640))
         )
 
     for _ in range(40):
@@ -58,15 +59,56 @@ with sync_playwright() as pw:
     assert not errors and expected in page.inner_text("#status")
     assert any(url.endswith(".wasm") for url in requested) == (not fallback)
     assert min(hi - lo for lo, hi in before.getextrema()) > 40
-    page.locator("input").fill("90")
-    for _ in range(12):
-        page.wait_for_timeout(300)
-        after = frame()
-        delta = ImageChops.difference(before, after).convert("L")
-        if sum(delta.histogram()[24:]) > 10000:
-            break
-    assert not errors and sum(delta.histogram()[24:]) > 10000
-    for angle, image in [(0, before), (90, after)]:
-        print(f"{angle}° RGB crop SHA-256", hashlib.sha256(image.tobytes()).hexdigest())
-    print("PASS: city visible and orbit changes the view")
+    def changed(before, action):
+        for _ in range(16):
+            page.wait_for_timeout(250)
+            after = frame()
+            delta = ImageChops.difference(before, after).convert("L")
+            if sum(delta.histogram()[24:]) > 5000:
+                print("PASS", action, hashlib.sha256(after.tobytes()).hexdigest()[:12])
+                return after
+        raise AssertionError(action)
+
+    if fallback:
+        page.locator("input").fill("90")
+        changed(before, "2D rotation")
+    else:
+        cdp = page.context.new_cdp_session(page)
+
+        def touch(kind, *points):
+            cdp.send("Input.dispatchTouchEvent", {
+                "type": "touch" + kind,
+                "touchPoints": [
+                    {"id": i+1, "x": x, "y": y}
+                    for i, (x, y) in enumerate(points)
+                ],
+            })
+
+        touch("Start", (125, 400))
+        touch("Move", (220, 430))
+        touch("End")
+        before = changed(before, "orbit")
+        touch("Start", (140, 400), (250, 400))
+        touch("Move", (80, 400), (310, 400))
+        before = changed(before, "pinch")
+        touch("Move", (80, 460), (310, 460))
+        before = changed(before, "pan")
+        touch("End")
+        assert page.locator("aside").is_hidden()
+        for view in ("river", "plan", "home", "tower"):
+            page.locator("#"+view).tap()
+            before = changed(before, view)
+        assert page.url.endswith("#way=1179710949")
+        page.locator("aside button").tap()
+        page.touchscreen.tap(195, 375)
+        page.locator("aside").wait_for(state="visible", timeout=3000)
+        assert page.locator("aside a").get_attribute("href").endswith(
+            "#" + page.url.split("#")[1])
+        print("PASS tap", page.inner_text("aside"))
+        page.mouse.move(190, 400)
+        page.mouse.wheel(0, -500)
+        before = changed(before, "wheel")
+        page.keyboard.press("w")
+        changed(before, "walk")
+    assert not errors, errors
     browser.close()

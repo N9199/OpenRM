@@ -1,6 +1,6 @@
 # Relieve • Bevy browser experiment
 
-[Try the live experiment](https://n9199.github.io/OpenRM/experiments/bevy/). Drag the slider to orbit the city. Browsers without WebGL 2 show a rotating 2D map and skip the WASM download. See [the design assessment](../../docs/bevy.md). It uses the same OSM data and policy as Relieve. The generated WebAssembly, JavaScript bindings and Cargo target directory stay out of git.
+[Try the live experiment](https://n9199.github.io/OpenRM/experiments/bevy/). Drag with one finger to orbit. Pinch to zoom and move two fingers together to pan. Tap a building to see its height and follow its link to the main viewer. Panorama resets the camera. Mapocho, Gran Torre and Planta match the main viewer’s presets. Browsers without WebGL 2 show a rotating 2D map and skip the WASM download. See [the design assessment](../../docs/bevy.md). It uses the same OSM data and policy as Relieve. The generated WebAssembly, JavaScript bindings and Cargo target directory stay out of git.
 
 ## Try it
 
@@ -13,7 +13,7 @@ bash experiments/bevy/build.sh
 python3 -m http.server 8000 --bind 127.0.0.1
 ```
 
-Open [the experiment](http://127.0.0.1:8000/experiments/bevy/) and rotate with the slider. Serve the whole checkout so relative imports resolve. Use a release build. Debug WebAssembly can require several gigabytes of working memory while generating bindings.
+Open [the experiment](http://127.0.0.1:8000/experiments/bevy/) and drag to orbit. Right-drag or Shift-drag to pan, scroll to zoom and use WASD to move in 14 m steps. Serve the whole checkout so relative imports resolve. Use a release build. Debug WebAssembly can require several gigabytes of working memory while generating bindings.
 
 ## Run the checks
 
@@ -26,7 +26,7 @@ TEST_FALLBACK=1 uv run --with playwright==1.62.0 --with pillow==13.0.0 python ex
 python3 experiments/bevy/size.py
 ```
 
-The smoke test serves the checkout on loopback, verifies the record count, checks for a nonempty rendered city in the centre of the frame and compares pixels after rotating. It uses software WebGL. The size script reports raw and gzip bytes per startup resource. These figures exclude HTTP overhead and assume a cold cache.
+The smoke test serves the checkout on loopback, verifies the record count, checks for a nonempty rendered city in the centre of the frame and checks rendered changes on a 390 × 844 touch viewport for orbit, pinch, pan, presets, wheel and keyboard. It also taps a building and checks its link. It uses software WebGL. The size script reports raw and gzip bytes per startup resource. These figures exclude HTTP overhead and assume a cold cache.
 
 The optional **Check Bevy experiment** Actions workflow runs on manual dispatch only. It contains no deployment step or Pages write permission. The separate Pages workflow builds this experiment from source and stages it under experiments/bevy/ alongside the main viewer.
 

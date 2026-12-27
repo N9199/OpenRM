@@ -1,14 +1,7 @@
 //! Minimal browser renderer for the existing Relieve cache. Units are metres.
 use bevy::{asset::RenderAssetUsages, prelude::*, render::render_resource::PrimitiveTopology};
-use std::cell::Cell;
+mod camera;
 use wasm_bindgen::prelude::*;
-
-thread_local! { static ANGLE:Cell<f32> = const {Cell::new(0.)}; }
-
-#[wasm_bindgen]
-pub fn orbit(degrees: f32) {
-    ANGLE.set(degrees.to_radians());
-}
 
 #[derive(Resource, Default)]
 struct Batch {
@@ -95,7 +88,9 @@ pub fn start(json: &str) {
             1 => [0.31, 0.25, 0.72],
             _ => [0.93, 0.56, 0.17],
         };
+        let first = batch.positions.len();
         batch.polygon(&points(&row[0], h), color, true);
+        camera::remember(&batch.positions[first..]);
     }
     App::new()
         .insert_resource(batch)
@@ -109,20 +104,14 @@ pub fn start(json: &str) {
             ..default()
         }))
         .add_systems(Startup, setup)
-        .add_systems(Update, rotate)
+        .add_systems(Update, sync_camera)
         .run();
 }
 
-fn camera(angle: f32) -> Transform {
-    let target = Vec3::new(-10., 80., -110.);
-    Transform::from_translation(
-        target + Quat::from_rotation_y(angle) * Vec3::new(-610., 430., 770.),
-    )
-    .looking_at(target, Vec3::Y)
+fn sync_camera(mut view: Single<&mut Transform, With<Camera3d>>) {
+    view.set_if_neq(camera::transform());
 }
-fn rotate(mut view: Single<&mut Transform, With<Camera3d>>) {
-    **view = camera(ANGLE.get());
-}
+
 fn setup(
     mut commands: Commands,
     mut batch: ResMut<Batch>,
@@ -151,9 +140,10 @@ fn setup(
         bevy::core_pipeline::tonemapping::Tonemapping::None,
         Projection::Perspective(PerspectiveProjection {
             far: 6000.,
-            fov: 44_f32.to_radians(),
+            fov: camera::FOV,
+            near: 1.,
             ..default()
         }),
-        camera(0.),
+        camera::transform(),
     ));
 }
