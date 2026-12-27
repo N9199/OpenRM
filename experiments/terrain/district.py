@@ -131,6 +131,24 @@ for i,v,t,p in data["points"]:
     elif t.get("highway")=="bus_stop" or (t.get("public_transport")=="platform" and t.get("bus")=="yes"):kind="bus"
     else:continue
     points.append(dict(id=i,version=v,x=p[0],z=p[1],kind=kind,tags=t))
+# Direct memberships in reviewed Metro stop areas only. An elevator inside
+# a nearby building or wheelchair=yes alone does not establish a connection.
+lifts=json.loads((folder/"lifts.json").read_bytes())
+assert lifts["source"]==data["source"]
+metro_sites={6345237,7732951,6345301,6354084,6364002,6364011}
+by_id={point["id"]:point for point in points}
+for feature in lifts["features"]:
+    if feature["area"]!="centro" or feature["type"]!="n":continue
+    sites=[s for s in feature["sites"] if s["id"] in metro_sites and s["tags"].get("public_transport")=="stop_area"]
+    if not sites:continue
+    i=feature["id"]
+    if i not in by_id:
+        x,z=feature["path"][0]
+        point=dict(id=i,version=feature["version"],kind="metro",x=x,z=z,tags=feature["tags"])
+        points.append(point)
+        by_id[i]=point
+    assert by_id[i]["version"]==feature["version"]
+    by_id[i]["sites"]=[[s["id"],s["version"],s["tags"]["name"]] for s in sites]
 save("street",dict(base,observations=objects))
 print("buildings, ground, objects, transit",len(scene["buildings"]),len(scene["ground"]),len(objects),len(points),flush=True)
 # Viewpoint anchors, separate from any claim of surveyed street access.

@@ -83,3 +83,28 @@ for(const {group,path} of tunnels){
   assert.equal(steps.at(-1).kind,"land");
 }
 console.log("PASS Santa Lucía, nine Metro returns, San Borja levels and three underpasses");
+
+// The Alameda low point lies between two OSM nodes. Probe across the
+// tunnel, independently of the compiler's triangle clipping calculation.
+const lira=tunnels.find(r=>r.way===23321627);
+for(let i=1;i<lira.path.length;i++){
+  const [x,z]=lira.path[i-1], [u,v]=lira.path[i];
+  const length=Math.hypot(u-x,v-z);
+  for(let j=0;j<=50;j++){
+    const f=j/50, roof=lira.y[i-1]*(1-f)+lira.y[i]*f+4.7;
+    for(const offset of [-3.5,0,3.5]){
+      const a=(x+(u-x)*f+offset*(v-z)/length+1000)/5;
+      const b=(z+(v-z)*f-offset*(u-x)/length+1000)/5;
+      const col=Math.floor(a),row=Math.floor(b);
+      const h=r=>heights[r*401+col]*(1-a+col)+heights[r*401+col+1]*(a-col);
+      assert.ok(roof<h(row)*(1-b+row)+h(row+1)*(b-row),"exposed tunnel roof");
+    }
+  }
+}
+const points=get("transit").points;
+const lifts=points.filter(p=>p.sites?.length);
+assert.equal(lifts.length,5);
+assert.equal(new Set(points.map(p=>p.id)).size,points.length);
+assert.ok(lifts.some(p=>p.id===4259466809 && p.sites.length===2));
+assert.ok(!points.some(p=>p.id===1652791883),"hill lift is not Metro");
+console.log("PASS Lira cover and five distinct Centro Metro lift nodes");

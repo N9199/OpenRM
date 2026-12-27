@@ -43,7 +43,7 @@ for node in osm.FileProcessor(str(source), osm.osm.NODE).with_filter(
                            x=round(x,2), z=round(z,2),
                            tags={k:v for k,v in t if k in (
                                "name","ref","railway","highway","public_transport",
-                               "bus","wheelchair","operator","network","entrance")}))
+                               "bus","wheelchair","operator","network","entrance","elevator")}))
 metro = {p["id"]:p for p in points if p["kind"]=="metro"}
 for way in osm.FileProcessor(str(source), osm.osm.WAY).with_filter(
     osm.filter.TagFilter(("highway","steps"))

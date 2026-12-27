@@ -1,3 +1,4 @@
+import {fieldNote} from "./field.js";
 import {historical,compare,central,area} from "./snapshots.js";
 import {proposal} from "./proposal.js";
 import {contains,segment} from "./ground.js";
@@ -142,6 +143,7 @@ export function inspector(scene,terrain,rows,edits={},plan,pickShell) {
     begin();
     const [id,name,mm,levels,,part]=row;
     put("h2",name||((part?"Parte ":"Edificio ")+id));
+    fieldNote(dialog,area,scene.release,{type:"way",id});
     heading("Registro de origen");
     p((mm?mm/1000+" m en OSM":"Sin altura en OSM")+" · "+(levels?levels+" pisos":"Sin pisos registrados"));
     osm(id);
@@ -179,11 +181,16 @@ export function inspector(scene,terrain,rows,edits={},plan,pickShell) {
     if(!historical)proposal(dialog,scene,id);
     sources();
   }
-  function transit({id,version,kind,tags,stairs}){
+  function transit({id,version,kind,tags,stairs,sites=[]}){
     begin();
-    put("h2",(kind==="metro"?"Acceso al Metro":"Parada de bus")+(tags.ref?" · "+tags.ref:""));
+    const lift=tags.elevator==="yes" || tags.highway==="elevator";
+    put("h2",(lift?"Ascensor del Metro":kind==="metro"?"Acceso al Metro":"Parada de bus")+(tags.ref?" · "+tags.ref:""));
+    fieldNote(dialog,area,scene.release,{type:"node",id,version});
     if(tags.name)p(tags.name);
-    if(tags.elevator==="yes")p("Ascensor registrado en OSM. Funcionamiento sin verificar.");
+    if(lift){
+      p("Ascensor registrado en OSM. "+(tags.railway==="subway_entrance"?"Acceso etiquetado. ":"Vinculado por relación de estación. ")+"Ubicación interior o exterior y funcionamiento sin verificar.");
+      for(const [site,v,name] of sites)put("a",name,"https://www.openstreetmap.org/relation/"+site+"/history/"+v);
+    }
     if(stairs){
       osm(stairs.way);
       p(terrain?.nav.metro?.some(m=>m.node===id)?"Escalera descendente estimada. Interior sin modelar.":"Escalera vinculada en OSM. Descenso sin modelar en esta vista.");
@@ -202,6 +209,7 @@ export function inspector(scene,terrain,rows,edits={},plan,pickShell) {
     const candidates=nearby(scene,x,z,elevated?"bridge":kind);
     const k=kind||candidates[0]?.k||"land";
     put("h2",k==="stripe"?"Puente · demarcación central":title[k]||k);
+    fieldNote(dialog,area,scene.release,{type:"point",east:scene.origin[0]+x,north:scene.origin[1]-z,epsg:32719});
     if(k==="metro"||k==="lining"||k==="nosing"){
       const m=terrain.nav.metro.find(d=>candidates.some(c=>c.id===d.way));
       if(m)put("a","Metro · acceso "+m.ref+" · nodo "+m.node,"https://www.openstreetmap.org/node/"+m.node);

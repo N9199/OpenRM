@@ -26,12 +26,12 @@ with sync_playwright() as pw,tempfile.TemporaryDirectory() as tmp:
     p.goto(url+"#way=1179710949")
     p.locator("#record").tap()
     p.get_by_text("2024-01-01",exact=False).wait_for()
-    p.locator("#evidence summary").tap()
+    p.locator("#evidence .height-note summary").tap()
     for name,value in dict(observed="2026-12-25",metres="299.8",error="0.5",method="synthetic",
                            evidence="test only",rights="fixture only").items():
-        p.locator('#evidence [name="'+name+'"]').fill(value)
+        p.locator('#evidence .height-note [name="'+name+'"]').fill(value)
     with p.expect_download() as dl:
-        p.locator("#evidence form button").tap()
+        p.locator("#evidence .height-note form button").tap()
     sample=tmp/"sample.json"
     dl.value.save_as(sample)
     assert json.loads(sample.read_bytes())["height_mm"]==299800

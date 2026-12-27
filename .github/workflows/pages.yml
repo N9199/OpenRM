@@ -30,6 +30,8 @@ on:
       - "core/*.gz"
       - "core/snapshots.sha256"
       - "tests/pilot.py"
+      - "tests/field.py"
+      - "pipelines/field.py"
       - "pipelines/review.py"
       - "core/*.py"
       - "tests/review.py"
@@ -94,6 +96,7 @@ jobs:
           python -m playwright install chromium --only-shell
           OPENRM_SITE=_site python tests/layers.py
           python tests/pilot.py
+          python tests/field.py
       - uses: actions/upload-pages-artifact@v4
         with:
           path: _site

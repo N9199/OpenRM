@@ -180,19 +180,33 @@ def build(data,scene,nav,grade,emit,vertices,surface):
         # Shared corner mitres at both mouths avoid cracks on oblique entries.
         l,r=strip([a,*path,b],w)
         l,r=l[1:-1],r[1:-1]
-        y=min(height(q) for q in path)-drop
-        approach(ids[0],[a,path[0]],y,w,group,(l[0],r[0]))
-        approach(ids[0],[b,path[-1]],y,w,group,(r[-1],l[-1]))
-        for j in (0,-1):
-            quad("cheek",pt(l[j],y+drop-.3),pt(r[j],y+drop-.3),
-                 pt(r[j],height(r[j])+.15),pt(l[j],height(l[j])+.15))
-        record(ids[0],path,[y]*len(path),w,"passage",group)
+        # Bound the *whole* tunnel, including oblique outer corners. Each
+        # clipped terrain fragment is planar and attains its minimum at a
+        # vertex. Bound both ends of each roof panel by this minimum.
+        caps=[]
         for j in range(len(path)-1):
-            for h,kind in [(y+.18,"passage"),(y+drop-.3,"cheek")]:
-                quad(kind,pt(l[j],h),pt(r[j],h),pt(r[j+1],h),pt(l[j+1],h))
+            footprint=s.Polygon([l[j],r[j],r[j+1],l[j+1]])
+            caps.append(float(grade(surface(footprint)).min())-drop)
+        ys=[caps[0],*map(min,caps,caps[1:]),caps[-1]]
+        # A trial longitudinal grade limit preserves cover by only lowering.
+        for order in (range(1,len(path)),range(len(path)-2,-1,-1)):
+            for j in order:
+                k=j-order.step
+                ys[j]=min(ys[j],ys[k]+.10*np.linalg.norm(np.subtract(path[j],path[k])))
+        approach(ids[0],[a,path[0]],ys[0],w,group,(l[0],r[0]))
+        approach(ids[0],[b,path[-1]],ys[-1],w,group,(r[-1],l[-1]))
+        for j in (0,-1):
+            quad("cheek",pt(l[j],ys[j]+drop-.3),pt(r[j],ys[j]+drop-.3),
+                 pt(r[j],height(r[j])+.15),pt(l[j],height(l[j])+.15))
+        record(ids[0],path,ys,w,"passage",group)
+        for j,cap in enumerate(caps):
+            y,u=ys[j:j+2]
+            assert max(y,u)<=cap+1e-8
+            for h,kind in [(.17,"passage"),(drop-.3,"cheek")]:
+                quad(kind,pt(l[j],y+h),pt(r[j],y+h),pt(r[j+1],u+h),pt(l[j+1],u+h))
             for edge in (l,r):
                 a,b=edge[j:j+2]
-                quad("cheek",pt(a,y),pt(b,y),pt(b,y+drop),pt(a,y+drop))
+                quad("cheek",pt(a,y),pt(b,u),pt(b,u+drop-.3),pt(a,y+drop-.3))
     colors=dict(portal="909a9d",lip="f6ecd0",tread="dbcaac",nosing="f6ecd0",riser="97754c",metro="baaa90",lining="54676a",
                 cheek="a79b88",handrail="41555b",girder="827f75",parapet="7b888a",ramp="909a9d",passage="777f82")
     for k,points in batch.items():emit(k,np.array(points),colors[k])

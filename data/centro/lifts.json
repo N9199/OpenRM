@@ -1,0 +1,393 @@
+{
+  "source": "06280b91a08af809b75e2071b2de552dda33d8d75e5d0cf42e84dc6ac794f847",
+  "features": [
+    {
+      "area": "centro",
+      "type": "n",
+      "id": 1652791883,
+      "version": 6,
+      "tags": {
+        "addr:housenumber": "547",
+        "addr:street": "Huérfanos",
+        "highway": "elevator",
+        "name": "Ascensor Santa Lucía (closed)",
+        "tourism": "attraction",
+        "wheelchair": "no",
+        "wheelchair:description": "Ascensor hacia la cumbre pero preceden varios peldaños"
+      },
+      "path": [
+        [
+          -516.32,
+          341.01
+        ]
+      ],
+      "sites": []
+    },
+    {
+      "area": "costanera",
+      "type": "n",
+      "id": 4259250232,
+      "version": 5,
+      "tags": {
+        "elevator": "yes",
+        "level": "0",
+        "name": "Avenida Nueva Providencia",
+        "railway": "subway_entrance",
+        "ref": "B",
+        "wheelchair": "yes"
+      },
+      "path": [
+        [
+          390.87,
+          -62.15
+        ]
+      ],
+      "sites": [
+        {
+          "id": 7732947,
+          "version": 5,
+          "role": "",
+          "tags": {
+            "name": "Tobalaba (4)",
+            "public_transport": "stop_area",
+            "type": "public_transport"
+          }
+        },
+        {
+          "id": 7732949,
+          "version": 5,
+          "role": "",
+          "tags": {
+            "name": "Tobalaba (1)",
+            "public_transport": "stop_area",
+            "type": "public_transport"
+          }
+        }
+      ]
+    },
+    {
+      "area": "centro",
+      "type": "n",
+      "id": 4259466809,
+      "version": 3,
+      "tags": {
+        "elevator": "yes",
+        "highway": "elevator",
+        "name": "Sur",
+        "wheelchair": "yes"
+      },
+      "path": [
+        [
+          451.39,
+          142.28
+        ]
+      ],
+      "sites": [
+        {
+          "id": 6345237,
+          "version": 13,
+          "role": "",
+          "tags": {
+            "name": "Baquedano (1)",
+            "public_transport": "stop_area",
+            "type": "public_transport"
+          }
+        },
+        {
+          "id": 7732951,
+          "version": 8,
+          "role": "",
+          "tags": {
+            "name": "Baquedano (5)",
+            "public_transport": "stop_area",
+            "type": "public_transport"
+          }
+        }
+      ]
+    },
+    {
+      "area": "centro",
+      "type": "n",
+      "id": 4259498951,
+      "version": 3,
+      "tags": {
+        "elevator": "yes",
+        "name": "Sur",
+        "railway": "subway_entrance",
+        "wheelchair": "yes"
+      },
+      "path": [
+        [
+          -133.22,
+          444.23
+        ]
+      ],
+      "sites": [
+        {
+          "id": 6345301,
+          "version": 2,
+          "role": "",
+          "tags": {
+            "name": "Entradas Metro Universidad Católica",
+            "public_transport": "stop_area",
+            "type": "public_transport"
+          }
+        }
+      ]
+    },
+    {
+      "area": "centro",
+      "type": "n",
+      "id": 4263392128,
+      "version": 2,
+      "tags": {
+        "elevator": "yes",
+        "name": "Lastra",
+        "railway": "subway_entrance",
+        "ref": "A",
+        "wheelchair": "yes"
+      },
+      "path": [
+        [
+          -873.13,
+          -688.93
+        ]
+      ],
+      "sites": [
+        {
+          "id": 6354084,
+          "version": 2,
+          "role": "",
+          "tags": {
+            "name": "Entradas Metro Patronato",
+            "public_transport": "stop_area",
+            "type": "public_transport"
+          }
+        }
+      ]
+    },
+    {
+      "area": "centro",
+      "type": "n",
+      "id": 4270092437,
+      "version": 3,
+      "tags": {
+        "highway": "elevator",
+        "name": "Bustamante",
+        "ref": "B",
+        "wheelchair": "yes"
+      },
+      "path": [
+        [
+          599.7,
+          762.52
+        ]
+      ],
+      "sites": [
+        {
+          "id": 6364002,
+          "version": 3,
+          "role": "",
+          "tags": {
+            "name": "Entradas Metro Parque Bustamente",
+            "public_transport": "stop_area",
+            "type": "public_transport"
+          }
+        }
+      ]
+    },
+    {
+      "area": "centro",
+      "type": "n",
+      "id": 10889692367,
+      "version": 1,
+      "tags": {
+        "access": "customers",
+        "highway": "elevator"
+      },
+      "path": [
+        [
+          -678.46,
+          959.82
+        ]
+      ],
+      "sites": [
+        {
+          "id": 15845166,
+          "version": 1,
+          "role": "",
+          "tags": {
+            "access": "customers",
+            "fee": "yes",
+            "maxheight": "1.9",
+            "name": "Estacionamiento Saba Santa Rosa",
+            "opening_hours": "Mo-Su 07:00-24:00",
+            "parking": "underground",
+            "site": "parking",
+            "type": "site"
+          }
+        }
+      ]
+    },
+    {
+      "area": "costanera",
+      "type": "n",
+      "id": 11258537449,
+      "version": 1,
+      "tags": {
+        "highway": "elevator",
+        "wheelchair": "yes"
+      },
+      "path": [
+        [
+          -191.67,
+          187.28
+        ]
+      ],
+      "sites": []
+    },
+    {
+      "area": "costanera",
+      "type": "n",
+      "id": 11258537459,
+      "version": 1,
+      "tags": {
+        "highway": "elevator"
+      },
+      "path": [
+        [
+          -167.28,
+          383.47
+        ]
+      ],
+      "sites": []
+    },
+    {
+      "area": "centro",
+      "type": "n",
+      "id": 11888176439,
+      "version": 2,
+      "tags": {
+        "highway": "elevator",
+        "wheelchair": "yes"
+      },
+      "path": [
+        [
+          -572.71,
+          63.56
+        ]
+      ],
+      "sites": [
+        {
+          "id": 6364011,
+          "version": 3,
+          "role": "",
+          "tags": {
+            "name": "Entrada Metro Bellas Artes",
+            "public_transport": "stop_area",
+            "type": "public_transport"
+          }
+        }
+      ]
+    },
+    {
+      "area": "centro",
+      "type": "n",
+      "id": 13454772679,
+      "version": 1,
+      "tags": {
+        "access": "yes",
+        "highway": "elevator",
+        "level": "1;-1",
+        "wheelchair": "yes"
+      },
+      "path": [
+        [
+          -632.47,
+          718.09
+        ]
+      ],
+      "sites": []
+    },
+    {
+      "area": "centro",
+      "type": "w",
+      "id": 983717873,
+      "version": 3,
+      "tags": {
+        "access": "yes",
+        "highway": "elevator",
+        "indoor": "room",
+        "level": "0;1",
+        "lit": "yes",
+        "room": "elevator",
+        "surface": "paved"
+      },
+      "path": [
+        [
+          -148.49,
+          724.86
+        ],
+        [
+          -150.67,
+          726.57
+        ],
+        [
+          -150.06,
+          727.32
+        ],
+        [
+          -149.15,
+          728.44
+        ],
+        [
+          -147.03,
+          726.73
+        ],
+        [
+          -148.49,
+          724.86
+        ]
+      ],
+      "sites": []
+    },
+    {
+      "area": "centro",
+      "type": "w",
+      "id": 983717874,
+      "version": 2,
+      "tags": {
+        "access": "yes",
+        "highway": "elevator",
+        "indoor": "room",
+        "level": "0;1",
+        "lit": "yes",
+        "room": "elevator",
+        "surface": "paved"
+      },
+      "path": [
+        [
+          -147.03,
+          726.73
+        ],
+        [
+          -145.43,
+          728.69
+        ],
+        [
+          -147.53,
+          730.4
+        ],
+        [
+          -149.15,
+          728.44
+        ],
+        [
+          -147.03,
+          726.73
+        ]
+      ],
+      "sites": []
+    }
+  ]
+}

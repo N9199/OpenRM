@@ -12,7 +12,7 @@ export async function transitMarkers(T, scene, terrain, release, kinds) {
   for(const point of data.points){
     const {kind,x,z}=point;
     if(!kinds.includes(kind))continue;
-    const lift=point.tags.elevator==="yes";
+    const lift=point.tags.elevator==="yes" || point.tags.highway==="elevator";
     const ref=lift?"↕":point.tags.ref||"", key=kind+":"+ref;
     if(!materials.has(key)){
       const canvas=document.createElement("canvas");

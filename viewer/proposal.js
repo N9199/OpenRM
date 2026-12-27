@@ -1,7 +1,7 @@
 // Evidence leaves this browser only if its author shares the downloaded file.
 export function proposal(dialog,scene,id){
   const history=scene.reviews?.[id]||[];
-  const section=document.createElement("div");
+  const section=document.createElement("div");section.className="height-note";
   dialog.append(section);
   section.innerHTML=`
     <h3>Revisión de altura</h3>
