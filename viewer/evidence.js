@@ -143,7 +143,7 @@ export function inspector(scene,terrain,rows,edits={},plan,pickShell) {
     begin();
     const [id,name,mm,levels,,part]=row;
     put("h2",name||((part?"Parte ":"Edificio ")+id));
-    fieldNote(dialog,area,scene.release,{type:"way",id});
+    fieldNote(dialog,area,scene.release,{type:"way",id},[],scene);
     heading("Registro de origen");
     p((mm?mm/1000+" m en OSM":"Sin altura en OSM")+" · "+(levels?levels+" pisos":"Sin pisos registrados"));
     osm(id);
@@ -185,7 +185,7 @@ export function inspector(scene,terrain,rows,edits={},plan,pickShell) {
     begin();
     const lift=tags.elevator==="yes" || tags.highway==="elevator";
     put("h2",(lift?"Ascensor del Metro":kind==="metro"?"Acceso al Metro":"Parada de bus")+(tags.ref?" · "+tags.ref:""));
-    fieldNote(dialog,area,scene.release,{type:"node",id,version});
+    fieldNote(dialog,area,scene.release,{type:"node",id,version},[],scene);
     if(tags.name)p(tags.name);
     if(lift){
       p("Ascensor registrado en OSM. "+(tags.railway==="subway_entrance"?"Acceso etiquetado. ":"Vinculado por relación de estación. ")+"Ubicación interior o exterior y funcionamiento sin verificar.");
@@ -210,7 +210,7 @@ export function inspector(scene,terrain,rows,edits={},plan,pickShell) {
     const k=kind||candidates[0]?.k||"land";
     put("h2",k==="stripe"?"Puente · demarcación central":title[k]||k);
     fieldNote(dialog,area,scene.release,{type:"point",east:scene.origin[0]+x,north:scene.origin[1]-z,epsg:32719},
-      [...(k==="theatre"?[829530211]:["basin","rim"].includes(k)?[39925560]:[]),...candidates.map(c=>c.id)].map(id=>({type:"way",id})));
+      [...(k==="theatre"?[829530211]:["basin","rim"].includes(k)?[39925560]:[]),...candidates.map(c=>c.id)].map(id=>({type:"way",id})),scene);
     if(k==="theatre"){osm(829530211);p("Cubierta y pilares ilustrativos. Altura, interior y acceso sin verificar.");}
     if(k==="basin"||k==="rim"){osm(39925560);p("Fuente ornamental. Borde y nivel de agua estimados.");}
     if(k==="metro"||k==="lining"||k==="nosing"){

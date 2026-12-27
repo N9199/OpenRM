@@ -104,4 +104,4 @@ Snapshot of 27 December 2026. [Pilot guide and decisions](docs/pilot.md). The [t
 
 - FAU pilot shipped as a reversible interpretation. Compare with street views of the forecourt edge, entrance gates and vegetation. Check roof displacement against ground control before any footprint edits.
 - Review the 13 December Sentinel clusters against independent images. Extend coverage 140 m north with the neighbouring tile and compare more seasons. Verify source rights and look for newer flights via IDE Chile before adding SECTRA products.
-- Check phone JPEG and HEIC behaviour on real iOS photos. Keep location and camera identifiers out of exports. Consider local camera geometry only if the matching trial needs it.
+- Check phone JPEG and HEIC behaviour on real iOS photos. Keep location and camera identifiers out of exports. Validate the local camera preview with known control points, magnetic corrections, portrait images and real heading uncertainty.

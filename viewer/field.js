@@ -1,4 +1,5 @@
-import {captureDay} from "./capture.js";
+import {photoMap} from "./photo-map.js";
+import {capture} from "./capture.js";
 import {notebook,reviewer} from "./notebook.js";
 // Each exported submission is immutable. Its photo stays on the device.
 const properties={
@@ -11,7 +12,7 @@ const properties={
 const relations=["connects_to","crosses","above","adjacent_to"];
 const options=items=>Object.entries(items).map(([k,v])=>`<option value="${k}">${v}</option>`).join("");
 
-export function fieldNote(dialog,area,release,target,candidates=[]){
+export function fieldNote(dialog,area,release,target,candidates=[],scene){
   const panel=document.createElement("details");
   panel.className="field-note";
   panel.innerHTML=`
@@ -39,6 +40,7 @@ export function fieldNote(dialog,area,release,target,candidates=[]){
         <label>Vista <select name="viewpoint">${options({unknown:"Sin determinar",street:"Calle",window:"Ventana",rooftop:"Azotea",satellite:"Satélite",aerial:"Aérea"})}</select></label>
         <p>Marca dos esquinas por objeto o usa la imagen completa. El JSON solo incluye la huella, dimensiones y zonas. Guarda la foto aparte.</p>
         <canvas></canvas>
+        <div class="camera"></div>
         <button type="button" class="undo">Borrar selección</button>
       </div>
       <button type="button" class="reset" hidden>Quitar foto</button>
@@ -59,6 +61,7 @@ export function fieldNote(dialog,area,release,target,candidates=[]){
   const file=$("[type=file]"),canvas=$("canvas"),ctx=canvas.getContext("2d");
   const status=$("[role=status]"),add=$(".new"),save=$("[type=submit]");
   let photo=null,preview=null,first=null,box=null,ticket=0,busy=false;
+  let updateCamera;
   let serial=0,previous="",submission;
   const subjects=new Map(),rows=new Map();
   function refresh(){
@@ -79,6 +82,7 @@ export function fieldNote(dialog,area,release,target,candidates=[]){
   }
   function draw(){
     if(!preview)return;
+    updateCamera?.(box);
     ctx.putImageData(preview,0,0);
     const w=canvas.width,h=canvas.height;
     function mark(coords,color,name){
@@ -94,6 +98,7 @@ export function fieldNote(dialog,area,release,target,candidates=[]){
   }
   $(".undo").onclick=()=>{box=first=null;status.textContent="";draw();refresh();};
   $(".reset").onclick=()=>{
+    updateCamera=null;$(".camera").replaceChildren();
     ticket++;imageBlob=null;busy=false;file.value="";photo=preview=first=box=null;
     $(".photo").hidden=true;status.textContent="";refresh();
   };
@@ -101,6 +106,7 @@ export function fieldNote(dialog,area,release,target,candidates=[]){
     await decode(file.files[0]);changed();
   };
   async function decode(image){
+    updateCamera=null;$(".camera").replaceChildren();imageBlob=null;
     const token=++ticket;
     photo=preview=first=box=null;$(".photo").hidden=true;
     if(!image){busy=false;refresh();return;}
@@ -114,12 +120,14 @@ export function fieldNote(dialog,area,release,target,candidates=[]){
       canvas.width=Math.max(1,Math.round(width*scale));canvas.height=Math.max(1,Math.round(height*scale));
       ctx.drawImage(bitmap,0,0,canvas.width,canvas.height);bitmap.close();
       preview=ctx.getImageData(0,0,canvas.width,canvas.height);
-      const day=captureDay(bytes),use=$(".day");
+      const meta=capture(bytes),day=meta.day,use=$(".day");
       use.hidden=!day;
       use.textContent=day?"Usar fecha EXIF · "+day:"";
       use.onclick=day?()=>{form.elements.observed.value=day;changed();}:null;
       imageBlob=image;
       photo={type:"photo",sha256:Array.from(new Uint8Array(digest),n=>n.toString(16).padStart(2,"0")).join(""),width,height};
+      updateCamera=photoMap($(".camera"),area,scene,meta,photo);
+      updateCamera?.(null);
       status.textContent=width+" × "+height+" · foto local";
       $(".photo").hidden=false;busy=false;refresh();
     }catch{
@@ -182,6 +190,15 @@ export function fieldNote(dialog,area,release,target,candidates=[]){
     const s={label,id,box,block,more};
     subjects.set(id,s);$(".subjects").append(block);
     block.querySelector("legend").textContent=id+" · "+label;
+    if(updateCamera&&s.box){
+      const locate=document.createElement("button");
+      locate.type="button";locate.textContent="Ver rumbo de "+id;
+      locate.onclick=()=>{
+        updateCamera(s.box);
+        $(".camera").scrollIntoView({block:"center"});
+      };
+      block.append(locate);
+    }
     more.onclick=()=>appendRow(s);
     remove.onclick=()=>{
       for(const [i,row] of rows)if(row.subject===s)rows.delete(i);
