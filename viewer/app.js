@@ -1,9 +1,11 @@
+import { layers, shown } from "./layers.js";
 import * as T from "../vendor/three.module.min.js";
 import { OrbitControls } from "../vendor/OrbitControls.js";
 import { resolve, visible, colors } from "./model.js";
 const $ = (id) => document.getElementById(id);
 const data = await fetch("./data/costanera/scene.json").then((r) => r.json());
-const rows = visible(data.buildings);
+const rows = shown("buildings") ? visible(data.buildings) : [];
+let mountLayers;
 const key = "openrm:CO:" + data.release;
 let selected,
   edits = {},
@@ -42,6 +44,13 @@ function init3D() {
   const scene = new T.Scene(),
     camera = new T.PerspectiveCamera(44, 1, 1, 6000);
   const controls = new OrbitControls(camera, canvas);
+  mountLayers = () => layers(terrain?.model,
+    () => [...camera.position.toArray(), ...controls.target.toArray()],
+    view => {
+      camera.position.fromArray(view);
+      controls.target.fromArray(view, 3);
+      controls.update();
+    });
   controls.maxPolarAngle = Math.PI * 0.486;
   controls.maxDistance = 2300;
   controls.minDistance = 22;
@@ -191,6 +200,7 @@ function init3D() {
       bridge: [11, 0.7, "#8c939a"],
     };
     for (const [k, p] of data.ground) {
+      if (!shown(k)) continue;
       if (k === "park") base.polygon(p, -0.3, "#96bc83");
       else {
         if (k === "river") base.strip(p, 49, -0.1, "#b2aa91");
@@ -490,3 +500,5 @@ if (linked) {
   locate(center(0), center(1), resolve(linked, edits)[0], terrain?.bases[linked[0]][0]);
   inspect(linked);
 }
+
+mountLayers?.();

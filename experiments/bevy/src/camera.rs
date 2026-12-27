@@ -40,6 +40,14 @@ pub fn transform() -> Transform {
 }
 
 #[wasm_bindgen]
+pub fn current_view() -> Vec<f32> {
+    let orbit = VIEW.get();
+    let mut pose = orbit.transform().translation.to_array().to_vec();
+    pose.extend(orbit.target.to_array());
+    pose
+}
+
+#[wasm_bindgen]
 pub fn look_at(x: f32, y: f32, z: f32, tx: f32, ty: f32, tz: f32) {
     VIEW.set(Orbit::new(Vec3::new(x, y, z), Vec3::new(tx, ty, tz)));
 }

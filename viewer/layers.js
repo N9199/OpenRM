@@ -1,0 +1,75 @@
+// Layer choices travel with the URL. Camera state is only for the next reload.
+const names = {
+  buildings: "Edificios y partes", road: "Calles y avenidas", walk: "Vías peatonales",
+  park: "Parques", water: "Agua y canales", bridge: "Puentes",
+};
+const group = {major:"road", river:"water", canal:"water", rail:"bridge", girder:"bridge", stripe:"bridge"};
+const hidden = new Set(new URLSearchParams(location.search).get("hide")?.split(","));
+export const shown = kind => !Object.hasOwn(names, group[kind] ?? kind) || !hidden.has(group[kind] ?? kind);
+
+export function layers(model, camera, restore) {
+  const key = "openrm:nextView";
+  try {
+    const saved = JSON.parse(sessionStorage.getItem(key));
+    sessionStorage.removeItem(key);
+    if (saved?.url === location.href && saved.view.length === 6 && saved.view.every(Number.isFinite)) {
+      restore(saved.view);
+      for (const b of document.querySelectorAll("nav button")) {
+        if (!document.querySelector("#view")) b.classList.toggle("active", b.id === saved.preset);
+        else b.setAttribute("aria-pressed", b.id === saved.preset);
+      }
+    }
+  } catch {}
+  const bevy = !!document.querySelector("#view");
+  const host = document.createElement("div");
+  const root = host.attachShadow({mode:"open"});
+  root.innerHTML = `
+    <style>
+      *{box-sizing:border-box;font: 15px system-ui;color:#103c41}
+      button,select{cursor:pointer;background:#fffef7;border:0;border-radius:12px;font-weight:650;padding:11px 14px}
+      #open{position:fixed;z-index:4;box-shadow:0 3px 14px #12374725;${bevy?"top:10px;right:10px":"right:24px;top:94px"}}
+      @media(max-width:740px){#open{${bevy?"top:137px;":"left:10px;right:auto;top:116px;"}font-size:13px}}
+      dialog{border:none;border-radius:20px;padding:20px;background:#fffef7;width:min(340px,94vw);max-height:90dvh;overflow:auto}
+      dialog::backdrop{background:#09293166}
+      h2{font-size:22px;font-weight:700;margin:0 0 12px}
+      label,footer{display:flex;align-items:center;justify-content:space-between;min-height:44px}
+      label{border-bottom:1px solid #dce6df}
+      select{background:#e2efe9;font-size:16px}
+      input{accent-color:#11675e;width:21px;height:21px}
+      p,a{font-size:13px;line-height:1.4}
+      #apply{background:#125357;color:white}
+    </style>
+    <button id="open" aria-haspopup="dialog"></button>
+    <dialog aria-labelledby="title"><h2 id="title">Capas</h2>
+    <label>Terreno<select><option value="">Plano</option><option>GEDTM30</option><option>ANADEM</option></select></label>
+    ${Object.entries(names).map(([id,name])=>`<label>${name}<input type="checkbox" value="${id}" ${shown(id)?"checked":""}></label>`).join("")}
+    <p>Elige una superficie. Los dos modelos usan el mismo cauce estimado. Al aplicar se recarga la vista.</p>
+    <p><a href="${new URL("../experiments/terrain/",import.meta.url)}">Fuentes y uso no comercial del perfil del río</a></p>
+    <footer><button id="cancel">Cancelar</button><button id="apply">Aplicar</button></footer></dialog>`;
+  document.body.append(host);
+  const dialog = root.querySelector("dialog"), select = root.querySelector("select");
+  const open = root.querySelector("#open");
+  open.textContent = "Capas · " + (model || "Plano");
+  open.onclick = () => {
+    select.value = model || "";
+    for (const input of root.querySelectorAll("input")) input.checked = shown(input.value);
+    dialog.showModal();
+  };
+  root.querySelector("#cancel").onclick = () => dialog.close();
+  root.querySelector("#apply").onclick = () => {
+    const url = new URL(location.href);
+    const off = [...root.querySelectorAll("input:not(:checked)")].map(i=>i.value);
+    for (const [k,v] of [["terrain",select.value],["hide",off.join(",")]]) {
+      if (v) url.searchParams.set(k,v);
+      else url.searchParams.delete(k);
+    }
+    if (off.includes("buildings")) url.hash = "";
+    dialog.close();
+    if (url.href === location.href) return;
+    const preset = document.querySelector('nav .active,nav [aria-pressed="true"]')?.id;
+    try {
+      sessionStorage.setItem(key, JSON.stringify({url:url.href, view:Array.from(camera()), preset}));
+    } catch {}
+    location.assign(url);
+  };
+}

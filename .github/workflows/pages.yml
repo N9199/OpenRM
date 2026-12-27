@@ -13,6 +13,7 @@ on:
       - "vendor/**"
       - "data/costanera/**"
       - "tests/scene.py"
+      - "tests/layers.py"
   workflow_dispatch:
 
 permissions:
@@ -35,7 +36,7 @@ jobs:
           python3 tests/scene.py
           mkdir -p _site/{viewer,vendor,data/costanera}
           cp index.html _site/
-          cp viewer/{app.js,model.js,style.css} _site/viewer/
+          cp viewer/{app.js,layers.js,model.js,style.css} _site/viewer/
           cp vendor/{OrbitControls.js,three.core.min.js,three.module.min.js,THREE-LICENSE} _site/vendor/
           cp data/costanera/scene.json _site/data/costanera/
       - uses: actions/setup-python@v6
@@ -52,6 +53,11 @@ jobs:
           cp "$t"/generated/{ANADEM,GEDTM30}.{bin,json,heights} "_site/$t/generated/"
           echo '<a href="../">Fuentes y licencias · Kimen solo para uso no comercial con atribución</a>' > "_site/$t/generated/index.html"
       - uses: ./.github/actions/build-bevy
+      - name: Check mobile layer switching in both engines
+        run: |
+          python -m pip install playwright==1.62.0
+          python -m playwright install chromium --only-shell
+          python tests/layers.py
       - name: Stage the Bevy experiment separately
         run: |
           dest=_site/experiments/bevy

@@ -260,9 +260,11 @@ def compile_mesh(model, groups):
         return crest + (sample(xy) - crest) * blend + lifts[kind]
 
     stream = []
+    ranges = []
 
     def emit(kind, xyz):
         xyz = np.asarray(xyz).reshape(-1, 9)
+        ranges.append([kind, len(xyz)])
         rgb = (np.array(list(bytes.fromhex(colors[kind]))) / 255) ** 2.2
         stream.append(np.column_stack((xyz, np.tile(rgb, (len(xyz), 1)))))
 
@@ -286,7 +288,7 @@ def compile_mesh(model, groups):
     result.tofile(out / (model + ".bin"))
     (out / (model + ".json")).write_text(
         json.dumps(
-            {"release": scene["release"], "side": len(grid), "triangles": len(result)},
+            {"release": scene["release"], "side": len(grid), "triangles": len(result), "ranges": ranges},
             separators=(",", ":"),
         )
     )

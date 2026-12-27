@@ -1,3 +1,4 @@
+import { shown } from "../../viewer/layers.js";
 // Only loaded for an explicit terrain comparison.
 export async function load(model, scene) {
   if (!["GEDTM30", "ANADEM"].includes(model)) throw Error("Unknown terrain");
@@ -25,6 +26,18 @@ export async function load(model, scene) {
     const mid = Math.floor(h.length / 2);
     bases[id] = [(h[mid] + h[Math.floor((h.length-1)/2)]) / 2, h[0] - 0.6];
   }
+  // Compact the disposable triangle buffer before either engine uploads it.
+  const floats = new Float32Array(bytes);
+  let read = 0, write = 0;
+  for (const [kind, count] of meta.ranges) {
+    const end = read + count * 12;
+    if (shown(kind)) {
+      if (write !== read) floats.copyWithin(write, read, end);
+      write += end - read;
+    }
+    read = end;
+  }
+  if (read !== floats.length) throw Error("Invalid surface ranges");
   const link = document.createElement("a");
   link.textContent = "‹ " + model + " · Fuentes · No comercial";
   link.href = new URL("./", import.meta.url);
@@ -33,8 +46,8 @@ export async function load(model, scene) {
   if (caption) caption.replaceChildren(link);
   else document.querySelector("header").append(link);
   return {
-    surface: new Float32Array(bytes),
-    bases,
+    surface: floats.subarray(0, write),
+    model, bases,
     river: [-398, 24, 39, -340, -4, -27],
   };
 }

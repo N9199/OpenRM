@@ -35,3 +35,11 @@ Snapshot of 27 December 2026. The [terrain comparison](experiments/terrain/READM
 - [x] Bevy touch controls, camera presets, picking and links on the flat pilot.
 - [x] Extract the 2017 historical profile and compare GEDTM30 against ANADEM.
 - [x] Compile and exercise a shared local terrain mesh in both renderers.
+
+## Integrated pilot · 27 December 2026
+
+- [x] Choose one ground surface and toggle six display groups in both WebGL viewers. Keep the measured profiles and schematic channel tied to the terrain.
+- [ ] Expose source date, confidence and evidence links for individually picked surface features. Connect the historical selector and review results to the inspector.
+- [ ] Test a complete correction cycle from field evidence through review, journal entry, rebuild and comparison with the prior release.
+- [ ] Evaluate transit, curb observations and unmatched building candidates independently before adding them as dated overlays.
+- [ ] Compare live layer updates with the current reload on iPhone, including peak memory and viewpoint drift.

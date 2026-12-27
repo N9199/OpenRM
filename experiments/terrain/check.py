@@ -17,6 +17,8 @@ def read(name):
     heights = np.fromfile(stem.with_suffix(".heights"), dtype="<f4")
     assert heights.size == meta["side"] ** 2 and np.isfinite(heights).all()
     mesh = np.fromfile(stem.with_suffix(".bin"), dtype="<f4").reshape(-1, 12)
+    assert sum(count for _, count in meta["ranges"]) == len(mesh)
+    assert {"bridge","water","park","walk","road","land"} <= {k for k,_ in meta["ranges"]}
     assert len(mesh) == meta["triangles"] and np.isfinite(mesh).all()
     assert ((0 <= mesh[:, 9:]) & (mesh[:, 9:] <= 1)).all()
     return mesh

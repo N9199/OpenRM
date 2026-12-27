@@ -183,6 +183,7 @@
     </p>
   </footer>
   <script type="module">
+    import { layers, shown } from "../../viewer/layers.js";
     import { visible, resolve, colors } from "../../viewer/model.js";
     const status = document.querySelector("#status");
     const range = document.querySelector("input");
@@ -303,6 +304,7 @@
         api.look_at(x - d * 0.56, y + d * 0.6, z + d * 0.7, x, y, z);
         inspect(linked);
       } else preset(terrain ? "river" : "home");
+      layers(terrain?.model, () => api.current_view(), view => api.look_at(...view));
       nav.hidden = false;
       document.querySelector("label").hidden = true;
 
@@ -393,7 +395,7 @@
         r.json(),
       );
       if (data.version !== 1) throw Error("Versión de escena incompatible");
-      const rows = visible(data.buildings);
+      const rows = shown("buildings") ? visible(data.buildings) : [];
       const blocks = rows.map((r) => [r[4], ...resolve(r, {})]);
       if (!supportsGL()) {
         mapFallback(blocks, data.ground);
@@ -414,7 +416,7 @@
         }
         controls(api, rows, terrain);
         status.textContent = blocks.length + " registros · WebGL 2";
-        api.start(JSON.stringify({ blocks, ground: terrain ? [] : data.ground }), terrain?.surface);
+        api.start(JSON.stringify({ blocks, ground: terrain ? [] : data.ground.filter(([kind]) => shown(kind)) }), terrain?.surface);
       }
     } catch (error) {
       if (!String(error).includes("Using exceptions for control flow")) {

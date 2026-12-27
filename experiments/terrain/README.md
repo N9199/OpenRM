@@ -30,3 +30,9 @@ Decision, 27 December 2026. Publish the comparison for noncommercial viewing. Ke
 * © [OpenStreetMap contributors](https://www.openstreetmap.org/copyright), ODbL. Scene 2026-12-25.
 * MOP, DOH and Instituto Nacional de Hidráulica, Modelación Hidráulica Numérica en 2D y 3D para el Proyecto Mapocho Pedaleable, Región Metropolitana (2017), [Kimen 25855](https://repositoriodirplan.mop.gob.cl/biblioteca/handle/20.500.12140/25855). Table 3 and Figures 22, 29 and 35 adapted for [noncommercial use with attribution](https://repositoriodirplan.mop.gob.cl/condiciones-de-uso/).
 * Ho and Hengl (2025), [GEDTM30 v1.2](https://doi.org/10.5069/G9BV7DT1) and Agência Nacional de Águas e Saneamento Básico (2025), [ANADEM](https://doi.org/10.5069/G9736P4G). Distributed by OpenTopography under [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). Cropped, filtered, resampled and blended with channel profiles.
+
+## Layer selection
+
+In either WebGL viewer, open **Capas**. Choose one elevation hypothesis (flat, GEDTM30 or ANADEM). Two coincident meshes would hide each other where the estimates disagree. The channel cut belongs to the ground. Hiding water reveals the bed. Hiding bridge structures leaves the approach grading in place.
+
+The compiler records sequential [kind, triangle count] ranges in display order. Both viewers filter these before upload. Visibility reduces submitted geometry, with the full selected terrain buffer still transferred. Flat views filter the scene directly. Applying changes reloads the page so Bevy can rebuild its single batch. The URL retains the terrain and hidden groups. Same-tab session storage carries the camera across that reload when available. The original observations and the local height overrides remain unchanged.
