@@ -9,7 +9,7 @@ document.title='OpenRM · Escáner local';
  document.body.replaceChildren();
 const root=document.body.attachShadow({mode:'open'});
 root.innerHTML=`<style>
-:host{position:fixed;inset:0;overflow:auto;background:#f5f4ed;color:#183c38;font:15px system-ui}
+:host{display:block;min-height:100svh;background:#f5f4ed;color:#183c38;font:15px system-ui}
 *{box-sizing:border-box}article{max-width:620px;margin:auto;padding:18px 14px 48px}
 header,.row{display:flex;align-items:center;gap:8px}header{justify-content:space-between}
 small{font-weight:700;letter-spacing:.08em;color:#12735f}h1{font-size:26px;margin:10px 0}
