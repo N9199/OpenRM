@@ -169,3 +169,26 @@ Compare surfaces(reconstruct(packet)) with reviewSurfaces(assess(packet, priors)
 | Matched panels | 0 | 0 |
 
 One view contributed both types. Surviving groups frequently depict fences. Group counts depend on a minimum of three spans. They do not measure accuracy or count unique objects. Both flights lack scale. The gated stairs, court depression, elevated connections and canopy remain unresolved. No city update. Keep this set for regression only.
+
+### Shared views and relative patches · 28 December 2026
+
+The original survey still runs by default. The opt-in [280-point](https://n9199.github.io/OpenRM/?survey=1&sparse=1) and [600-point](https://n9199.github.io/OpenRM/?survey=1&sparse=3) scanners keep separate IndexedDB stores. Clear each mode separately. The existing file cap, one-image queue, visibility pause, deduplication and local-only save apply. Each packet contains signed lines plus base64 records of two little-endian uint16 coordinates and 192 bits of upright comparisons. Do not upload them. Repeated textures, text, faces and identifiers may generate linkable descriptors. No semantic redaction. No GPS or timestamps required. The local digest order is not chronological.
+
+Run from the repository root on private data. Keep outputs outside the repository. Never merge duplicate camera frames from two modes.
+
+```sh
+uv run --with numpy --with scipy --with opencv-python-headless experiments/field/route.py /private/scan.json > /private/result.json
+uv run --with numpy --with scipy --with opencv-python-headless tests/route_review.py
+node tests/sparse.mjs
+```
+
+The output separates baseline decisions, interrupted patterns, supported transforms, rejected alternatives and relative patches. Use compareRoute from [route.mjs](route.mjs) to get the two arrays of review groups. For kind plane use drawPatch(THREE, group), otherwise drawGroup in surfaces.mjs. Plane coordinates refer to the first camera in each ordered pair at unit perpendicular distance. No stitching or city writes. Retain the export order for exact replays as the descriptor ratio test and holdout are directional.
+
+- [Pair matcher](sparse_pairs.py) tests every pair, reciprocal binary matches and a held-out symmetric transfer check. Offline quadratic cost is acceptable for a private route trial. It is unsuitable for city-wide search. The training fit excludes the test points, but the acceptance filter uses their results.
+- [Relative planes](patches.py) decompose the calibrated homography, rejecting nonpositive depth, ambiguous normals, translation/distance below 0.05, grazing angles and normal swings over 20° under subset deletion. Require at least three signed lines with overlapping projections. The match hull may cross sky or adjacent surfaces. Scale, uniformity and object identity remain unresolved.
+- [Visible strips](interruptions.py) detect repeated edges locally. Narrow strips require dark spans on both sides. Tread width is a display convention. A crossing also passed. Treat all of these as hypotheses.
+- Coarse 8×8 and 16×16 relative depth grids come from accepted plane fits, downstream of matching. One byte per cell, zero for unknown. Encoding is 128 plus 64 times the depth deviation from mean vertex depth divided by the longer XY extent, clamped to 1–255. Cell bytes exclude reference dimensions and transport overhead. These are private, with neither person masking nor an anonymity guarantee.
+
+Development replay using the same 168 unique local JPEG conversions as the prior experiment. Three scales returned 14 candidate pairs among 14,028 comparisons. The 19 participating views included 119 passing test correspondences of 181 in accepted pairs. Two GAM patches, 14 and 19 shared lines, survived. One scale retained eight pairs and the same two patch locations. The two 8×8 grids reproduced fitted normal directions to within 0.15° given the patch extents. This checks quantization only. A local linkage probe used the first 32 fine-scale descriptors to vote by nearest Hamming neighbor against all non-fine scales. 37 of 168 captures were unique correct winners.
+
+The extra worker medians for one and three scales were 60 and 68 ms, p95 86 and 158 ms in desktop Chromium. Added base64 payloads were 10,456 and 22,400 bytes per frame. iPhone performance is unknown. The unconstrained three-scale review changed drawable views from 11 to 16 including a known crossing error. Outside the plaza, 5 became 10 including that error. One new stair observation probably repeats a previously detected flight. These are development results without independent scene labels.

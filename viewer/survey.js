@@ -2,6 +2,8 @@ import {capture} from './capture.js';
 import {openPhoto} from './heif.js';
 
 // Only the worker receives the reduced pixels. No fetch, upload or service worker.
+const levels=Number(new URLSearchParams(location.search).get('sparse'));
+const sparse=levels===1||levels===3;
 const root=document.body.attachShadow({mode:'open'});
 document.title='Relieve · Observaciones locales';
 root.innerHTML=`<style>
@@ -15,6 +17,10 @@ main{max-width:640px;margin:5vh auto;padding:20px}button,input{font:inherit;max-
 <small>Se guardan en este navegador trazos, dimensiones, focal equivalente si existe y una huella local para evitar duplicados. Al volver, selecciona las mismas fotos. El navegador puede eliminar datos locales. Los trazos pueden identificar lugares.</small>
 <button id=save>Guardar copia privada</button> <button id=clear>Borrar datos locales</button>
 <p>La copia incluye todas las observaciones guardadas, sin huellas, nombres, fechas, coordenadas ni imágenes. No la publiques.</p></main>`;
+if(sparse){
+ root.querySelector('h1').textContent='Rasgos compartidos · '+(levels===1?280:600);
+ root.querySelector('small').prepend('Incluye descriptores que permiten vincular fotos y reconocer lugares. Esta colección privada se guarda y borra por separado. ');
+}
 const $=s=>root.querySelector(s), input=$('input');
 let stop=false,busy=true,offset=0;
 function state(){
@@ -25,7 +31,7 @@ function state(){
 }
 state();
 const db=await new Promise((resolve,reject)=>{
- const r=indexedDB.open('openrm-geometry-1',1);
+ const r=indexedDB.open(sparse?'openrm-sparse-1-'+levels:'openrm-geometry-1',1);
  r.onupgradeneeded=()=>r.result.createObjectStore('frames');
  r.onsuccess=()=>resolve(r.result);r.onerror=()=>reject(r.error);
 }).catch(()=>null);
@@ -46,7 +52,7 @@ function scan(image,worker){
  return new Promise((resolve,reject)=>{
    worker.onmessage=e=>e.data.error?reject(Error('Análisis fallido')):resolve(e.data.record);
    worker.onerror=()=>reject(Error('No se pudo iniciar el análisis'));
-   worker.postMessage({width:image.width,height:image.height,data:image.data},[image.data.buffer]);
+   worker.postMessage({levels,width:image.width,height:image.height,data:image.data},[image.data.buffer]);
  });
 }
 async function one(file,worker){
@@ -77,7 +83,7 @@ async function run(count){
  stop=false;busy=true;state();
  let worker,failed=0;
  try{
-   worker=new Worker(new URL('./scan-worker.js',import.meta.url),{type:'module'});
+   worker=new Worker(new URL(sparse?'./sparse-worker.js':'./scan-worker.js',import.meta.url),{type:'module'});
    while(!stop&&!document.hidden&&offset<input.files.length&&count-->0){
      $('#msg').textContent='Foto '+(offset+1)+' de '+input.files.length;
      try{if(!await one(input.files[offset],worker))break}
@@ -101,7 +107,7 @@ if(db&&crypto.subtle){
  $('#save').onclick=async()=>{
    const records=await store(s=>s.getAll());
    const a=document.createElement('a');
-   a.href=URL.createObjectURL(new Blob([JSON.stringify({schema:'openrm.lines.1',records})],{type:'application/json'}));
+   a.href=URL.createObjectURL(new Blob([JSON.stringify({schema:sparse?'openrm.sparse.1':'openrm.lines.1',records})],{type:'application/json'}));
    a.download='observaciones-privadas.json';a.click();
    setTimeout(()=>URL.revokeObjectURL(a.href),30000);
  };

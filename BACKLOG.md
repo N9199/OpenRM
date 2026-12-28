@@ -3,6 +3,8 @@
 Snapshot of 27 December 2026. [Pilot guide and decisions](docs/pilot.md). The [terrain comparison](experiments/terrain/README.md) uses existing evidence. No outreach has been sent. Resume here when a source arrives, when a task below needs better evidence, or before adding a new source.
 
 ## Camera poses · 28 December 2026
+- [x] [Benchmark generic matches, relative planes, interrupted rows and coarse tiles on the entire route](experiments/field/README.md#shared-views-and-relative-patches--28-december-2026).
+- [ ] Separate road markings from treads using independent side profiles and visibility. Split mixed GAM supports and test plane consistency across three cameras. Benchmark native iPhone scans and redaction before considering any transfer.
 - [x] [Run both sparse detectors across the full route and compare the procedural outputs](experiments/field/README.md#whole-route-sparse-replay--28-december-2026).
 - [ ] Distinguish foreground fences from supports and recover interrupted stair rows behind bars. Test short flights, ramps and court edges separately. Track lost valid outputs as well as rejected clutter.
 - [x] [Freeze the detector, check multi-view bearings and propagate withheld scale through review geometry](experiments/field/README.md#constrained-plaza-replay--28-december-2026).
