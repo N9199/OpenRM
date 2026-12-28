@@ -126,3 +126,30 @@ Each hypothesis references a zero-based export index. For example `{"rowY":{"0":
 The detector fits reciprocal square-root spacing of at least six sign-consistent edges. It infers two connected levels under a regular-flight assumption. A nearby screen is image adjacency only. The optional rise uses a floor vanishing point, a bottom seam, 1.6 m camera height and fallback 26 mm equivalent. Omit-one fits expose sensitivity. Tread width, wall extrusion, thickness and panel depth are display conventions. Reciprocal strip and vertical-edge matches propose a shared panel, without reading signage or proving function. Uprights are image-plane evidence only. No automatic occlusion order, load-bearing claim, ramp reconstruction, station depth or geographic placement.
 
 Development replay, with hand-tuned detector rules and zero per-image annotations at inference: 18 full-resolution locally converted JPEGs. One plaza flight returned 11 of 12 previously guided rows within 2 px, median absolute error 0.28 px for matches. One known panel pair recovered. A separate flight was missed. Outdoor rise 1.83 m changed to 1.09 m through a different resize path. A wider 168-thumbnail check proposed four stair views and one panel pair. The same photos informed tuning, and the wider set lacks complete labels. These are regression observations, not survey accuracy. No private records in this repository.
+
+### Constrained plaza replay · 28 December 2026
+
+The scanner remains unchanged. [Assessment](constrained.py) uses line records alone for structural tests. Optional camera priors are a separate, private JSON list in export order. Each entry is null or [east metres, south metres, yaw degrees clockwise from north] in a common local plane. Use headings corrected to the local grid. The browser export has no pose keys. Skip poses unless record alignment is known. No automatic upload or geographic update.
+
+Retain the frozen detector and its raw hypotheses. Require overlapping signed edges around dark spans and test paired short edges near treads separately. Neither test establishes function. For stairs fit vertical convergence and roll from long lines. Withhold metric display for missing cues, inconsistent orientations or sensitive floor estimates. A conditional result still assumes regular steps and camera height. [Review surfaces](review-surfaces.mjs) wraps the old generator for the new schema, decouples unit geometry from withheld dimensions and propagates status to parts. Isolated shapes are for review only.
+
+Associate sign panels by reciprocal pair matches across views, requiring complete cycles without duplicate views. Intersect side and centre bearings independently. Reject parallax below 5°, negative depths, large bearing residuals, unstable leave-one-out fits and off-centre intersections. With three or more compatible views, jointly fit yaw corrections and landmarks with fixed camera positions and soft priors. Horizontal pinhole approximation only. The local pose graph can have shared errors. Status is a heuristic decision, never a calibrated probability. Review original pair proposals alongside the track decisions.
+
+Run from the repository root with NumPy and SciPy installed. Replace paths with private paths outside the repository. Record the printed digest separately before obtaining labels. Hashes detect changes, without establishing independent custody.
+
+```sh
+sha256sum -c experiments/field/{baseline,candidate}.sha256
+python tests/field_constrained.py
+python tests/field_challenge.py
+node tests/review-surfaces.mjs
+python experiments/field/holdout.py freeze /private/prediction.json /private/observations.json
+python experiments/field/holdout.py score /private/prediction.json SAVED_DIGEST /private/labels.json
+```
+
+Optionally append the aligned pose file to freeze. Outputs are exclusive-create. For display pass the prediction field to reviewSurfaces. Use the earlier labels format with optional riseM indexed by record and uprights mapping labelled views to lists of [left, top, right, bottom] boxes at scanner resolution. Empty lists mean surveyed negatives for the target class. Greedy matching uses intersection over union ≥0.30. Label panel pairs exhaustively for the selected packet. Pair scoring concerns the baseline proposals, not 3D track accuracy. Use a new visit, independent metric references and separately labelled negatives. Keep all frames of a capture together, including resized variants. Do not tune on the new visit before scoring.
+
+Development observations on two resize paths from the same photos:
+
+- Both retained 11/12 marked stair edges. Both outdoor heights were withheld. One was sensitive to omitting floor lines (0.53 m shift), the other had a 35 px horizon conflict. Two possible posts on one path disappeared on the other.
+- On the main pass 11 canopy-area spans became nine paired candidates. Four unrelated spans in the negative view became zero, with one survivor on the second pass. The lift panel centre had 0.25° parallax with existing pose priors. No position was adopted.
+- Frozen synthetic challenge with four cameras, ideal panel projections, exact centres and noisy headings: 100/100 wide sets accepted, median centre error 0.150 → 0.138 m on the same sets. Zero of 100 narrow sets accepted. This tests geometry in isolation. Independent street validation is pending.
