@@ -1,0 +1,13 @@
+import assert from 'node:assert/strict';
+import {extract} from '../viewer/primitives.js';
+import {surfaces} from '../experiments/field/surfaces.mjs';
+const width=160,height=160,data=new Uint8ClampedArray(width*height*4).fill(255);
+for(let x=40;x<120;x++) for(let y=40;y<64;y++) data.set([10,60,120,255],4*(y*width+x));
+const frame=extract({width,height,data});
+assert.equal(frame.blue.length,1);
+assert(frame.lines.length>=4);
+assert.deepEqual(Object.keys(frame).sort(),['blue','dark','h','lines','w']);
+const f={span:[10,100],rows:[[10],[20],[30]],screens:[],metric:null};
+const [g]=surfaces({schema:'openrm.hypotheses.1',views:[{flight:f,uprights:[]}],links:[]});
+assert.equal(g.parts.length,3);
+assert.equal(g.parts.at(-1).size[1],1);

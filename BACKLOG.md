@@ -3,6 +3,8 @@
 Snapshot of 27 December 2026. [Pilot guide and decisions](docs/pilot.md). The [terrain comparison](experiments/terrain/README.md) uses existing evidence. No outreach has been sent. Resume here when a source arrives, when a task below needs better evidence, or before adding a new source.
 
 ## Camera poses · 28 December 2026
+- [x] [Benchmark local sparse observations and automatic plaza hypotheses](experiments/field/README.md#local-sparse-survey--28-december-2026).
+- [ ] Measure native iPhone HEIC memory and interruptions. Freeze rules before a second independently scaled plaza capture. Resolve repeated structures, rails and cross-view floor registration before map adoption.
 - [x] [Compare the opt-in Three.js plaza, lift, stair and ramp loop](docs/centro.md#universidad-católica-outdoor-plaza-trial--28-december-2026).
 - [ ] Verify ramp and lower lift access, canopy extent and plaza elevations against additional field controls. Retain the baseline until confirmed.
 - [x] [Test contextual matches, post occlusion, joint plaza fit and map checks](experiments/field/README.md#contextual-plaza-experiment--28-december-2026).

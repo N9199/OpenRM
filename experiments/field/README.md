@@ -105,3 +105,24 @@ Keep original picks, semantic associations, metric hypotheses, visibility decisi
 - The lift produced 169 of 179 mutual candidates within 3 px on a shared plane. Transfer from lower to upper regions alone had median error 6.34 px. A cross-view identity is plausible while physical dimensions remain uncertain.
 - Searching around twelve marked rows and six post regions excluded 41 samples by depth order. Right-side median vertical error changed from 1.16 to 0.80 px across 580 guided samples, with a remaining post disagreement near 30 px. Rows share image evidence. Treat these as internal consistency checks.
 - The outdoor drop is about 1.9 m at 1.6 m eye height, spanning 1.46–2.39 m across a pitch and height sweep. Treating the mapped stair segment as the run implies 2.28 m. The GAM corner check retains roughly six degrees of error. Keep both scale hypotheses experimental and separate from any underground station depth.
+
+### Local sparse survey · 28 December 2026
+
+Open [the opt-in scanner](https://n9199.github.io/OpenRM/?survey=1) in a secure browser. Select one site per clean store. Process one photo or up to four, pause between files, reselect after reload. IndexedDB retains only the observations and a local SHA-256 deduplication key. Browser eviction can lose this cache. Clearing deletes all scanner records. Export is manual, includes all cached observations in digest order and omits keys, names, poses, time and images. Sparse outlines can identify a site. Keep the file private. No upload service.
+
+Native orientation and decode can still consume full image memory. Input is capped at 48 MiB encoded. Downsample once to 640 px long side, release decoder, transfer RGBA to a worker and checkpoint one record per transaction. This trial needs only signed lines, dark spans, blue regions and optional equivalent focal length. No dense matching or model on the phone. On unsupported HEIC decoders use a local conversion. Failures can be retried by reselecting.
+
+From the repository root run locally or in an authorized private environment:
+
+```sh
+uv run --with numpy experiments/field/automatic.py observations.json > hypotheses.json
+python3 experiments/field/score.py hypotheses.json labels.json
+uv run --with numpy tests/automatic.py
+node tests/primitives.mjs
+```
+
+Each hypothesis references a zero-based export index. For example `{"rowY":{"0":[80,91,103]},"tolerance":2,"panelPairs":[[1,2]]}` scores vertical pixel midpoints and known view pairs after inference. The labels never enter reconstruction. Import surfaces and drawGroup from [surfaces.mjs](surfaces.mjs) and call drawGroup(THREE, group) per returned group. Keep separate coordinate systems. No scene patch or collision update.
+
+The detector fits reciprocal square-root spacing of at least six sign-consistent edges. It infers two connected levels under a regular-flight assumption. A nearby screen is image adjacency only. The optional rise uses a floor vanishing point, a bottom seam, 1.6 m camera height and fallback 26 mm equivalent. Omit-one fits expose sensitivity. Tread width, wall extrusion, thickness and panel depth are display conventions. Reciprocal strip and vertical-edge matches propose a shared panel, without reading signage or proving function. Uprights are image-plane evidence only. No automatic occlusion order, load-bearing claim, ramp reconstruction, station depth or geographic placement.
+
+Development replay, with hand-tuned detector rules and zero per-image annotations at inference: 18 full-resolution locally converted JPEGs. One plaza flight returned 11 of 12 previously guided rows within 2 px, median absolute error 0.28 px for matches. One known panel pair recovered. A separate flight was missed. Outdoor rise 1.83 m changed to 1.09 m through a different resize path. A wider 168-thumbnail check proposed four stair views and one panel pair. The same photos informed tuning, and the wider set lacks complete labels. These are regression observations, not survey accuracy. No private records in this repository.
