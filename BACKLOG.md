@@ -166,6 +166,8 @@ Snapshot of 27 December 2026. [Pilot guide and decisions](docs/pilot.md). The [t
 
 ### Centro street photographs · [pipeline replay](experiments/field/README.md)
 - [x] Repeat private intake, pair matching, rotation refinement, relative triangulation, two façade checks and the GAM, stair and court walks.
-- [ ] Verify GAM roof extent and northwestern exit against independent landmarks. Resolve the two remaining nearby placement conflicts.
+- [x] [Recheck GAM against SECTRA, recess the court, open the San Borja stairwell and repair the two crossing approaches](experiments/field/README.md).
+- [ ] Measure the court rim and floor, tier count, stair runs, Eyzaguirre approach grade and Victoria Subercaseaux curb.
+- [ ] Verify current GAM roof extent and northwestern exit against independent landmarks. Resolve the two remaining nearby placement conflicts.
 - [ ] Anchor the barred stair landing, deck posts and court openings with oblique views. Check the diagonal near way 579064350 before proposing an opening.
 - [ ] Track features over three or more frames and recover scale with surveyed baselines. Reserve independent check frames before promoting height corrections.

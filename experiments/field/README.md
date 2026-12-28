@@ -2,7 +2,19 @@
 
 [Walk through GAM](https://n9199.github.io/OpenRM/?area=centro&walk=13) · [Court](https://n9199.github.io/OpenRM/?area=centro&walk=14) · [Stair](https://n9199.github.io/OpenRM/?area=centro&walk=15)
 
-## Decision
+## Revision 2 · 27 December 2026
+
+Compare d322dff with bd4c1a9. The observations and trial dimensions live in [field.json](../../data/centro/field.json). The original replay below records revision 1.
+
+- **GAM.** The 9 May 2012 [SECTRA orthophoto](https://api.openaerialmap.org/meta/59e62b923d6412ef7220a1a7) shows roof continuity across the passage. Tower displacement and shadows limit interpretation. Daylight in the field views can come from the exit. Keep a continuous canopy above a walkable strip, with 18 m width and 8 m clearance as trial values. Check the current outline independently. Source [st8](../aerial/sources.json), Open Imagery Network contributors via OpenAerialMap, [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/).
+- **San Borja.** Cut the overlapping slab back and split the southern approach into 11 and 9 risers with a 0.70 m landing. Way 1180651103 anchors the inferred continuation. The gate remains unassigned. A successful traversal tests connectivity only.
+- **Court.** The photos establish a lower court with stepped banks. Remove overlying ground and use one level floor for rendering and walking. Four tiers over 3.2 m are provisional. Walking from (14,511) to (14,480) in local x,z now drops 2.45 m. At z = 502.94, 495.5 and 480 the former floor fell 0.65 m while the new floor holds at local y = 9.46 m. These are model differences, not surveyed elevations.
+- **[Jaime Eyzaguirre](https://n9199.github.io/OpenRM/?area=centro&view=eyzaguirre).** Continue the bridge down way 1180651140 to the connecting path, clearing a wall fragment by the abutment. The old end stood about 3.3 m above the path.
+- **[Victoria Subercaseaux](https://n9199.github.io/OpenRM/?area=centro&view=victoria).** Way 1181259104 connects to a road centerline. Trim the staircase at the estimated road edge while retaining the source graph. The modeled flight is 6.32 m shorter.
+
+Rebuild with `python experiments/terrain/district.py`, then run `node tests/district.mjs`, `node tests/walk.mjs` and `python tests/aerial.py`. The private comparison uses matched horizontal camera positions. Walking height follows each build.
+
+## Revision 1 · Original decision
 
 Reuse the measured map coordinates of existing ways as anchors for manually reviewed observations. [Field interpretations](../../data/centro/field.json) store object classes separately from trial dimensions. The [compiler](../terrain/field.py) emits separate shell, surface and navigation products. The private inbox and relative point sets never write to the scene. No automated height or camera-pose solution passed a metric validation test.
 
