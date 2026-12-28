@@ -4,7 +4,9 @@ Snapshot of 27 December 2026. [Pilot guide and decisions](docs/pilot.md). The [t
 
 ## Camera poses · 28 December 2026
 - [x] [Measure outside coverage, arch contours, repeated structures and plane roles](experiments/field/README.md#beyond-gam--28-december-2026).
-- [ ] Freeze the church pair before new photos. Evaluate unseen views and a lateral clip against a rotation-only control. Benchmark phone extraction, then review privacy before transport.
+- [x] [Freeze church v1 and test private record reconstruction and gallery linkage](experiments/field/README.md#church-v1-and-disclosure--28-december-2026).
+- [ ] Score new church views and lateral video as held-out visits against a rotation-only control. Measure extraction on phone. Keep raw and derived camera data local.
+- [ ] Test repeated assertions with public anchors, independent galleries, sensitive text and bystanders before any release. Include alternative descriptors and clips.
 - [x] [Compare observed boundaries, joint image charts and architectural priors](experiments/field/README.md#architectural-boundaries-and-shared-views--28-december-2026).
 - [ ] Check repeated upright spacings against unseen views. Test an additional lateral image linking the split groups and collect parallax at the court.
 - [x] [Benchmark guided correspondences, plane-constrained point and line adjustment and competing planes](experiments/field/README.md#guided-points-lines-and-competing-planes--28-december-2026).

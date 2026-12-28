@@ -1,0 +1,17 @@
+{
+  "version": 1,
+  "resolution": 640,
+  "reference": {
+    "pairs": 1,
+    "matches": 80,
+    "seed_holdout": 22,
+    "axial": 144,
+    "supported_segments": 60,
+    "curve_fragments": 10,
+    "median_px": 1.379,
+    "p90_px": 2.364
+  },
+  "scope": "Two-view registration only. Fragments can overlap. No metric depth or count of openings.",
+  "minimum": {"matches": 70, "supported_segments": 50, "curve_fragments": 1},
+  "maximum": {"median_px": 1.8, "p90_px": 3.0}
+}

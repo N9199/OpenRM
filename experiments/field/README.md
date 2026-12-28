@@ -277,3 +277,30 @@ The metro plaza triple supports 30 distinct points and 40 lines on a wall candid
 Contour fragments must agree across a transfer. Repeated upright and horizontal patterns need four spaced members. A horizontal series inside a supported upright plane can be interpreted as wall bands. Preserve alternatives outside the footprint. Never derive a step height, roof ordering or court recession from image order. The church has 60 straight fragments and overlapping arch contours. The park stair pair primarily supports a wall. No map updates.
 
 The optional extraction cost on this host was about 77 ms median for keypoints and 25 ms median for contour proposals per preview, measured separately without decoding. The all-pairs step is offline. No mobile deployment or device timing. The streaming video helper uses forward/backward optical flow and a displacement threshold, capped at five keyframes. A stationary synthetic sequence retained one and a translated sequence retained five. Displacement may reflect camera rotation. Require independent parallax checks before depth estimation.
+
+## Church v1 and disclosure · 28 December 2026
+
+The [frozen benchmark](church_v1.json) covers a single two-view façade. Keep the two observations and the private fixture off Git. For the correspondence replay run `python church.py church-private.json`. Supplying two 520 px JPEG paths after the fixture reruns feature extraction. Both modes reproduced 80 point correspondences, 22 held-out seed matches, 144 axial matches, 60 clipped line fragments, 10 overlapping curve fragments and median/p90 symmetric errors of 1.379/2.364 px. The exact check uses rounded metrics. The extraction thresholds are engineering alarms only. More fragments can mean worse fragmentation. CI checks the guards on synthetic data. Re-run the real pair privately on extractor changes.
+
+Keep new church photos and video outside version 1. Measure additional overlap and residuals on held-out visits separately, group video frames by clip and include a stationary rotation control. Require independent support before assigning façade depth. No original, local photo ID, feature coordinates, per-frame metrics or timestamps belong in the public benchmark.
+
+### What a receiver can recover
+
+The local scanner writes a download. No server receives these records automatically. This test deliberately gives a receiver the private export. From this directory run `OPENBLAS_NUM_THREADS=1 python disclosure.py packet.json preview-results.json preview-folder private-scores.json`. The packet must be in preview order. The [receiver](disclosure_receiver.py) runs with isolated Python imports in a temporary directory, reading records on stdin. It uses no learned weights, reference images, camera poses or filenames. This is a data separation test, not an OS sandbox. The [scorer](disclosure.py) separately uses the 168 previews and the previous architectural results for a trace-only comparison. Keep all scores and rasters private.
+
+The receiver integrates signed line gradients with a regularized Poisson solve. It uses the scanner's public patch offsets and smooth covariance to approximate contrast from up to 280 binary observations. A fixed brightness table for two-bit regions and dark and blue boxes gives a coarse tonal prior. Output is grayscale. At 160 × 120, the median brightness correlation for the combined reconstruction was 0.680 (wrong pair median 0.028). Mean absolute error was 34.4 intensity levels out of 255. Neither statistic represents a fraction of pixels recovered.
+
+| Same-photo retrieval | First | First five |
+| --- | ---: | ---: |
+| Combined, intensity | 166/168 | 168/168 |
+| Combined, fine detail | 168/168 | 168/168 |
+| Signed lines alone, fine detail | 168/168 | 168/168 |
+| Binary points alone, fine detail | 168/168 | 168/168 |
+| Region tags, intensity | 44/168 | 80/168 |
+| Unsigned line positions, edges | 138/168 | 157/168 |
+| Shared outlines, edges at 160 × 120 | 4/49 | 11/49 |
+| Shared outlines, edges at 320 × 240 | 15/49 | 25/49 |
+
+All queries competed against the same 168-image gallery including their source. The rank uses normalized correlation without metadata or orientation filters. Ties count against the query. The last two rows use paired lines and curved outlines projected into the frame, with no point descriptors. Results depend on the scoring resolution. This is a closed gallery test, not cross-visit recognition. Faces, licence plates, OCR, generative inversion and bystander recognition are untested. The audit covers the adaptive scanner's binary points. RootSIFT is a separate local experiment and has no clearance for release.
+
+Decision. Keep all camera-space information and descriptors local, including unsigned lines, cropped patterns and camera transforms. Prefer a reviewed scalar with uncertainty between existing public anchors, when observable. No valid signed metric elevation follows from the church pair. An anchor can disclose location. Multiple observations, contributor linkage, absence and timing remain channels even when a photo cannot be rendered. Keep the [synthetic receiver suite](../depth/TRANSFER.md) and a separate release review before any transport.
