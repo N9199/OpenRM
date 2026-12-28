@@ -85,3 +85,13 @@ The trial examined 717 pairs from 168 frames. Independent local groups produced 
 4. For stairs and court banks sample nearby edges at supplied horizontal coordinates. Record unsupported samples as missing. Stair search uses a prior repeated-step projection. Stereo uses hand-selected neighborhoods with fixed camera matrices.
 
 In three façade frames the final median mismatch fell from 1.50°, 0.47°, 1.44° to 0.48°, 0.41°, 0.34° across 152, 97 and 93 reserved segments respectively. Spatial splits can share physical features. Cross-view modes rose from two to eight, while median manual control error rose from 18.5 to 22.7 px. The close and distant stair views supported 10 and 6 rows at six or more of 21 samples. Worst bank reprojection increased from 0.64 to 2.32 px. Retain the earlier geometry and treat the new poses as proposals. The private replay contains image-specific masks, assumptions and cached evidence.
+
+### Cross-view architecture and context · 28 December 2026
+
+[Multiview](multiview.py) uses mutual SIFT ratio matches within caller-supplied masks. Project rays in east, south, up coordinates using grid yaw. Optimize both camera poses and signed offsets of parallel faces with a Cauchy loss, fixing a reference plane and regularizing against the input poses. Run `uv run --with numpy --with scipy --with opencv-python-headless tests/field_multiview.py`.
+
+The private experiment screened 289 of 367 matches into the fit using approximate wall coordinates and mapped intervals. A second mapped projection had insufficient overlap. Withhold each third 115 px strip in turn. Median symmetric transfer fell from 16.32 px to 1.79 px for one plane and 1.74 px for two. The two-plane 90th percentile was worse at 4.99 versus 4.49 px. Offsets spanned 0.21–0.89 m across folds. The earlier absolute control residual increased from 22.7 to 36.0 px. Retain the previous registration. Correspondences have no automatic semantic labels.
+
+For the partly occluded stairs, manual parapet and wall seam samples supplement stair rows. Solve the distant camera and separate cap and wall distances while preserving step dimensions, near pose and baseline. Four held-out cable and mesh samples give 2.56 → 0.81 px median vertical error against a comparison plane assumed at the last visible tread. The tiny sample and uncertain scale limit interpretation.
+
+The stereo guard retains the original observations when a proposed replacement increases worst-view error, exceeds 1 px or fails positive depth. Two of five court changes survived. Keep rejected alternatives for review. This is a consistency check and cannot detect every wrong correspondence.
