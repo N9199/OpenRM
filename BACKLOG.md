@@ -3,6 +3,8 @@
 Snapshot of 27 December 2026. [Pilot guide and decisions](docs/pilot.md). The [terrain comparison](experiments/terrain/README.md) uses existing evidence. No outreach has been sent. Resume here when a source arrives, when a task below needs better evidence, or before adding a new source.
 
 ## Camera poses · 28 December 2026
+- [x] [Extract architectural lines and compare façade, flight and court evidence](experiments/field/README.md#automatic-architectural-evidence--28-december-2026).
+- [ ] Validate shared bands with independent façade corners and setbacks. Reject conflicting stereo edges using a separate check view. Resolve the initial sidewalk poses with mapped landmarks.
 - [x] [Test local bundles, nonconsecutive tracks, architectural constraints and withheld views](experiments/field/README.md). Separate the approach flight from the gated flight using the photographer’s clarification.
 - [ ] Resolve the UC façade heading outlier independently and survey one known distance in each stair and court group. Repeat the wider plaza test before promoting geometry.
 

@@ -74,3 +74,14 @@ Decision: keep relative 3D groups, manually associated features, map registratio
 - Test with `python tests/local_bundle.py` and `python tests/camera_graph.py` using NumPy and SciPy. Real observations live in the private replay.
 
 The trial examined 717 pairs from 168 frames. Independent local groups produced 2,226 tracks including 865 spanning nonconsecutive frames. Local registration and architectural fits retained 22 candidate poses. Excluding one hand-picked point at a time improved the rail and court checks but degraded the wider plaza check. Excluding an entire image exposed an unresolved large heading error in one of the three façade views. Camera separation and assumed phone height differed by about 21% in the shared stair fit. Keep the two scale scenarios and the previous geometry pending independent control.
+
+### Automatic architectural evidence · 28 December 2026
+
+[Feature extraction](features.py) operates locally on undistorted grayscale images or a pinhole approximation. Run `uv run --with numpy --with scipy --with opencv-python-headless tests/architectural_features.py`. Keep pixels, segments and private poses local. Store proposed matches separately from source picks and scene geometry.
+
+1. Detect line segments with OpenCV LSD. Evaluate directions at the segment midpoint with a supplied intrinsic matrix, orthogonal world axes and a camera-to-world YXZ rotation in degrees. Convert true heading to grid yaw first.
+2. Withhold every third 140 px vertical strip by midpoint. Freeze test labels at the nearest initial direction within 5°. Alternate training assignments and soft-L1 rotation fits. A mapped façade, prior pose and approximate crop are required. Jointly refit using existing controls in the private replay.
+3. Intersect long horizontal candidates with a bounded vertical plane. Smooth heights with a 23 cm Gaussian and compare peaks across views within 30 cm. These modes can include trim, duplicate edges, clutter and errors from wall setbacks. Avoid assigning floor numbers from them.
+4. For stairs and court banks sample nearby edges at supplied horizontal coordinates. Record unsupported samples as missing. Stair search uses a prior repeated-step projection. Stereo uses hand-selected neighborhoods with fixed camera matrices.
+
+In three façade frames the final median mismatch fell from 1.50°, 0.47°, 1.44° to 0.48°, 0.41°, 0.34° across 152, 97 and 93 reserved segments respectively. Spatial splits can share physical features. Cross-view modes rose from two to eight, while median manual control error rose from 18.5 to 22.7 px. The close and distant stair views supported 10 and 6 rows at six or more of 21 samples. Worst bank reprojection increased from 0.64 to 2.32 px. Retain the earlier geometry and treat the new poses as proposals. The private replay contains image-specific masks, assumptions and cached evidence.
