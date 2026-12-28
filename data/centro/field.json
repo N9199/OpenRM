@@ -1,14 +1,59 @@
 {
-  "revision": 1,
+  "revision": 2,
   "source": "private street photographs reviewed 2026-12-27",
   "observations": {
-    "hall": ["covered approach", "yellow pavement bars", "square supports", "open court beyond"],
-    "stairs": ["solid stair cheeks", "barred gate at one landing", "concrete deck edge"],
-    "sport": ["paved round court", "low red walls with gaps", "basketball backboards", "goals"]
+    "hall": [
+      "covered approach",
+      "yellow pavement bars",
+      "square supports",
+      "daylight and open space visible beyond the covered approach"
+    ],
+    "stairs": [
+      "solid stair cheeks",
+      "barred gate at one landing",
+      "concrete deck edge",
+      "roughly a dozen visible risers before landing"
+    ],
+    "sport": [
+      "paved round court",
+      "low red walls with gaps",
+      "basketball backboards",
+      "goals",
+      "court below surrounding paths",
+      "stepped red seating banks"
+    ]
   },
   "interpretations": {
-    "hall": {"host":37356526,"way":1364469727,"version":1,"trialWidth":14,"trialClearance":5,"trialCover":17},
-    "stairs": {"candidates":[1180651099,1180651102],"gate":"unassigned","access":"unknown"},
-    "sport": {"way":1180651120,"version":1,"trialWall":0.68}
+    "hall": {
+      "host": 37356526,
+      "way": 1364469727,
+      "version": 1,
+      "trialWidth": 18,
+      "trialClearance": 8,
+      "roof": "continuous"
+    },
+    "stairs": {
+      "candidates": [
+        1180651099,
+        1180651102
+      ],
+      "gate": "unassigned",
+      "access": "unknown",
+      "trial": "split southern approach with intermediate landing, upper return inferred"
+    },
+    "sport": {
+      "way": 1180651120,
+      "version": 1,
+      "trialWall": 0.38,
+      "bankRun": 3.2,
+      "bankTiers": 4,
+      "minDrop": 0.65
+    }
+  },
+  "orthophoto": {
+    "survey": "SECTRA 2012-05-09 via OpenAerialMap",
+    "key": "st8",
+    "sha256": "f460062f05bc88e57e54d93da7304320b62c42a547af047ee17da815c05d855e",
+    "observation": "continuous roof at crossing, middle partially obscured by tower displacement and shadow"
   }
 }

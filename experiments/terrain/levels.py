@@ -11,7 +11,7 @@ UPPER=BORJA|PUC|{29213269,987546539,1180651099,1180651102,1180651104,1180651107,
 TUNNELS={162513730,1180651139,23321627,1181253233}
 
 
-def build(data,scene,nav,grade,emit,vertices,surface,records):
+def build(data,scene,nav,grade,emit,vertices,surface,records,asphalt):
     ways={i:p for i,v,t,p,n in data["ways"]}
     nodes={i:n for i,v,t,p,n in data["ways"]}
     entrances={i:t for i,v,t,p in data["points"] if t.get("railway")=="subway_entrance"}
@@ -51,6 +51,10 @@ def build(data,scene,nav,grade,emit,vertices,surface,records):
         if mode!="metro":record(i,path,ys,w,mode,group,ends)
         for j,(a,b) in enumerate(zip(path,path[1:])):
             rise=ys[j+1]-ys[j]
+            if abs(rise)<1e-7:
+                h=ys[j]+.17
+                quad("tread",pt(left[j],h),pt(right[j],h),pt(right[j+1],h),pt(left[j+1],h))
+                continue
             count=max(1,round(abs(rise)/0.165))
             l=np.linspace(left[j],left[j+1],count+1)
             r=np.linspace(right[j],right[j+1],count+1)
@@ -68,12 +72,13 @@ def build(data,scene,nav,grade,emit,vertices,surface,records):
                     if mode=="hill":
                         # Close the cut up to the adjacent path on cross-slopes.
                         quad("cheek",pt(x,height(x)),pt(z,height(z)),pt(z,height(z)+.18),pt(x,height(x)+.18))
-                    if mode!="hill":
+                    if mode!="hill" and i not in (1180651099,1180651102):
                         rail=lambda p,t:height(p)+0.85 if mode=="metro" else t+0.9
                         ha,hb=rail(x,y[k]),rail(z,y[k+1])
                         quad("handrail",pt(x,ha),pt(z,hb),pt(z,hb+.1),pt(x,ha+.1))
-                        if k%5==0:
-                            q=x*.86+z*.14
+                        if k%5==0 or k==count-1:
+                            q=x*.86+z*.14 if k!=count-1 else z*.86+x*.14
+                            if k==count-1:x,ha=z,hb
                             quad("handrail",pt(x,h),pt(q,h),pt(q,ha),pt(x,ha))
         if mode=="metro":
             a,b=left[-1],right[-1]
@@ -105,6 +110,13 @@ def build(data,scene,nav,grade,emit,vertices,surface,records):
                 nav["metro"].append(dict(node=end,way=i,path=p,width=w,y=y,depth=depth,
                     inferred=True,ref=entrances[end].get("ref","Metro")))
         elif line.length>1.8 and t.get("bridge","no")=="no":
+            # A shared road node is a network link, not a surveyed stair foot.
+            # Trim the entire 2.3 m strip, including both corners, before cutting.
+            if line.intersects(asphalt):
+                spans=list(s.get_parts(line.difference(asphalt.buffer(1.16))))
+                if len(spans)!=1 or spans[0].length<2:continue
+                line=spans[0]
+                p=list(line.coords)
             ys=[height(q) for q in p]
             rise=ys[-1]-ys[0]
             if abs(rise)<.44 or abs(rise)>line.length*.72:continue
@@ -113,9 +125,19 @@ def build(data,scene,nav,grade,emit,vertices,surface,records):
             if not any(line.intersects(c) for c in cuts):
                 flight(i,p,ys,2.3,"hill")
 
+    # Trial stairwell. The mapped 3 m run alone cannot accommodate the
+    # entire deck rise. Use part of the short connecting spur for a return.
+    foot,head=np.array(ways[1180651102][::-1])
+    unit=(head-foot)/np.linalg.norm(head-foot)
+    landing=foot+unit*5.18
+    well=s.LineString([foot,landing]).buffer(1.07,cap_style="flat")
     def deck(ids,y,name,w,openings=(),private=False,fit=False):
         parts=[s.LineString(ways[i]).buffer(w/2,cap_style="flat",join_style="round") for i in sorted(ids)]
         poly=s.union_all(parts)
+        if ids==BORJA:
+            extension=s.LineString([landing,landing+unit*1.5]).buffer(1.07,cap_style='flat')
+            poly=poly.union(extension).difference(well)
+            assert poly.intersection(well).area<1e-6
         xy=surface(poly)
         slope=np.zeros(2)
         if fit:
@@ -140,11 +162,15 @@ def build(data,scene,nav,grade,emit,vertices,surface,records):
             path=ways[i]
             if i in records:
                 assert records[i]["deck"]["route"] == (not private)
+            if i==1180651103:
+                path=[path[0],(landing+.36*unit).tolist()]
             if not private:record(i,path,list(map(at,path)),w,"deck",name)
         emit("viaduct",vertices(xy,y+xy@slope+.17),"b6b4a3")
         emit("girder",vertices(xy,y+xy@slope-.15),"716f69")
         rim=poly.boundary
         for p in openings:rim=rim.difference(s.Point(p).buffer(w/2+.42))
+        if ids==BORJA:
+            rim=rim.difference(well.buffer(.08))
         for line in s.get_parts(rim):
             for a,b in zip(line.coords,line.coords[1:]):
                 u,v=at(a),at(b)
@@ -177,8 +203,29 @@ def build(data,scene,nav,grade,emit,vertices,surface,records):
     south=deck({1180651107},main(p[0])+.65,"borja",2.5,[p[-1]],fit=True)
     flight(1180651104,p,[main(p[0]),south(p[-1])],2.2,"flight","borja")
     east=deck({1180651092},14.7,"east",2.3,[ways[1180651091][0]],fit=True)
-    west=deck({1359370519},12.5,"carabineros",2.3,[ways[1180651126][-1]],fit=True)
-    for i,reverse,plane,group in [(1180651099,False,main,"borja"),(1180651102,True,main,"borja"),
+    assert nodes[1359370519][-1]==nodes[1180651140][0]
+    west=deck({1359370519},12.5,"carabineros",2.3,ways[1359370519],fit=True)
+    # Meet the first shared junction of the spiral path. Anchor the end
+    # cross-section to the deck normal so the angled join has no seam.
+    assert nodes[1180651140][2]==nodes[1180651125][0]
+    approach_path=ways[1180651140][:3][::-1]
+    left,right=strip(approach_path,2.3)
+    l,r=strip(ways[1359370519],2.3)
+    left[-1],right[-1]=r[-1],l[-1]
+    distances=np.r_[0,np.cumsum(np.linalg.norm(np.diff(approach_path,axis=0),axis=1))]
+    low=height(approach_path[0])
+    ys=low+(west(approach_path[-1])-low)*distances/distances[-1]
+    record(1180651140,approach_path,ys.tolist(),2.3,"ramp","carabineros",[0])
+    for j,(u,v) in enumerate(zip(ys,ys[1:])):
+        quad('ramp',pt(left[j],u+.17),pt(right[j],u+.17),pt(right[j+1],v+.17),pt(left[j+1],v+.17))
+        for edge in (left,right):
+            a,b=edge[j:j+2]
+            quad('cheek',pt(a,height(a)-.1),pt(b,height(b)-.1),pt(b,v+.17),pt(a,u+.17))
+            quad('parapet',pt(a,u+.17),pt(b,v+.17),pt(b,v+1.1),pt(a,u+1.1))
+    mid=height(foot)+(main(landing)-height(foot))*.55
+    path=[foot,foot+2.62*unit,foot+3.32*unit,landing]
+    flight(1180651102,np.array(path).tolist(),[height(foot),mid,mid,main(landing)],1.8,"flight","borja",[0])
+    for i,reverse,plane,group in [(1180651099,False,main,"borja"),
                                   (1180651091,True,east,"east"),(1180651126,False,west,"carabineros")]:
         p=ways[i][::-1] if reverse else ways[i]
         flight(i,p,np.linspace(height(p[0]),plane(p[-1]),len(p)).tolist(),2.2,"flight",group,[0])

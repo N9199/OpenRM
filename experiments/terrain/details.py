@@ -10,7 +10,10 @@ def build(folder,data,plan,nav,areas,holes,grade,surface,vertices,emit):
     gates=[s.Point(p).buffer(1.45) for i,v,t,p in data['points'] if t.get('barrier')=='gate']
     protected=s.union_all([areas[k] for k in ('walk','road','major','cycle','steps','bridge')]+[holes,*gates])
     # Keep conflicts as clipped intervals. Never seal off mapped gates or approaches.
-    protected=protected.buffer(.48)
+    # Wall 1180651124 is parallel to the bridge. Excluding only the
+    # ground paths left a short wall isolated at the street-side abutment.
+    abutment=s.LineString(next(r['path'] for r in nav['routes'] if r['way']==1359370519))
+    protected=protected.buffer(.48).union(abutment.buffer(2.25))
     walls=[]
     audit=plan['wallReview']={}
     for i,v,t,p in src['ways']:

@@ -438,6 +438,8 @@ async function init3D() {
     teatro:[[161,92,19],[122,5,-37]],
     bustamante:[[574,99,455],[544,15,367]],
     racamalac:[[920,109,-114],[821,13,-194]],
+    eyzaguirre:[[-55,30,443],[-47,12,456]],
+    victoria:[[-394,39,407.45],[-394,13,407.4]],
     gam:[[-126,39,410],[-161,16,371]],
     cancha:[[35,45,516],[14,11,487]],
     fau:[[65,108,711],[34,6,628]],
@@ -700,7 +702,7 @@ for (let b of document.querySelectorAll("nav button"))
   };
 $(terrain && !central ? "river" : "home").click();
 const preset=new URLSearchParams(location.search).get("view");
-if(terrain && (central?["lastarria","bellavista","river","tower","plan","sanborja","borjasur","uc","muros","miraflores","pasarela","arrieta","manterola","lira","cristobal","teatro","bustamante","racamalac","gam","cancha","fau"]:["canal","tobalaba"]).includes(preset))reset(preset);
+if(terrain && (central?["lastarria","bellavista","river","tower","plan","sanborja","borjasur","uc","muros","miraflores","pasarela","arrieta","manterola","lira","cristobal","teatro","bustamante","racamalac","gam","cancha","eyzaguirre","victoria","fau"]:["canal","tobalaba"]).includes(preset))reset(preset);
 
 const linked = rows.find((row) => row[0] === initialWay);
 if (linked) {

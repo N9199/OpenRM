@@ -160,7 +160,7 @@ export function inspector(scene,terrain,rows,edits={},plan,pickShell) {
       if(part?.opening){
         const gap=plan.sections[part.opening].below;
         p("Paso bajo edificio · ancho estimado "+gap.width+" m · gálibo estimado "+gap.clearance+" m. Acceso sin verificar.");
-        if(gap.mode==="field")p("GAM · paso cubierto y patio observados. Límites, columnas y altura inferidos.");
+        if(gap.mode==="field")p("GAM · cubierta continua interpretada con SECTRA 2012 y fotos de calle. Pilares, vigas y altura estimados.");
         osm(part.opening);
       }
       const overlaps=new Set(plan.owners.filter(ids=>ids.includes(id)).flat());
@@ -221,7 +221,7 @@ export function inspector(scene,terrain,rows,edits={},plan,pickShell) {
     put("h2",k==="stripe"?"Puente · demarcación central":title[k]||k);
     fieldNote(dialog,area,scene.release,{type:"point",east:scene.origin[0]+x,north:scene.origin[1]-z,epsg:32719},
       [...(k==="theatre"?[829530211]:["basin","rim"].includes(k)?[39925560]:[]),...candidates.map(c=>c.id)].map(id=>({type:"way",id})),scene);
-    if(k==="field")p("GAM y Parque San Borja · formas observadas, medidas y ubicaciones estimadas.");
+    if(k==="field")p("GAM y Parque San Borja · cancha hundida y graderías observadas. Medidas y ubicaciones estimadas.");
     if(k==="theatre"){osm(829530211);p("Cubierta y pilares ilustrativos. Altura, interior y acceso sin verificar.");}
     if(k==="basin"||k==="rim"){osm(39925560);p("Fuente ornamental. Borde y nivel de agua estimados.");}
     if(k==="metro"||k==="lining"||k==="nosing"){

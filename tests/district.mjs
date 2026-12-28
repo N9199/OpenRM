@@ -247,7 +247,7 @@ import {applyTemporal,resolve as buildingHeight} from "../viewer/model.js";
 {
   const host=37356526, gap=plan.openings[host];
   assert.equal(nav.groundSolids[host].source,1364469727);
-  assert.equal(gap.posts.length,16);
+  assert.equal(gap.posts.length,32);
   assert.ok(gap.cap.length && gap.soffit.length);
   const baseline=groundIndex({nav:{...nav,groundSolids:null},heights},scene.buildings);
   assert.equal(baseline.place(-162,371),null);
@@ -265,4 +265,33 @@ import {applyTemporal,resolve as buildingHeight} from "../viewer/model.js";
   assert.equal(nav.courtWalls.length,4);
   for(const ring of nav.courtWalls)assert.equal(idx.place(...ring[0]),null);
   console.log("PASS covered passage in both directions, posts, stair approach, court walls and gaps");
+}
+
+// Regression paths use public map anchors, never a device track.
+{
+  const gap=plan.openings[37356526];
+  const area=tri=>Math.abs((tri[1][0]-tri[0][0])*(tri[2][1]-tri[0][1])-
+    (tri[1][1]-tri[0][1])*(tri[2][0]-tri[0][0]))/2;
+  const sum=ts=>ts.reduce((s,t)=>s+area(t),0);
+  const cell=plan.owners.findIndex(a=>a.includes(37356526));
+  assert.ok(Math.abs(sum(gap.cap)-sum(plan.roofs[cell])/100)<.01);
+  assert.ok(sum(gap.soffit)>800);
+  const step=legs(1181259104);
+  assert.ok(Math.hypot(step[0][0]+386.7,step[0][1]-404.56)>6);
+  const stair=legs(1180651102);
+  const route=[approach(stair),...stair,...legs(1180651103).slice().reverse(),legs(1180651105)[1]];
+  const walk=traverse([...route,...route.slice().reverse()]);
+  assert.ok(Math.abs(walk[2].y-walk[3].y)<1e-6);
+  assert.equal(walk.at(-1).kind,'land');
+  const stairs=legs(1180651126),ramp=legs(1180651140);
+  const link=[approach(stairs),...stairs,...legs(1359370519),...ramp.slice().reverse(),approach(ramp)];
+  const roundTrip=traverse([...link,...link.slice().reverse()]);
+  assert.equal(roundTrip[link.length-1].kind,"land");
+  assert.equal(roundTrip.at(-1).kind,"land");
+  const profile=[511,506,505,504,503,494,487,480,470,469,468,467,465].map(z=>[14,z]);
+  const levels=traverse([...profile,...profile.slice().reverse()]);
+  assert.ok(levels[0].y-levels[6].y>1);
+  assert.ok(levels[12].y-levels[6].y>.5);
+  for(const i of [5,6,7])assert.equal(levels[i].y,nav.court.bottom);
+  console.log("PASS continuous GAM canopy, stair landing, raised link, curb setback and sunken court");
 }

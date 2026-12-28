@@ -27,9 +27,9 @@ export function exterior(plan,rows,bases,edits,emit,aerial=false){
     const profile=top && plan.profiles?.[i]?.[top.row[0]];
     const field=top && plan.openings?.[top.row[0]];
     if(field?.cap){
-      // A reviewed open court replaces this isolated cell's original roof and edges.
+      // Render the reviewed hall as an isolated cell with a continuous roof.
       for(const tri of field.cap)
-        emit(...tri.map(([x,z])=>[x,top.high,z]),top.row,"#935444");
+        emit(...tri.map(([x,z])=>[x,top.high,z]),top.row,"#494343");
     }else if(profile){
       const scale=top.rise/plan.sections[top.row[0]].roof.rise;
       for(const tri of profile)
@@ -56,7 +56,11 @@ export function exterior(plan,rows,bases,edits,emit,aerial=false){
         emit(pt(a,top.low),pt(b,y),pt(a,y),top.row,"#77503f",true);
       }
       if(y<top.high){
-        for(const tri of opening.soffit)emit(...tri.map(q=>pt(q,y)),top.row);
+        for(const tri of opening.soffit)emit(...tri.map(q=>pt(q,y)),top.row,opening.cap?"#51403a":undefined);
+        for(const [a,b,c] of opening.ribs??[]){
+          const at=([x,dy,z])=>[x,y+dy,z];
+          emit(at(a),at(b),at(c),top.row,"#855443",true);
+        }
       }
       if(opening.upper){
         if(y<top.high)for(const [a,b,reveal] of opening.upper){

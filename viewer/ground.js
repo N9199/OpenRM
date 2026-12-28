@@ -156,6 +156,11 @@ export function groundIndex({nav, heights}, rows) {
     const path=support(x,z,"",0);
     if(path!==undefined)return path;
     const base=grade(x,z);
+    const court=nav.court;
+    if(court && contains(x,z,court.outer)){
+      const d=contains(x,z,court.ring)?0:Math.min(...court.ring.slice(1).map((b,j)=>segment(x,z,court.ring[j],b)));
+      return {x,z,y:court.bottom+Math.min(1,d/court.run)*(base-court.bottom),kind:d?"courtSteps":"court",upper:false};
+    }
     const y=transition?base+(transition.y-base)*transition.weight:base;
     return {x,y,z,kind:overWater?"bridge":"land",upper:false};
   }
