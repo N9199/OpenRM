@@ -95,3 +95,13 @@ The private experiment screened 289 of 367 matches into the fit using approximat
 For the partly occluded stairs, manual parapet and wall seam samples supplement stair rows. Solve the distant camera and separate cap and wall distances while preserving step dimensions, near pose and baseline. Four held-out cable and mesh samples give 2.56 → 0.81 px median vertical error against a comparison plane assumed at the last visible tread. The tiny sample and uncertain scale limit interpretation.
 
 The stereo guard retains the original observations when a proposed replacement increases worst-view error, exceeds 1 px or fails positive depth. Two of five court changes survived. Keep rejected alternatives for review. This is a consistency check and cannot detect every wrong correspondence.
+
+### Contextual plaza experiment · 28 December 2026
+
+[Context geometry](context_geometry.py) checks planar correspondence proposals in both directions, extracts dark posts within supplied windows and masks projected samples behind finite foreground segments. Depth ordering is supplied per segment. It does not infer every occluder. [Joint flight fit](flight_context.py) estimates a regular stair profile, two post banks and a camera with soft orientation evidence. The two horizontal coordinates used to construct each projected line are a mathematical span, not measured ends. Use `uv run --with numpy --with scipy --with opencv-python-headless tests/field_context.py`.
+
+Keep original picks, semantic associations, metric hypotheses, visibility decisions and renderer adoption separate. Record units, scale source and competing hypotheses. No automatic scene update. The private replay stores cached detections and the derived trial separately. Geographic checks use OpenRM Centro OSM features and compare a proposed registration against an alternate landmark.
+
+- The lift produced 169 of 179 mutual candidates within 3 px on a shared plane. Transfer from lower to upper regions alone had median error 6.34 px. A cross-view identity is plausible while physical dimensions remain uncertain.
+- Searching around twelve marked rows and six post regions excluded 41 samples by depth order. Right-side median vertical error changed from 1.16 to 0.80 px across 580 guided samples, with a remaining post disagreement near 30 px. Rows share image evidence. Treat these as internal consistency checks.
+- The outdoor drop is about 1.9 m at 1.6 m eye height, spanning 1.46–2.39 m across a pitch and height sweep. Treating the mapped stair segment as the run implies 2.28 m. The GAM corner check retains roughly six degrees of error. Keep both scale hypotheses experimental and separate from any underground station depth.

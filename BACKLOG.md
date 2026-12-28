@@ -3,6 +3,8 @@
 Snapshot of 27 December 2026. [Pilot guide and decisions](docs/pilot.md). The [terrain comparison](experiments/terrain/README.md) uses existing evidence. No outreach has been sent. Resume here when a source arrives, when a task below needs better evidence, or before adding a new source.
 
 ## Camera poses · 28 December 2026
+- [x] [Test contextual matches, post occlusion, joint plaza fit and map checks](experiments/field/README.md#contextual-plaza-experiment--28-december-2026).
+- [ ] Resolve the lower post outlier, check stair endpoints and rail alignment against surveyed scale, and verify the GAM corner before adopting a plaza elevation.
 - [x] [Compare joint camera and parallel plane fits, check stair context and gate court updates](experiments/field/README.md#cross-view-architecture-and-context--28-december-2026).
 - [ ] Add a third overlapping view for façade depth and independent surveyed scale for the stair landing. Check the far parapet against an unobstructed view.
 - [x] [Extract architectural lines and compare façade, flight and court evidence](experiments/field/README.md#automatic-architectural-evidence--28-december-2026).
