@@ -218,3 +218,26 @@ Research context and differences from the prototype:
 - [Stabilizing stereo correspondence using Delaunay triangulation](https://sites.cs.ucsb.edu/~yfwang/papers/iscv08.pdf) motivates local support tests. This prototype clips a common surface and does not establish independent coplanarity for every triangle.
 - [Pedestrian crossing detection](https://doi.org/10.1088/0957-0233/15/12/008) and [stairway vanishing-point limitations](https://doi.org/10.1016/j.jksuci.2019.01.004) motivate evaluating a flat alternative with an uncertain horizon.
 - [LightGlue](https://openaccess.thecvf.com/content/ICCV2023/papers/Lindenberger_LightGlue_Local_Feature_Matching_at_Light_Speed_ICCV_2023_paper.pdf) motivates adaptive effort. Our browser uses a cheap pre-extraction rule, without learned weights or image transfer.
+
+### Guided points, lines and competing planes · 28 December 2026
+
+Run the following on private sparse packets in a trusted environment. The scanner is unchanged. The analysis reuses local descriptors, signed lines, image dimensions and focal length. Keep outputs private because positions and spatial relationships may identify a scene.
+
+```sh
+OPENBLAS_NUM_THREADS=1 uv run --with numpy --with scipy --with opencv-python-headless experiments/field/multi_surface.py /private/adaptive.json > /private/planes.json
+OPENBLAS_NUM_THREADS=1 uv run --with numpy --with scipy --with opencv-python-headless tests/multi_surface.py
+```
+
+1. [Guided search](guided.py) uses symmetric 26 px windows around projected points, reciprocal binary matches, and mutual signed line matches with finite overlap. Lock the original pairs. A two-hop prediction can propose a missing edge with at least six closed points and three closed lines. The three-way check depends on its seed transforms. Count proposals separately from independent matches.
+2. [Bundle adjustment](plane_bundle.py) uses the first camera as reference and fixes the distance to the first plane to one. Optimize two camera poses and plane parameters with point landmarks and normal offsets at both ends of line landmarks. Target residuals use distances to observed lines because segment endpoints can vary across photos. A soft robust loss and pose priors limit drift. Compare point-only, joint and two-plane variants on the same four track folds. Candidate partitions are axis-aligned spatial splits at three quantiles per axis, with independently fitted plane normals and shared cameras. This search cannot represent arbitrary interleaving or force a watertight corner.
+3. [Surface study](multi_surface.py) checks separate pairwise consensuses and fits triples with at least 20 distinct point and 20 distinct line tracks. The renderer drawBundle in plane_bundle.mjs takes THREE and one entry from a trial's models. The model uses adjusted landmarks, suppresses poorly fitting evidence and excludes long unsupported triangles. Model coordinates are local. No automatic map writes.
+
+On the 168-view adaptive replay, 11 seed pairs became 13 proposals. Only one of five triples had sufficient support. The GAM triple grew from 11 to 34 point tracks, or 10 to 31 after near-duplicate filtering, plus 38 line tracks. Fixed comparisons on the 10 original distinct tracks gave 1.45 → 0.95 px median point transfer error for independent pair homographies before and after guidance. All errors are internal checks after matching and prior selection. The four-fold tests hold out whole tracks during fitting. Each point score averages two target view distances, and each line score averages absolute perpendicular errors for both transferred endpoints across the two views.
+
+| Calibrated fit | Median point px | Median line px |
+|---|---:|---:|
+| One plane, points | 1.672 | 0.721 |
+| One plane, points and lines | 1.527 | 0.663 |
+| Two planes, points and lines | 1.535 | 0.739 |
+
+Pairwise residual clustering found no independently supported second planes. The joint two-plane fit changed split direction between the full fit and the folds. Keep it as a competing explanation. In the noiseless two-plane fixture the solver recovers the split near 240 px. Synthetic success does not establish a physical split at GAM. Repeated scans, changed image order and correlated descriptors remain sources of uncertainty.

@@ -3,6 +3,8 @@
 Snapshot of 27 December 2026. [Pilot guide and decisions](docs/pilot.md). The [terrain comparison](experiments/terrain/README.md) uses existing evidence. No outreach has been sent. Resume here when a source arrives, when a task below needs better evidence, or before adding a new source.
 
 ## Camera poses · 28 December 2026
+- [x] [Benchmark guided correspondences, plane-constrained point and line adjustment and competing planes](experiments/field/README.md#guided-points-lines-and-competing-planes--28-december-2026).
+- [ ] Validate the GAM corner with an independent lateral view. Compare orientation-based surface grouping with axis splits and preserve held-out line and point scores.
 - [x] [Check joint camera fits, patch boundaries, flat markings and adaptive local extraction](experiments/field/README.md#joint-surface-review--28-december-2026).
 - [ ] Collect independent GAM lateral views and street negatives. Test distinct façade planes across corners, roof versus pavement ambiguity and device timing on an iPhone.
 - [x] [Benchmark generic matches, relative planes, interrupted rows and coarse tiles on the entire route](experiments/field/README.md#shared-views-and-relative-patches--28-december-2026).
