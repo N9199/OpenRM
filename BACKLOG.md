@@ -2,6 +2,11 @@
 
 Snapshot of 27 December 2026. [Pilot guide and decisions](docs/pilot.md). The [terrain comparison](experiments/terrain/README.md) uses existing evidence. No outreach has been sent. Resume here when a source arrives, when a task below needs better evidence, or before adding a new source.
 
+## Local scanner · 28 December 2026
+- [x] [Add live capture, local replay, diagnostics and synthetic checks](docs/live-scanner.md).
+- [ ] Compare iPhone Safari and Android Chrome on sustained load, permission handling and interruption recovery.
+- [ ] Test rotation against lateral motion before estimating surface coverage. Keep evidence export disabled.
+
 ## Camera poses · 28 December 2026
 - [x] [Measure outside coverage, arch contours, repeated structures and plane roles](experiments/field/README.md#beyond-gam--28-december-2026).
 - [x] [Freeze church v1 and test private record reconstruction and gallery linkage](experiments/field/README.md#church-v1-and-disclosure--28-december-2026).
