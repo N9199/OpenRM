@@ -153,3 +153,19 @@ Development observations on two resize paths from the same photos:
 - Both retained 11/12 marked stair edges. Both outdoor heights were withheld. One was sensitive to omitting floor lines (0.53 m shift), the other had a 35 px horizon conflict. Two possible posts on one path disappeared on the other.
 - On the main pass 11 canopy-area spans became nine paired candidates. Four unrelated spans in the negative view became zero, with one survivor on the second pass. The lift panel centre had 0.25° parallax with existing pose priors. No position was adopted.
 - Frozen synthetic challenge with four cameras, ideal panel projections, exact centres and noisy headings: 100/100 wide sets accepted, median centre error 0.150 → 0.138 m on the same sets. Zero of 100 narrow sets accepted. This tests geometry in isolation. Independent street validation is pending.
+
+### Whole-route sparse replay · 28 December 2026
+
+At bbbc6cf, the full survey yielded 168 unique frames from 324 archive entries. Two Chromium passes over full-size JPEG conversions gave the same sparse records. Each batch processed four images sequentially. Reconcile the export against frame order locally before using aligned poses. Record order in the browser export follows local keys. No raw captures, poses, per-frame records or rendered comparisons are included here.
+
+Compare surfaces(reconstruct(packet)) with reviewSurfaces(assess(packet, priors)) on the same evidence. Count the union of view IDs in groups per pass. Across 168 frames the count was 44 → 11. Excluding the twelve plaza and approach views left 156 frames and the following results.
+
+| Outside views | Original | Checked |
+|---|---:|---:|
+| Views with a group | 37 | 5 |
+| Flights / rows | 2 / 19 | 2 / 19 |
+| Upright proposals | 243 | 51 |
+| Upright groups / displayed spans | 36 / 165 | 4 / 19 |
+| Matched panels | 0 | 0 |
+
+One view contributed both types. Surviving groups frequently depict fences. Group counts depend on a minimum of three spans. They do not measure accuracy or count unique objects. Both flights lack scale. The gated stairs, court depression, elevated connections and canopy remain unresolved. No city update. Keep this set for regression only.
