@@ -53,8 +53,14 @@ def layers(link, features):
     return out
 
 
-def shape(K, x, l, c, axis, cut, landmarks=None):
-    labels = split(x, l, axis, cut)
+def shape(K, x, l, c, axis, cut, landmarks=None, divider=None):
+    if divider is None:
+        labels = split(x, l, axis, cut)
+    else:
+        labels = tuple(
+            (q @ divider[:2] + divider[2] > 1e-6).astype(int)
+            for q in (x[0], l[0].mean(axis=1))
+        )
     H = matrices(K, c)
     de, le = stats(H, x, l, labels)
     ref, lines = landmarks if landmarks is not None else (x[0], l[0])
@@ -67,7 +73,16 @@ def shape(K, x, l, c, axis, cut, landmarks=None):
         px = ref[(labels[0] == k) & (de < 4)]
         ends = lines[(labels[1] == k) & (le < 2.5)].copy()
         # Trim the projected line at the plane division, rather than invent a connection.
-        if axis >= 0:
+        if divider is not None:
+            d = ends @ divider[:2] + divider[2]
+            if k == 0:
+                d = -d
+            keep = d.max(axis=1) >= 0
+            ends = ends[keep]
+            for e, (a, b) in zip(ends, d[keep]):
+                if min(a, b) < 0:
+                    e[int(b < 0)] += (e[1] - e[0]) * (a if a < 0 else b) / (a - b)
+        elif axis >= 0:
             ends = ends[np.any((ends[:, :, axis] > cut) == bool(k), axis=1)]
             for line in ends:
                 for a in range(2):

@@ -19,7 +19,7 @@ def unpack(v):
     return xy, rows[:, 4:].copy()
 
 
-def pairs(packet):
+def pairs(packet, *, ratio=0.79, distance=55, min_fraction=0.28):
     if packet["schema"] != "openrm.sparse.1":
         raise ValueError("schema")
     feats = list(map(unpack, packet["records"]))
@@ -34,7 +34,7 @@ def pairs(packet):
         hits = [
             m
             for m, n in bf.knnMatch(a, b, k=2)
-            if m.distance < 0.79 * n.distance and m.distance < 55
+            if m.distance < ratio * n.distance and m.distance < distance
         ]
         if len(hits) < 10:
             return
@@ -55,7 +55,7 @@ def pairs(packet):
             return
         err = plane_error(H, pts)
         use = err < 4
-        if sum(use & test) < 2 or sum(use & ~test) < 7 or use.mean() < 0.28:
+        if sum(use & test) < 2 or sum(use & ~test) < 7 or use.mean() < min_fraction:
             return
         hulls = [cv.convexHull(pts[use, k]).reshape(-1, 2) for k in (0, 1)]
         area = min(cv.contourArea(h) for h in hulls)

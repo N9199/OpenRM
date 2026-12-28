@@ -93,7 +93,7 @@ def errors(H, x, l, labels):
     return dx, (dl * normals(l)[1:, :, None, :]).sum(axis=3)
 
 
-def bundle(K, x, l, labels, initial, landmarks=None):
+def bundle(K, x, l, labels, initial, landmarks=None, regularizer=None):
     # A landmark on a plane has two free coordinates. For lines move endpoints
     # across the reference line only. Target line endpoints need not coincide.
     p, q = labels
@@ -115,6 +115,8 @@ def bundle(K, x, l, labels, initial, landmarks=None):
             (c[12:] - initial[12:]) / 0.65,
             100 * (np.linalg.norm(c[12:15]) - 1),
         ]
+        if regularizer is not None:
+            priors = np.r_[priors, regularizer(c)]
         return np.r_[
             priors,
             np.concatenate((off[None], np.concatenate((dx, dl), axis=1))).ravel(),
@@ -134,7 +136,7 @@ def bundle(K, x, l, labels, initial, landmarks=None):
             u = v.copy()
             u[k + j :: 2] += eps
             d = (cost(u) - f) / eps
-            ix = k + 1 + np.arange(6 * (N + L))
+            ix = len(f) - 6 * (N + L) + np.arange(6 * (N + L))
             J[ix, k + 2 * np.tile(ids.repeat(2), 3) + j] = d[ix]
         return J
 

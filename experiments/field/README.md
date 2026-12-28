@@ -241,3 +241,19 @@ On the 168-view adaptive replay, 11 seed pairs became 13 proposals. Only one of 
 | Two planes, points and lines | 1.535 | 0.739 |
 
 Pairwise residual clustering found no independently supported second planes. The joint two-plane fit changed split direction between the full fit and the folds. Keep it as a competing explanation. In the noiseless two-plane fixture the solver recovers the split near 240 px. Synthetic success does not establish a physical split at GAM. Repeated scans, changed image order and correlated descriptors remain sources of uncertainty.
+
+## Architectural boundaries and shared views · 28 December 2026
+
+Run `OPENBLAS_NUM_THREADS=1 python experiments/field/architecture_fit.py private-packet.json private-result.json` with NumPy, SciPy and OpenCV. The existing sparse packet suffices. Keep both files private. Run `python tests/architecture_fit.py` and `python tests/multi_surface.py` for synthetic checks. No additional phone pass or map writes.
+
+The frozen 168-frame replay ran two searches across 14,028 possible pairs. The standard 11 seeds survived unchanged. A second search relaxed the ratio, distance and inlier fraction to 0.86, 60 and 0.16, adding one pair. Guided expansion produced 14 links. The shared chart jointly fits eight homography coefficients per non-reference image using robust point transfer. The best connected image by match count fixes the gauge. Remove links with 90th percentile internal error of at least 6 px, fewer than ten supported points or extreme projections, then refit connected components. Two successive failures separated a six-view chain into four and two. The four-view median changed from 1.55 to 1.53 px while p90 rose from 3.16 to 3.37. Seven charts cover 16 frames. Line segments are locally supported pair observations, potentially repeated. These charts provide image alignment only.
+
+Only one triple passed the 20 distinct points and 20 distinct lines gate. It had 31 point and 38 line tracks. For each fold, propose a cut along an observed training line using length, balance, collinearity and crossing penalties. Soft constraints favor vertical walls, common gravity, parallel normals and similar depth at the seam. A separate spacing check seeks four roughly equally spaced uprights. A candidate run alone cannot establish repeated windows, so it never synthesizes additional edges.
+
+| Four-fold internal errors (px) | Median point | Point p90 | Median line | Line p90 |
+| --- | ---: | ---: | ---: | ---: |
+| Prior joint plane | 1.527 | 3.618 | 0.663 | 1.149 |
+| Gravity prior | 1.498 | 3.590 | 0.674 | 1.195 |
+| Boundary and priors | 1.448 | 3.550 | 0.661 | 1.216 |
+
+Decision: retain the previous surface. One fold changed boundary direction, the fitted normals nearly coincide and the upper line error worsened. Model selection, matching, consensus and vertical detection reuse the survey. These are conditional diagnostics, with no external validation or metric scale. The two non-GAM pairs support 11 and 40 line fragments respectively. Neither establishes depth. Keep projective traces, local surface hypotheses and geographical data separate.
