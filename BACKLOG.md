@@ -3,6 +3,8 @@
 Snapshot of 27 December 2026. [Pilot guide and decisions](docs/pilot.md). The [terrain comparison](experiments/terrain/README.md) uses existing evidence. No outreach has been sent. Resume here when a source arrives, when a task below needs better evidence, or before adding a new source.
 
 ## Camera poses · 28 December 2026
+- [x] [Test local bundles, nonconsecutive tracks, architectural constraints and withheld views](experiments/field/README.md). Separate the approach flight from the gated flight using the photographer’s clarification.
+- [ ] Resolve the UC façade heading outlier independently and survey one known distance in each stair and court group. Repeat the wider plaza test before promoting geometry.
 
 - [x] [Local graph](experiments/field/README.md) and synthetic tests. Compare phone and fitted poses, withhold palm observations and check the court and plaza.
 - [ ] Obtain independent scale at the court and broad plaza stairs. Revisit the weak façade corner and acquire overlapping views of the gated flight. Validate on surveyed control before changing public geometry.
