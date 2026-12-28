@@ -81,3 +81,12 @@ All three experiments use the pinned OpenStreetMap archive. The private evidence
 
 [FAU](https://n9199.github.io/OpenRM/?area=centro&view=fau) · [same view with the inference disabled](https://n9199.github.io/OpenRM/?area=centro&view=fau&hide=aerial).
 Adapted from [Open Imagery Network contributors via OpenAerialMap](https://api.openaerialmap.org/meta/643e96a12155f00005463500), [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). The switch in Capas hides the forecourt and canopy estimates. The crowns also require street objects. A crown is a vegetation patch with an illustrative trunk. No collision or access changes. [Methods, review and comparison](../experiments/aerial/README.md).
+
+### Universidad Católica outdoor plaza trial · 28 December 2026
+
+[Walk from the upper approach](https://n9199.github.io/OpenRM/?area=centro&plaza=1&walk=16) or [inspect from above](https://n9199.github.io/OpenRM/?area=centro&plaza=1&view=uc). Without the plaza parameter the baseline remains active. Requires the buildings and pedestrian layers. This is an experimental interpretation of the outdoor plaza. No platform depth or lift operation is implied.
+
+- Reproduce the minimal trial input with `python experiments/field/plaza_profile.py /private/path/plaza-derived.json > viewer/plaza-profile.js`. The local source stays private. Only the rounded drop (1.87 m), run between nosings (5.125 m) and 12 rows enter the module. See the [field checks](../experiments/field/README.md) for the alternate scales.
+- The local frame follows OSM 1180651095. The lift replaces the default shell for 1180651089 at the existing elevator candidate. The solid footprint stays in collision data. Wall dimensions, shaft height, tiling, ramp alignment, post spacing and soffit colors are schematic. The ramp turns in front of the lift to preserve the wall behind it. Its trial slope is about 13%, with no accessibility claim.
+- Triangle clipping affects the displayed ground inside the site. The deck, metro route and source observations remain separate. Walk mode uses a continuous stair support and independent rails, walls and pillar collisions. Run `node tests/plaza.mjs` after compiling Centro to check the loop, obstacles, grade and clipping.
+- A private browser replay uses the same route and heading schedule with the experiment off and on. The lift, retaining wall and canopy align qualitatively. The GAM silhouette, closed lift base and underside details need independent checks.

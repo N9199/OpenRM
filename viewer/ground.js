@@ -19,7 +19,7 @@ export function contains(x,z,ring,radius=0) {
 const cell = x => Math.floor(x/15);
 const key = (i,j) => i*4096+j;
 // The collision product has no reference to draw buffers or visible layers.
-export function groundIndex({nav, heights}, rows) {
+export function groundIndex({nav, heights, plaza}, rows) {
   const radius=nav?.radius??750, side=2*radius/5+1;
   if(nav?.version!==1 || !Number.isInteger(side) || heights.length!==side*side) throw Error("Invalid walking data");
   const buildings=new Map(), walls=new Set(nav.wallSolids||[]);
@@ -151,6 +151,8 @@ export function groundIndex({nav, heights}, rows) {
     const overWater=nav.channels?.some(r=>contains(x,z,r));
     if(overWater && !nav.spans.some(r=>contains(x,z,r)))return null;
     if(near(nav.canals,x,z,3.5) && !near(nav.crossings,x,z,5.5) && !near(nav.footbridges||[],x,z,1.15))return null;
+    const trial=plaza?.floor(x,z);
+    if(trial)return trial;
     const entry=metro(x,z,margin);
     if(entry!==undefined)return entry;
     const path=support(x,z,"",0);
@@ -173,6 +175,8 @@ export function groundIndex({nav, heights}, rows) {
       if(upper && (t<0.34 || (t>d.len-0.34 && d.id!==flight?.deck)))
         return "Extremo sin conexión verificada";
     }
+    const obstruction=!upper && plaza?.obstacle(x,z);
+    if(obstruction)return obstruction;
     const tile=buildings.get(key(cell(x),cell(z)));
     if(!upper && tile?.some(ring=>walls.has(ring)&&contains(x,z,ring,0.38)))return "Muro";
     if(tile?.some(ring=>!walls.has(ring)&&contains(x,z,ring,0.38)))

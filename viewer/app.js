@@ -68,6 +68,12 @@ async function init3D() {
   renderer.shadowMap.autoUpdate = false;
   const scene = new T.Scene(),
     camera = new T.PerspectiveCamera(44, 1, 1, 6000);
+  if(central && terrain && plan && new URLSearchParams(location.search).get("plaza")==="1" && shown("walk") && shown("buildings")){
+    const {excavate,plazaModel,drawPlaza}=await import("./plaza.js");
+    terrain.plaza=plazaModel(terrain.sample,shown("supports")?plan.trialColumns:[]);
+    terrain.surface=excavate(terrain.surface,terrain.ranges,terrain.plaza);
+    drawPlaza(T,scene,terrain.plaza);
+  }
   const markers=historical?[]:await transitMarkers(T,scene,terrain,data.release,pointLayers).catch(err=>{
     console.warn(err);
     $("hint").dataset.failed="transit";
@@ -386,7 +392,7 @@ async function init3D() {
       palette.set(row,row===selected?"#ff6038":c);
       if(!plan)batch3.polygon(row[4],h,palette.get(row),row);
     }
-    if(plan)exterior(plan,rows,terrain?.bases,edits,
+    if(plan)exterior(plan,terrain?.plaza?rows.filter(row=>row[0]!==1180651089):rows,terrain?.bases,edits,
       (a,b,c,row,finish,reveal)=>batch3.tri(a,b,c,
         finish && !evidence && row!==selected ? finish : palette.get(row),row,reveal),
       central && shown("aerial"));
@@ -444,7 +450,7 @@ async function init3D() {
     cancha:[[35,45,516],[14,11,487]],
     fau:[[65,108,711],[34,6,628]],
     sanborja:[[-181,85,550],[-123,14,481]],
-    uc:[[-157,78,574],[-218,38,522]],
+    uc:terrain?.plaza?[[-121,34,462],[-136,13,454]]:[[-157,78,574],[-218,38,522]],
     arrieta:[[485,21,521],[479,21,496]],
     manterola:[[894,39,-425],[874,39,-405]],
     pasarela:[[-125,16,448],[-104,15,462]],

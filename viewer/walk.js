@@ -18,6 +18,7 @@ export function pedestrian({scene, terrain, view, pose, restore, info}) {
     [14,"Parque San Borja · cancha",14,511,0],
     [15,"San Borja · escalera sur",-113,491.7,-.67]
   ];
+  if(starts && terrain?.plaza)starts.push([16,"U. Católica · plaza experimental",-144.27,444.15,2.41]);
   const options=starts?new Map(starts.map(([id,name])=>[id,name])):crossings;
   if(starts){
     for(const m of terrain?.nav.metro||[]){
@@ -86,7 +87,7 @@ export function pedestrian({scene, terrain, view, pose, restore, info}) {
       const [,name,x,z,angle]=starts.find(r=>r[0]===id);
       at=grid.place(x,z);
       if(!at){exit();return;}
-      yaw=angle;pitch=id===15?.27:id===13?.02:id===1?-0.28:id===6?0.04:id===7?0.18:id===8?-0.35:-0.08;blocked=false;hint=name+" · recorrido experimental";draw();
+      yaw=angle;pitch=id===16?-.22:id===15?.27:id===13?.02:id===1?-0.28:id===6?0.04:id===7?0.18:id===8?-0.35:-0.08;blocked=false;hint=name+" · recorrido experimental";draw();
       return;
     }
     const entry=terrain.nav.metro?.find(m=>m.way===id);
