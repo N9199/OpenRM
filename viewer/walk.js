@@ -13,7 +13,10 @@ export function pedestrian({scene, terrain, view, pose, restore, info}) {
     [9,"Carabineros de Chile",-27.5,449.6,-2.26],
     [10,"José Arrieta · bajo edificio",485,521,-0.24],
     [11,"Fernando Manterola · bajo edificio",894,-425,-2.35],
-    [12,"Huérfanos · servicio, acceso sin verificar",-726.83,360.94,-.142]
+    [12,"Huérfanos · servicio, acceso sin verificar",-726.83,360.94,-.142],
+    [13,"GAM · paso experimental",-142,394,-.716],
+    [14,"Parque San Borja · cancha",14,511,0],
+    [15,"San Borja · escalera sur",-113,491.7,-.67]
   ];
   const options=starts?new Map(starts.map(([id,name])=>[id,name])):crossings;
   if(starts){
@@ -83,7 +86,7 @@ export function pedestrian({scene, terrain, view, pose, restore, info}) {
       const [,name,x,z,angle]=starts.find(r=>r[0]===id);
       at=grid.place(x,z);
       if(!at){exit();return;}
-      yaw=angle;pitch=id===1?-0.28:id===6?0.04:id===7?0.18:id===8?-0.35:-0.08;blocked=false;hint=name+" · recorrido experimental";draw();
+      yaw=angle;pitch=id===15?.27:id===13?.02:id===1?-0.28:id===6?0.04:id===7?0.18:id===8?-0.35:-0.08;blocked=false;hint=name+" · recorrido experimental";draw();
       return;
     }
     const entry=terrain.nav.metro?.find(m=>m.way===id);

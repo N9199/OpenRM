@@ -150,11 +150,11 @@ if(plan.aerialRoofs){
   }
   assert.equal(owners.size,7);
   exterior(plan,scene.buildings,null,{},(a,b,c,row,tint)=>{
-    if(tint){painted.add(row[0]);count++;}
+    if(tint && !plan.openings[row[0]]?.cap){painted.add(row[0]);count++;}
   },true);
   assert.deepEqual(painted,owners);
   assert.equal(count,total);
-  exterior(plan,scene.buildings,null,{},(a,b,c,row,tint)=>assert.equal(tint,undefined),false);
+  exterior(plan,scene.buildings,null,{},(a,b,c,row,tint)=>{if(!plan.openings[row[0]]?.cap)assert.equal(tint,undefined)},false);
   console.log("PASS FAU cap ownership, heights and aerial-off fallback");
 }
 
@@ -172,7 +172,7 @@ if(plan.aerialRoofs){
   const records=Object.values(plan.sections);
   assert.equal(records.filter(r=>r.roof?.rise).length,8);
   assert.equal(records.filter(r=>r.roof && !r.enclosure).length,7);
-  assert.equal(records.filter(r=>r.enclosure==="partial").length,5);
+  assert.equal(records.filter(r=>r.enclosure==="partial").length,6);
   assert.equal(records.filter(r=>r.deck?.plane).length,7);
   for(const route of nav.routes.filter(r=>plan.sections[r.way]?.deck?.plane)){
     const [a,b,c]=plan.sections[route.way].deck.plane;
@@ -241,4 +241,28 @@ import {applyTemporal,resolve as buildingHeight} from "../viewer/model.js";
     assert.deepEqual(buildingHeight(row,{}),[7,2]);
   }
   console.log("PASS opt-in Google heights and local override precedence");
+}
+
+// Replay synthetic lines between mapped landmarks, never private camera fixes.
+{
+  const host=37356526, gap=plan.openings[host];
+  assert.equal(nav.groundSolids[host].source,1364469727);
+  assert.equal(gap.posts.length,16);
+  assert.ok(gap.cap.length && gap.soffit.length);
+  const baseline=groundIndex({nav:{...nav,groundSolids:null},heights},scene.buildings);
+  assert.equal(baseline.place(-162,371),null);
+  for(const [x,z,u,v] of [[-142,394,-182,348],[-182,348,-142,394],
+      [-113,491.7,-119.21,483.85],[14,511,14,480]]){
+    const start=idx.place(x,z);
+    assert.ok(start);
+    const end=idx.move(start,u-x,v-z);
+    assert.ok(Math.hypot(end.x-u,end.z-v)<.1);
+  }
+  for(const ring of nav.groundSolids[host].rings.slice(2)){
+    const [x,z]=ring[0];
+    assert.equal(idx.place(x,z),null);
+  }
+  assert.equal(nav.courtWalls.length,4);
+  for(const ring of nav.courtWalls)assert.equal(idx.place(...ring[0]),null);
+  console.log("PASS covered passage in both directions, posts, stair approach, court walls and gaps");
 }

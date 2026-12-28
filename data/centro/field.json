@@ -1,0 +1,14 @@
+{
+  "revision": 1,
+  "source": "private street photographs reviewed 2026-12-27",
+  "observations": {
+    "hall": ["covered approach", "yellow pavement bars", "square supports", "open court beyond"],
+    "stairs": ["solid stair cheeks", "barred gate at one landing", "concrete deck edge"],
+    "sport": ["paved round court", "low red walls with gaps", "basketball backboards", "goals"]
+  },
+  "interpretations": {
+    "hall": {"host":37356526,"way":1364469727,"version":1,"trialWidth":14,"trialClearance":5,"trialCover":17},
+    "stairs": {"candidates":[1180651099,1180651102],"gate":"unassigned","access":"unknown"},
+    "sport": {"way":1180651120,"version":1,"trialWall":0.68}
+  }
+}

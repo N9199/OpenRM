@@ -10,6 +10,7 @@ from pyproj import Transformer
 import shapely as s
 
 import aerial
+import field
 import roof_forms
 import surface_review
 import levels
@@ -290,6 +291,7 @@ records=sections.interpret(data,scene)
 sections.compile_sections(records,scene,plan,nav,grade,surface)
 holes=levels.build(data,scene,nav,grade,emit,vertices,surface,records)
 details.build(folder,data,plan,nav,areas,holes,grade,surface,vertices,emit)
+field.build(folder,data,scene,plan,nav,grade,surface,vertices,emit,side_faces,flat)
 trial=json.loads((folder/"temporal.json").read_text())
 assert trial["archive"]==data["source"]
 plan["temporal"]=trial["metres"]

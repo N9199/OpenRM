@@ -8,12 +8,20 @@ export function applyTemporal(rows, metres) {
     else estimates.delete(row);
   }
 }
+const fieldHeights=new WeakMap();
+export function applyField(rows,plan,bases){
+  for(const row of rows){
+    const opening=plan.openings?.[row[0]];
+    if(opening?.cap && bases[row[0]])fieldHeights.set(row,Math.max(7,opening.ceiling+1.8-bases[row[0]][0]));
+  }
+}
 export function resolve(row, edits) {
   const [id, , mm, levels] = row;
   if (!original && edits[id]) return [edits[id], 3];
   if (row[6] && !original) return [row[6]/1000,4];
   if (mm) return [mm / 1000, 0];
   if (!original && !levels && estimates.has(row)) return [estimates.get(row),5];
+  if(!original && !levels && fieldHeights.has(row))return [fieldHeights.get(row),6];
   return levels ? [levels * 3.2, 1] : [7, 2];
 }
 export function visible(rows) {
@@ -27,4 +35,4 @@ export function visible(rows) {
     ([id, , h, , , part]) => !(part && h === 300000 && parts.has(id)),
   );
 }
-export const colors = ["#008b85", "#7669c9", "#e9ab53", "#ee4874", "#98450a", "#427ad9"];
+export const colors = ["#008b85", "#7669c9", "#e9ab53", "#ee4874", "#98450a", "#427ad9", "#b35533"];

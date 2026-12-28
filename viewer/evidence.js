@@ -5,7 +5,7 @@ import {contains,segment} from "./ground.js";
 import {resolve} from "./model.js";
 import {shown} from "./layers.js";
 
-const title={partition:"Muro · altura estimada",supports:"Pilar inferido · posición sin verificar",canopy:"Cubierta sin cerramiento verificado",theatre:"Teatro Puente",basin:"Fuente de Parque Bustamante",rim:"Borde de fuente",lip:"Borde de peldaño",portal:"Rampa de paso inferior",ramp:"Acceso a desnivel",passage:"Paso inferior",tread:"Peldaño",riser:"Contrahuella",cheek:"Muro lateral",handrail:"Pasamanos",cycle:"Ciclovía",zebra:"Cruce demarcado",sanCarlos:"Canal San Carlos",sanBed:"Lecho del canal",canalWall:"Muro del canal",nosing:"Escalera de Metro",metro:"Escalera de Metro",lining:"Acceso al Metro",flight:"Escalera de la pasarela",steps:"Escalera",viaduct:"Pasarela elevada",parapet:"Pretil de pasarela",land:"Suelo",bridge:"Puente",rail:"Pretil",stripe:"Demarcación",girder:"Viga",
+const title={field:"Ensayo de campo · geometría aproximada",partition:"Muro · altura estimada",supports:"Pilar inferido · posición sin verificar",canopy:"Cubierta sin cerramiento verificado",theatre:"Teatro Puente",basin:"Fuente de Parque Bustamante",rim:"Borde de fuente",lip:"Borde de peldaño",portal:"Rampa de paso inferior",ramp:"Acceso a desnivel",passage:"Paso inferior",tread:"Peldaño",riser:"Contrahuella",cheek:"Muro lateral",handrail:"Pasamanos",cycle:"Ciclovía",zebra:"Cruce demarcado",sanCarlos:"Canal San Carlos",sanBed:"Lecho del canal",canalWall:"Muro del canal",nosing:"Escalera de Metro",metro:"Escalera de Metro",lining:"Acceso al Metro",flight:"Escalera de la pasarela",steps:"Escalera",viaduct:"Pasarela elevada",parapet:"Pretil de pasarela",land:"Suelo",bridge:"Puente",rail:"Pretil",stripe:"Demarcación",girder:"Viga",
   wall:"Talud del cauce",water:"Agua",bed:"Lecho",walk:"Vía peatonal",major:"Avenida",road:"Calle",
   park:"Área verde",canal:"Canal",river:"Río"};
 const width={cycle:1.15,bridge:5.5,road:3.5,major:6,walk:1.15,river:17,canal:3.5};
@@ -150,7 +150,7 @@ export function inspector(scene,terrain,rows,edits={},plan,pickShell) {
     if(central && id===1180651089)p("El nodo OSM 4259498951 registra un ascensor en esta huella. Asociación inferida. Altura y funcionamiento sin verificar.");
     heading("Representación");
     const [height,type]=resolve(row,edits);
-    p(height+" m · "+["altura etiquetada","estimación de 3,2 m por piso","valor supuesto","ensayo local","corrección revisada","Google Open Buildings 2023 · mediana experimental"][type]);
+    p(height+" m · "+["altura etiquetada","estimación de 3,2 m por piso","valor supuesto","ensayo local","corrección revisada","Google Open Buildings 2023 · mediana experimental","cubierta sobre el paso · ensayo"][type]);
     if(terrain)p("Base estimada "+(datum+terrain.bases[id][0]).toFixed(1)+" m · mediana de los vértices.");
     if(plan){
       const part=plan.sections?.[id];
@@ -160,6 +160,7 @@ export function inspector(scene,terrain,rows,edits={},plan,pickShell) {
       if(part?.opening){
         const gap=plan.sections[part.opening].below;
         p("Paso bajo edificio · ancho estimado "+gap.width+" m · gálibo estimado "+gap.clearance+" m. Acceso sin verificar.");
+        if(gap.mode==="field")p("GAM · paso cubierto y patio observados. Límites, columnas y altura inferidos.");
         osm(part.opening);
       }
       const overlaps=new Set(plan.owners.filter(ids=>ids.includes(id)).flat());
@@ -220,6 +221,7 @@ export function inspector(scene,terrain,rows,edits={},plan,pickShell) {
     put("h2",k==="stripe"?"Puente · demarcación central":title[k]||k);
     fieldNote(dialog,area,scene.release,{type:"point",east:scene.origin[0]+x,north:scene.origin[1]-z,epsg:32719},
       [...(k==="theatre"?[829530211]:["basin","rim"].includes(k)?[39925560]:[]),...candidates.map(c=>c.id)].map(id=>({type:"way",id})),scene);
+    if(k==="field")p("GAM y Parque San Borja · formas observadas, medidas y ubicaciones estimadas.");
     if(k==="theatre"){osm(829530211);p("Cubierta y pilares ilustrativos. Altura, interior y acceso sin verificar.");}
     if(k==="basin"||k==="rim"){osm(39925560);p("Fuente ornamental. Borde y nivel de agua estimados.");}
     if(k==="metro"||k==="lining"||k==="nosing"){

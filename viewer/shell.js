@@ -10,7 +10,7 @@ export function exterior(plan,rows,bases,edits,emit,aerial=false){
     const [base,low]=bases?.[id]??[0,0];
     // OSM height includes the roof. Keep the peak fixed when lowering the eave.
     const rise=Math.min(height*.5,plan.sections?.[id]?.roof?.rise??0);
-    const record={row,low,high:base+height-rise,rise,rank:[3,2,1,5,4,1][type]};
+    const record={row,low,high:base+height-rise,rise,rank:[3,2,1,5,4,1,1][type]};
     const old=groups.get(key);
     if(!old || record.rank>old.rank ||
        (record.rank===old.rank && id<old.row[0]))groups.set(key,record);
@@ -25,7 +25,12 @@ export function exterior(plan,rows,bases,edits,emit,aerial=false){
     }
     const cap=aerial && plan.aerialRoofs?.[i];
     const profile=top && plan.profiles?.[i]?.[top.row[0]];
-    if(profile){
+    const field=top && plan.openings?.[top.row[0]];
+    if(field?.cap){
+      // A reviewed open court replaces this isolated cell's original roof and edges.
+      for(const tri of field.cap)
+        emit(...tri.map(([x,z])=>[x,top.high,z]),top.row,"#935444");
+    }else if(profile){
       const scale=top.rise/plan.sections[top.row[0]].roof.rise;
       for(const tri of profile)
         emit(...tri.map(([x,y,z])=>[x,top.high+y*scale,z]),top.row);
@@ -46,8 +51,19 @@ export function exterior(plan,rows,bases,edits,emit,aerial=false){
         emit(pt(a,top.low),pt(b,top.low),pt(b,y),top.row,undefined,reveal);
         emit(pt(a,top.low),pt(b,y),pt(a,y),top.row,undefined,reveal);
       }
+      for(const [a,b] of opening.posts??[]){
+        emit(pt(a,top.low),pt(b,top.low),pt(b,y),top.row,"#77503f",true);
+        emit(pt(a,top.low),pt(b,y),pt(a,y),top.row,"#77503f",true);
+      }
       if(y<top.high){
         for(const tri of opening.soffit)emit(...tri.map(q=>pt(q,y)),top.row);
+      }
+      if(opening.upper){
+        if(y<top.high)for(const [a,b,reveal] of opening.upper){
+          emit(pt(a,y),pt(b,y),pt(b,top.high),top.row,"#a36147",reveal);
+          emit(pt(a,y),pt(b,top.high),pt(a,top.high),top.row,"#a36147",reveal);
+        }
+        return null;
       }
       return {...top,low:y};
     }

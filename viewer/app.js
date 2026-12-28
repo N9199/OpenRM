@@ -8,7 +8,7 @@ import { pedestrian } from "./walk.js";
 import { layers, shown, pointLayers } from "./layers.js";
 import * as T from "../vendor/three.module.min.js";
 import { OrbitControls } from "../vendor/OrbitControls.js";
-import { resolve, visible, colors, applyTemporal } from "./model.js";
+import { resolve, visible, colors, applyTemporal, applyField } from "./model.js";
 const $ = (id) => document.getElementById(id);
 const data = await snapshot();
 if(historical)document.querySelector("footer span").textContent="01 ENE 2024 · Archivo OSM · Plano";
@@ -53,6 +53,7 @@ if (canvas.getContext("webgl2", { antialias: true })) {
     if(response.ok)plan=await response.json();
     if(plan?.release!==data.release)plan=null;
     if (central && shown("temporal")) applyTemporal(rows,plan?.temporal);
+    if(central && terrain && plan)applyField(rows,plan,terrain.bases);
     if(!plan)console.warn("Sin partición de fachadas, usando volúmenes originales");
   }
   await init3D();
@@ -437,6 +438,8 @@ async function init3D() {
     teatro:[[161,92,19],[122,5,-37]],
     bustamante:[[574,99,455],[544,15,367]],
     racamalac:[[920,109,-114],[821,13,-194]],
+    gam:[[-126,39,410],[-161,16,371]],
+    cancha:[[35,45,516],[14,11,487]],
     fau:[[65,108,711],[34,6,628]],
     sanborja:[[-181,85,550],[-123,14,481]],
     uc:[[-157,78,574],[-218,38,522]],
@@ -594,6 +597,7 @@ function inspect(row) {
       "ENSAYO LOCAL",
       "REVISADA",
       "GOOGLE 2023 · ENSAYO",
+      "GÁLIBO · ENSAYO",
     ][type];
     $("name").textContent = name || (row[5] ? "Parte " : "Edificio ") + id;
     $("height").textContent = Number(h.toFixed(3)) + " m";
@@ -609,6 +613,7 @@ function inspect(row) {
         "Valor de prueba.",
         "Altura revisada. Consulta la ficha.",
         "Mediana estimada de Google Open Buildings Temporal v1. Sin verificar.",
+        "Cubierta 1,8 m sobre el paso estimado. Sin medición de altura.",
       ][type];
     $("report").href =
       "https://github.com/N9199/OpenRM/issues/new?template=observacion.md&title=" +
@@ -695,7 +700,7 @@ for (let b of document.querySelectorAll("nav button"))
   };
 $(terrain && !central ? "river" : "home").click();
 const preset=new URLSearchParams(location.search).get("view");
-if(terrain && (central?["lastarria","bellavista","river","tower","plan","sanborja","borjasur","uc","muros","miraflores","pasarela","arrieta","manterola","lira","cristobal","teatro","bustamante","racamalac","fau"]:["canal","tobalaba"]).includes(preset))reset(preset);
+if(terrain && (central?["lastarria","bellavista","river","tower","plan","sanborja","borjasur","uc","muros","miraflores","pasarela","arrieta","manterola","lira","cristobal","teatro","bustamante","racamalac","gam","cancha","fau"]:["canal","tobalaba"]).includes(preset))reset(preset);
 
 const linked = rows.find((row) => row[0] === initialWay);
 if (linked) {

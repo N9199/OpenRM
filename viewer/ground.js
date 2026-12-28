@@ -38,6 +38,7 @@ export function groundIndex({nav, heights}, rows) {
     else register(row[4].map(([x,z])=>[x/10,z/10]));
   }
   for(const ring of nav.wallSolids||[])register(ring);
+  for(const ring of nav.courtWalls||[]){walls.add(ring);register(ring);}
   function axis(d){
     const dx=d.b[0]-d.a[0], dz=d.b[1]-d.a[1], len=Math.hypot(dx,dz);
     return {...d,len,ux:dx/len,uz:dz/len};
