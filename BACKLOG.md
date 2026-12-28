@@ -163,3 +163,9 @@ Snapshot of 27 December 2026. [Pilot guide and decisions](docs/pilot.md). The [t
 - [ ] Review the 24 recovered roof samples and five new false positives for missing buildings, awnings, roof displacement and elevated passages.
 - [ ] Collect independent heights by size class and timestamped shadow references. Keep Google heights opt-in until direct errors improve.
 - [ ] Match local street photos to candidate entrances, curbs, painted lines and roof edges. Check under-deck clearance separately.
+
+### Centro street photographs · [pipeline replay](experiments/field/README.md)
+- [x] Repeat private intake, pair matching, rotation refinement, relative triangulation, two façade checks and the GAM, stair and court walks.
+- [ ] Verify GAM roof extent and northwestern exit against independent landmarks. Resolve the two remaining nearby placement conflicts.
+- [ ] Anchor the barred stair landing, deck posts and court openings with oblique views. Check the diagonal near way 579064350 before proposing an opening.
+- [ ] Track features over three or more frames and recover scale with surveyed baselines. Reserve independent check frames before promoting height corrections.
