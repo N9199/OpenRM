@@ -257,3 +257,23 @@ Only one triple passed the 20 distinct points and 20 distinct lines gate. It had
 | Boundary and priors | 1.448 | 3.550 | 0.661 | 1.216 |
 
 Decision: retain the previous surface. One fold changed boundary direction, the fitted normals nearly coincide and the upper line error worsened. Model selection, matching, consensus and vertical detection reuse the survey. These are conditional diagnostics, with no external validation or metric scale. The two non-GAM pairs support 11 and 40 line fragments respectively. Neither establishes depth. Keep projective traces, local surface hypotheses and geographical data separate.
+
+## Beyond GAM · 28 December 2026
+
+Run locally with `OPENBLAS_NUM_THREADS=1 python experiments/field/preview_replay.py packet.json preview-folder output.json [prior-stairs.json]`. Previews are 1.jpg through N.jpg in the same capture order as the sparse packet. The optional JSON array contains zero-based frame indices with prior stair hypotheses. Keep all inputs, descriptors and outputs private. Run `python tests/preview_replay.py` for generated checks.
+
+The desktop experiment applies RootSIFT to grayscale previews with a 520 px long side and up to 500 requested keypoints. Mutual matching, a distance ratio and a fixed split precede robust homography fitting. Require two withheld hits, seven training hits, ten final matches and a support area of 1200 preview pixels squared in each image. Of 14,028 possible pairs, 45 reached registration and 42 passed. The second check requires a shared signed line within support and four-fold symmetric transfer p90 below 6 px at packet resolution. This check conditions on match selection. The new and previous observations are from the same survey.
+
+| Coverage | Prior | Preview experiment |
+| --- | ---: | ---: |
+| Frames with checked overlaps | 16/168 | 49/168 |
+| Frames paired entirely outside GAM | 4/144 | 26/144 |
+| Distinct triples reaching relative fit | 1 | 2 |
+
+The manual evaluation mask excludes capture windows 26–33 and 139–154 (one-based) and mixed pairs. Applying the pair check to earlier consensus coordinates also yields 16 and four. New outside coverage spans 15 pairs. Coverage counts frames with matched detail, never reconstructed land area. Individual transfers do not imply a consistent map.
+
+The metro plaza triple supports 30 distinct points and 40 lines on a wall candidate. Its single-plane internal median residuals are 0.720 and 0.633 px. At GAM the new plane has 56 points and 37 lines. On the original joint-plane tracks the median point residual rose from 1.402 to 1.478 px and line residual from 0.632 to 0.651 px. Keep the old fit. This common-track diagnostic includes training observations.
+
+Contour fragments must agree across a transfer. Repeated upright and horizontal patterns need four spaced members. A horizontal series inside a supported upright plane can be interpreted as wall bands. Preserve alternatives outside the footprint. Never derive a step height, roof ordering or court recession from image order. The church has 60 straight fragments and overlapping arch contours. The park stair pair primarily supports a wall. No map updates.
+
+The optional extraction cost on this host was about 77 ms median for keypoints and 25 ms median for contour proposals per preview, measured separately without decoding. The all-pairs step is offline. No mobile deployment or device timing. The streaming video helper uses forward/backward optical flow and a displacement threshold, capped at five keyframes. A stationary synthetic sequence retained one and a translated sequence retained five. Displacement may reflect camera rotation. Require independent parallax checks before depth estimation.

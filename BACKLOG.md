@@ -3,6 +3,8 @@
 Snapshot of 27 December 2026. [Pilot guide and decisions](docs/pilot.md). The [terrain comparison](experiments/terrain/README.md) uses existing evidence. No outreach has been sent. Resume here when a source arrives, when a task below needs better evidence, or before adding a new source.
 
 ## Camera poses · 28 December 2026
+- [x] [Measure outside coverage, arch contours, repeated structures and plane roles](experiments/field/README.md#beyond-gam--28-december-2026).
+- [ ] Freeze the church pair before new photos. Evaluate unseen views and a lateral clip against a rotation-only control. Benchmark phone extraction, then review privacy before transport.
 - [x] [Compare observed boundaries, joint image charts and architectural priors](experiments/field/README.md#architectural-boundaries-and-shared-views--28-december-2026).
 - [ ] Check repeated upright spacings against unseen views. Test an additional lateral image linking the split groups and collect parallax at the court.
 - [x] [Benchmark guided correspondences, plane-constrained point and line adjustment and competing planes](experiments/field/README.md#guided-points-lines-and-competing-planes--28-december-2026).
