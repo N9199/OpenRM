@@ -3,7 +3,7 @@ import {openPhoto} from './heif.js';
 
 // Only the worker receives the reduced pixels. No fetch, upload or service worker.
 const levels=Number(new URLSearchParams(location.search).get('sparse'));
-const sparse=levels===1||levels===3;
+const sparse=levels===1||levels===2||levels===3;
 const root=document.body.attachShadow({mode:'open'});
 document.title='Relieve · Observaciones locales';
 root.innerHTML=`<style>
@@ -18,7 +18,8 @@ main{max-width:640px;margin:5vh auto;padding:20px}button,input{font:inherit;max-
 <button id=save>Guardar copia privada</button> <button id=clear>Borrar datos locales</button>
 <p>La copia incluye todas las observaciones guardadas, sin huellas, nombres, fechas, coordenadas ni imágenes. No la publiques.</p></main>`;
 if(sparse){
- root.querySelector('h1').textContent='Rasgos compartidos · '+(levels===1?280:600);
+ if(levels===2)root.querySelector('small').prepend('El modo adaptativo añade zonas de apariencia de baja resolución. ');
+ root.querySelector('h1').textContent='Rasgos compartidos · '+(levels===2?'adaptativo':levels===1?280:600);
  root.querySelector('small').prepend('Incluye descriptores que permiten vincular fotos y reconocer lugares. Esta colección privada se guarda y borra por separado. ');
 }
 const $=s=>root.querySelector(s), input=$('input');

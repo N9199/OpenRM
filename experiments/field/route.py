@@ -12,7 +12,7 @@ def recover(packet, links=None):
     if packet["schema"] != "openrm.sparse.1":
         raise ValueError("schema")
     records = packet["records"]
-    plain = [{k: v for k, v in r.items() if k != "points"} for r in records]
+    plain = [{k: v for k, v in r.items() if k not in ("points", "regions")} for r in records]
     before = assess(dict(schema="openrm.lines.1", records=plain))
     proposals = []
     for i, (v, original) in enumerate(zip(plain, before["views"])):

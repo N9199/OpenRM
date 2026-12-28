@@ -192,3 +192,29 @@ The output separates baseline decisions, interrupted patterns, supported transfo
 Development replay using the same 168 unique local JPEG conversions as the prior experiment. Three scales returned 14 candidate pairs among 14,028 comparisons. The 19 participating views included 119 passing test correspondences of 181 in accepted pairs. Two GAM patches, 14 and 19 shared lines, survived. One scale retained eight pairs and the same two patch locations. The two 8×8 grids reproduced fitted normal directions to within 0.15° given the patch extents. This checks quantization only. A local linkage probe used the first 32 fine-scale descriptors to vote by nearest Hamming neighbor against all non-fine scales. 37 of 168 captures were unique correct winners.
 
 The extra worker medians for one and three scales were 60 and 68 ms, p95 86 and 158 ms in desktop Chromium. Added base64 payloads were 10,456 and 22,400 bytes per frame. iPhone performance is unknown. The unconstrained three-scale review changed drawable views from 11 to 16 including a known crossing error. Outside the plaza, 5 became 10 including that error. One new stair observation probably repeats a previously detected flight. These are development results without independent scene labels.
+
+### Joint surface review · 28 December 2026
+
+The [opt-in adaptive scan](https://n9199.github.io/OpenRM/?survey=1&sparse=2) uses a separate local store. Short batches can stop between files. The worker uses three scales where 10–24 long lines suggest moderate architectural detail, one scale otherwise. This is an empirical budget heuristic. The adaptive export adds two-bit appearance hints per 32 px cell. Like binary point descriptions, these can reveal the scene. Keep files private. Neither the default scanner nor earlier mode stores change. Use one export order throughout.
+
+Run from the repository root with private paths outside it:
+
+```sh
+uv run --with numpy --with scipy --with opencv-python-headless experiments/field/joint_route.py /private/adaptive.json > /private/joint.json
+uv run --with numpy --with scipy --with opencv-python-headless tests/joint_route.py
+node tests/adaptive.mjs
+```
+
+Use jointGroups and drawMesh in joint_route.mjs. Preserve candidate, withheld and observation layers separately. No map adoption. The baseline in the CLI result is the pair analysis of this same packet. For a historical comparison, replay the previous three-scale packet separately. Indices in the private benchmark were restored to capture order locally, independently of the descriptor matching.
+
+- Enumerate closed triples. Require six consistent feature tracks and median cycle disagreement within three pixels. Optimize one common plane normal and two relative camera transforms with calibrated projection, robust residuals and a soft orientation prior. Hold out each fourth track across all three edges. Four splits test stability after initial pair selection. Original inlier sets, initialization branch and prior uncertainty depend on the original fit, so this is internal sensitivity analysis. Require at least three passing splits. Keep the free solution and diagnostics. Trial visualization uses one passing split.
+- Delaunay triangles over corresponding points and line endpoints restrict rendered support. Remove elongated or wide gaps, and triangles where multiple views indicate mostly sky-like blue, vegetation-like green or neutral material below the estimated horizon. Group by shared edges. The classes are appearance hints only. Roof versus pavement and physical object boundaries remain unresolved.
+- Intersect the repeated edges with a common image column and check spacing in inverse height below the estimated horizon. Withhold a flight compatible with uniform flat markings. Slopes, camera roll and erroneous horizon estimates remain confounders.
+- The 168-photo replay expanded 68 views and retained 11 of 14 candidate pairs. Encoded descriptors and hints averaged 15,390 bytes compared with 22,400 descriptor bytes. Added median worker cost was 72 ms versus 68 ms on separate desktop Chromium runs. No speedup established. The stronger GAM triple closed 11 tracks but passed two splits. The weaker closed two. Pair support retained 64% and 88% of the source hull areas. Five stair observations remained and one known crossing was withheld. Development data only.
+
+Research context and differences from the prototype:
+
+- [LIMAP](https://openaccess.thecvf.com/content/CVPR2023/papers/Liu_3D_Line_Mapping_Revisited_CVPR_2023_paper.pdf) motivates checking line observations in a third view. Here the lines are transferred with fitted plane homographies.
+- [Stabilizing stereo correspondence using Delaunay triangulation](https://sites.cs.ucsb.edu/~yfwang/papers/iscv08.pdf) motivates local support tests. This prototype clips a common surface and does not establish independent coplanarity for every triangle.
+- [Pedestrian crossing detection](https://doi.org/10.1088/0957-0233/15/12/008) and [stairway vanishing-point limitations](https://doi.org/10.1016/j.jksuci.2019.01.004) motivate evaluating a flat alternative with an uncertain horizon.
+- [LightGlue](https://openaccess.thecvf.com/content/ICCV2023/papers/Lindenberger_LightGlue_Local_Feature_Matching_at_Light_Speed_ICCV_2023_paper.pdf) motivates adaptive effort. Our browser uses a cheap pre-extraction rule, without learned weights or image transfer.

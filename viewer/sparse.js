@@ -46,3 +46,34 @@ export function describe({width:W,height:H,data},levels=3) {
   }
   return btoa(String.fromCharCode(...packed.subarray(0,count*28)));
 }
+
+// Spare additional scales for views with a moderate number of long edges.
+// These thresholds are experimental. Density is only a proxy for overlap.
+export function adaptiveLevels(record){
+  const min=.075*Math.max(record.w,record.h);
+  let long=0;
+  for(const [x,y,u,z] of record.lines)if((u-x)**2+(z-y)**2>min*min)long++;
+  return long>=10&&long<25?3:1;
+}
+
+// Local, uncalibrated appearance hints. Two bits per 32px cell. Never export
+// colors or a raster of intensity values. Even these hints can identify a place.
+export function regions({width:w,height:h,data}){
+  const cols=Math.ceil(w/32),rows=Math.ceil(h/32);
+  const tags=new Uint8Array(Math.ceil(cols*rows/4));
+  for(let cy=0;cy<rows;cy++)for(let cx=0;cx<cols;cx++){
+    let sky=0,leaf=0,neutral=0,n=0;
+    for(let y=32*cy+2;y<Math.min(h,32*cy+32);y+=4)
+      for(let x=32*cx+2;x<Math.min(w,32*cx+32);x+=4){
+        const k=4*(y*w+x),r=data[k],g=data[k+1],b=data[k+2];
+        sky+=b>156&&b-r>38&&b>g+10;
+        leaf+=g>r+4&&g>b+5&&2*g-r-b>20;
+        neutral+=Math.max(r,g,b)-Math.min(r,g,b)<32&&g>46&&g<215;
+        n++;
+      }
+    const tag=sky>.68*n?1:leaf>.37*n?2:neutral>.75*n?3:0;
+    const j=cy*cols+cx;
+    tags[j>>2]|=tag<<(2*(j&3));
+  }
+  return btoa(String.fromCharCode(...tags));
+}
