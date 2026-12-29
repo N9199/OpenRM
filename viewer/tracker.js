@@ -1,9 +1,10 @@
 // Self-contained so the worker can run under a network-denying CSP.
-export function tracker(extract){
+export function tracker(extract,estimate){
+  let serial=0;
   let prev,points=[],last=-Infinity,dx=0,dy=0,keys=0;
   const active=[];
   const median=a=>a.sort((x,y)=>x-y)[a.length>>1]||0;
-  return function process({data,width:w,height:h,time}){
+  return function process({data,width:w,height:h,time,imu}){
     const g=new Uint8Array(w*h);
     let sum=0;
     for(let i=0,j=0;i<g.length;i++,j+=4)sum+=g[i]=(data[j]+2*data[j+1]+data[j+2])>>2;
@@ -22,15 +23,15 @@ export function tracker(extract){
       if(best<550&&best<second*.88&&u>=10&&v>=10&&u<w-10&&v<h-10)return [u,v];
     }
     const found=[];
-    for(const [x,y] of points){
+    for(const [x,y,,id] of points){
       const p=match(prev,g,x,y);
       if(!p)continue;
       const q=match(g,prev,...p);
-      if(q&&Math.hypot(x-q[0],y-q[1])<=1)found.push([...p,p[0]-x,p[1]-y]);
+      if(q&&Math.hypot(x-q[0],y-q[1])<=1)found.push([...p,p[0]-x,p[1]-y,id]);
     }
     const mx=median(found.map(p=>p[2])),my=median(found.map(p=>p[3]));
     const bins=Array(24),scores=new Float32Array(24);
-    for(const [x,y,a,b] of found)if(Math.hypot(a-mx,b-my)<=3)bins[cell(x,y)]=[x,y,true];
+    for(const [x,y,a,b,id] of found)if(Math.hypot(a-mx,b-my)<=3)bins[cell(x,y)]=[x,y,true,id];
     const tracked=bins.filter(Boolean).length;
     // Replenish vacant cells by minimum structure tensor eigenvalue.
     for(let y=10;y<h-10;y+=3)for(let x=10;x<w-10;x+=3){
@@ -45,6 +46,7 @@ export function tracker(extract){
       if(score>3000&&score>scores[c]){scores[c]=score;bins[c]=[x,y,false]}
     }
     points=bins.filter(Boolean);
+    for(const p of points)if(!p[2])p[3]=++serial;
     prev=g;
     if(tracked>=6){dx+=mx;dy+=my}else dx=dy=0;
     const key=points.length>=8&&(keys===0||(tracked>=6&&time-last>=.5&&Math.hypot(dx,dy)>=.04*Math.min(w,h)));
@@ -53,7 +55,7 @@ export function tracker(extract){
       if(active.length>5)active.shift();
       last=time;dx=dy=0;keys++;
     }
-    return {points,tracked,key,keys,lines:active.reduce((n,l)=>n+l.length,0),held:active.length,
+    return {pose:estimate?.(points,w,h,time,imu),points,tracked,key,keys,lines:active.reduce((n,l)=>n+l.length,0),held:active.length,
       light:sum/g.length,speed:Math.hypot(mx,my)};
   };
 }

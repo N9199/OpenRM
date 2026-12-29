@@ -1,3 +1,5 @@
+import {relative} from './relative.js';
+import {benchmark} from './kernels.js';
 import {tracker} from './tracker.js';
 import {extract} from './primitives.js';
 
@@ -21,15 +23,16 @@ p{line-height:1.45;margin:10px 0}button,select{font:600 15px system-ui;border-ra
 section{background:white;border-radius:16px;padding:14px;margin:12px 0}summary{font-weight:600;padding:8px 0}
 #stats{color:#126653;font-weight:650}select{max-width:45%}.row{margin-top:8px}
 </style><article><header><b>OpenRM / Laboratorio</b><small>SOLO LOCAL</small></header>
-<h1>Escáner de entorno</h1>
+<h1>Escáner · Relieve 3D</h1>
 <figure><span id="intro">Apunta a una fachada<br>o usa un video de tu dispositivo</span><video playsinline muted></video><canvas></canvas></figure>
 <p id="hint" role="status">Sin audio, ubicación ni envío de imágenes.</p>
 <div class="row"><button id="camera">Cámara</button><button id="file">Abrir video</button><button id="stop" disabled>Detener</button></div>
 <input type="file" accept="video/*" hidden>
 <div class="row"><select aria-label="Resolución preferida"><option>720p</option><option>1080p</option><option>480p</option></select><button id="sensor" disabled>Probar movimiento</button></div>
-<section><output id="stats">Esperando captura</output><output id="metrics"></output><output id="motion"></output></section>
-<details open><summary>Diagnóstico de este equipo</summary><output id="cap"></output><output id="gpu"></output><output id="mode"></output></details>
-<p>Verde indica seguimiento entre imágenes. Amarillo indica puntos nuevos. La cobertura se mide en 24 zonas de la imagen. No mide profundidad.</p>
+<div class="row"><select id="cadence" aria-label="Frecuencia de análisis"><option value="15">15 Hz · ahorro</option><option value="30">30 Hz · detalle</option></select><small>PROFUNDIDAD RELATIVA</small></div>
+<section><output id="geometry"></output><output id="stats">Esperando captura</output><output id="metrics"></output><output id="motion"></output></section>
+<details open><summary>Diagnóstico de este equipo</summary><output id="cap"></output><output id="gpu"></output><output id="mode"></output><button id="bench">Comparar JS, SIMD y GPU</button><output id="scores"></output></details>
+<p>Verde indica seguimiento y amarillo puntos nuevos. Los anillos azules indican profundidad tentativa en varias vistas. Un anillo mayor indica menor distancia dentro del grupo. Se estima con desplazamiento lateral, sin escala en metros. Movimiento usa el giroscopio local si está disponible.</p>
 <p>Al detener o salir se descartan las imágenes y las líneas. Solo quedan estadísticas en esta pestaña. Para compartir resultados, detén primero la cámara.</p>
 <button id="clear">Borrar resultados</button></article>`;
 const $=s=>root.querySelector(s),v=$('video'),canvas=$('canvas'),overlay=canvas.getContext('2d');
@@ -52,7 +55,7 @@ async function diagnose(){
 diagnose();
 let current;
 const scratch=document.createElement('canvas'),ctx=scratch.getContext('2d',{willReadFrequently:true});
-const pct=(a,p)=>[...a].sort((x,y)=>x-y)[Math.floor((a.length-1)*p)]?.toFixed(1)??'–';
+const pct=(a,p)=>[...a].sort((x,y)=>x-y)[Math.ceil(a.length*p)-1]?.toFixed(1)??'–';
 function report(s){
   const r=s.result;
   const elapsed=(performance.now()-s.start)/1000;
@@ -60,11 +63,15 @@ function report(s){
   const source=s.fallback?'Muestreo alternativo (puede repetir imágenes)':'Callback de video';
   const status=source+' · '+s.callbacks+' avisos · '+s.repeats+' tiempos repetidos';
   if(!r){write('metrics',status+' · sin análisis');return}
+  const g=r.pose;
+  const labels={overlap:'Buscando coincidencias',still:'Poco movimiento',rotation:'Compatible con giro',uncertain:'Movimiento ambiguo',candidate:'Verificando profundidad',lateral:'Desplazamiento lateral'};
+  write('geometry',labels[g.state]+(g.angle!=null?' · '+g.angle.toFixed(1)+'°':'')+(g.gyro?' · giro asistido':'')+
+    '\n'+g.marks.length+' puntos 3D ahora · máximo '+g.peak+' · '+g.windows+' grupos con profundidad');
   write('stats',r.tracked+'/24 zonas ('+(s.total/s.done).toFixed(1)+' promedio) · '+r.keys+' vistas clave · '+r.lines+' líneas en '+r.held+' vistas');
   write('metrics',status+'\n'+duration.toFixed(1)+' s · '+s.seen+' muestreos · '+s.done+' analizados\n'+
-    s.skip+' omitidos por carga · '+s.gaps+' saltos de presentación\n'+
+    s.throttled+' por límite · '+s.skip+' omitidos por carga · '+s.gaps+' saltos de presentación\n'+
     'Inicio '+s.first[0].toFixed(1)+' ms · '+(s.done<2||elapsed<1?'Faltan muestras para medir rendimiento':
-      (s.done/elapsed).toFixed(1)+' análisis/s · p50 / p95 sin inicio (ms) '+pct(s.times,.5)+' / '+pct(s.times,.95))+
+      (s.done/elapsed).toFixed(1)+' análisis/s · p50 / p95 / p99 sin inicio (ms, n='+s.times.length+') '+[.5,.95,.99].map(p=>pct(s.times,p)).join(' / '))+
     '\nMediana inicial / reciente (ms) '+pct(s.first,.5)+' / '+pct(s.times.slice(-30),.5));
 }
 function stop(reason='Sesión finalizada'){
@@ -85,20 +92,31 @@ function stop(reason='Sesión finalizada'){
   controls(false);
 }
 function controls(active){
-  for(const q of ['#camera','#file','select','#clear'])$(q).disabled=active;
+  for(const q of ['#camera','#file','select','#clear','#cadence','#bench'])$(q).disabled=active;
   $('#stop').disabled=!active;
   $('#sensor').disabled=true;
 }
 function clearResults(){
-  for(const id of ['metrics','motion','mode'])write(id,'');
+  for(const id of ['metrics','motion','mode','geometry','scores'])write(id,'');
   write('stats','Esperando captura');
 }
 $('#sensor').onclick=async()=>{
   const s=current;
   $('#sensor').disabled=true;
   let m=0,o=0;
-  const show=()=>write('motion','Eventos con datos · movimiento '+m+' · orientación '+o);
-  s.motion=e=>{if(Number.isFinite(e.accelerationIncludingGravity?.x)&&++m%10===1)show()};
+  const show=()=>write('motion','Eventos con datos · giroscopio '+m+' · orientación '+o);
+  s.motion=e=>{
+    const r=e.rotationRate;
+    if(!r||![r.alpha,r.beta,r.gamma].every(Number.isFinite))return;
+    const now=performance.now(),dt=(now-s.tick)/1000,a=(screen.orientation?.angle??window.orientation??0)*Math.PI/180;
+    if(!(dt>0&&dt<.15)||a!==s.screenAngle){s.epoch++;s.angles=[0,0,0]}
+    else{
+      const rates=[-r.beta*Math.cos(a)+r.gamma*Math.sin(a),r.gamma*Math.cos(a)+r.beta*Math.sin(a),r.alpha];
+      s.angles=s.angles.map((x,i)=>x+rates[i]*dt*Math.PI/180);
+    }
+    s.tick=now;s.screenAngle=a;
+    if(++m%10===1)show();
+  };
   s.orientation=e=>{if(Number.isFinite(e.beta)&&++o%10===1)show()};
   const results=await Promise.allSettled([window.DeviceMotionEvent,window.DeviceOrientationEvent].map(async C=>C&&(C.requestPermission?await C.requestPermission():'granted')));
   if(current!==s)return;
@@ -115,7 +133,9 @@ function draw(s,r){
     overlay.fillStyle=ok?'#45ffbc':'#ffbe48';overlay.strokeStyle='#103d33';
     overlay.beginPath();overlay.arc(x,y,2.4,0,7);overlay.fill();overlay.stroke();
   }
-  write('hint',r.light<32?'Busca más luz':r.tracked<6?'Mantén el encuadre y reduce la velocidad':r.speed<1?'Si es seguro, cambia de posición lateralmente':'Buen seguimiento · conserva parte del encuadre');
+  overlay.strokeStyle='#41cbff';overlay.lineWidth=1.5;
+  for(const [x,y,z] of r.pose.marks){overlay.beginPath();overlay.arc(x,y,Math.max(3,Math.min(9,5/z)),0,7);overlay.stroke()}
+  write('hint',r.light<32?'Busca más luz':r.tracked<6?'Mantén el encuadre y reduce la velocidad':r.pose.state==='lateral'?'Profundidad tentativa · mantén el encuadre':r.pose.state==='candidate'?'Continúa despacio en la misma dirección':r.pose.state==='rotation'?'Evita girar. Si es seguro, desplázate de lado.':'Mantén la fachada a la vista y muévete de lado si es seguro');
   report(s);
 }
 function schedule(s){
@@ -138,13 +158,15 @@ function schedule(s){
       if(Number.isFinite(meta?.presentedFrames)&&s.last)s.gaps+=Math.max(0,meta.presentedFrames-s.last-1);
       s.last=meta?.presentedFrames;
       s.time=time;s.seen++;
-      if(s.busy)s.skip++;
+      if(time<s.next-.004)s.throttled++;
+      else if(s.busy)s.skip++;
       else try{
+        s.next=(time-s.next>1/s.target?time:s.next)+1/s.target;
         s.busy=performance.now();
         const w=scratch.width,h=scratch.height;
         ctx.drawImage(v,0,0,w,h);
         const data=ctx.getImageData(0,0,w,h).data;
-        s.worker.postMessage({data,width:w,height:h,time},[data.buffer]);
+        s.worker.postMessage({data,width:w,height:h,time,imu:now-s.tick<150?{epoch:s.epoch,angles:s.angles}:null},[data.buffer]);
       }catch{stop('No se pudo leer la imagen');return}
     }
     schedule(s);
@@ -153,10 +175,10 @@ function schedule(s){
 }
 async function begin(file){
   if(current||document.hidden)return;
-  const s=current={fallback:!frameAPI,callbacks:0,repeats:0,sampledAt:-Infinity,times:[],first:[],time:-1,seen:0,total:0,done:0,skip:0,gaps:0};
+  const s=current={target:Number($("#cadence").value),next:-Infinity,throttled:0,epoch:0,fallback:!frameAPI,callbacks:0,repeats:0,sampledAt:-Infinity,times:[],first:[],time:-1,seen:0,total:0,done:0,skip:0,gaps:0};
   controls(true);clearResults();write('hint','Preparando video…');
   try{
-    const url=URL.createObjectURL(new Blob(['const run=('+tracker+')('+extract+');onmessage=e=>postMessage(run(e.data))'],{type:'text/javascript'}));
+    const url=URL.createObjectURL(new Blob(['const run=('+tracker+')('+extract+',('+relative+')());onmessage=e=>postMessage(run(e.data))'],{type:'text/javascript'}));
     try{s.worker=new Worker(url)}finally{URL.revokeObjectURL(url)}
     s.worker.onerror=()=>{if(current===s)stop('Error al iniciar el análisis')};
     s.worker.onmessage=({data})=>{
@@ -216,3 +238,14 @@ $('#stop').onclick=()=>stop();
 $('#clear').onclick=()=>{clearResults();write('hint','Resultados borrados')};
 document.addEventListener('visibilitychange',()=>{if(document.hidden)stop('Captura detenida al salir')});
 addEventListener('pagehide',()=>stop());
+
+$('#bench').onclick=async()=>{
+  if(current)return;
+  controls(true);$('#stop').disabled=true;
+  write('scores','Prueba sintética sin cámara…');
+  try{
+    const src=Uint8Array.from({length:144*256*4},(_,i)=>(i*23+i%37)&255);
+    const result=await benchmark(Array(120).fill(src));
+    write('scores','Luminancia sintética · p50 / p95 / p99 (ms)\n'+Object.entries(result).map(([name,v])=>name+' · '+(Array.isArray(v)?v.map(x=>x===0?'≈0':x.toFixed(2)).join(' / '):v)).join('\n'));
+  }catch{write('scores','Prueba no disponible')}finally{controls(false)}
+};

@@ -7,7 +7,7 @@ import sys
 from playwright.sync_api import sync_playwright
 
 assets = {"index.html", "viewer/style.css", "viewer/start.js", "viewer/live.js",
-          "viewer/primitives.js", "viewer/tracker.js"}
+          "viewer/primitives.js", "viewer/relative.js", "viewer/kernels.js", "viewer/tracker.js"}
 
 
 def serve(route):
@@ -69,6 +69,7 @@ with sync_playwright() as pw:
             assert int(re.search(r"(\d+) tiempos repetidos", report)[1]) > 1
         page.evaluate("restore()")
         page.click("#clear")
+    page.select_option("#cadence",os.getenv("SCAN_RATE","15"))
     for clip in sys.argv[1:]:
         page.set_input_files("input[type=file]", clip)
         page.wait_for_function("""() => document.body.shadowRoot.querySelector('#hint')
