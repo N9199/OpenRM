@@ -1,5 +1,6 @@
 """Offline Chromium smoke test and optional local replay. Run from repo root."""
 import os
+import re
 from pathlib import Path
 import sys
 
@@ -43,6 +44,31 @@ with sync_playwright() as pw:
     assert page.is_disabled("#stop")
     page.click("#clear")
     assert not page.locator("#metrics").inner_text()
+    # Camera streams may advance with frozen metadata or stop notifying entirely.
+    for fault in ("zero", "stall"):
+        page.evaluate("""fault => {
+            const proto=HTMLVideoElement.prototype;
+            const original=proto.requestVideoFrameCallback;
+            window.restore=()=>{proto.requestVideoFrameCallback=original};
+            let count=0;
+            proto.requestVideoFrameCallback=function(cb){
+                return original.call(this,(t,m)=>{
+                    if(fault==="stall" && ++count>1)return;
+                    cb(t,{...m,mediaTime:0});
+                });
+            };
+        }""", fault)
+        page.click("#camera")
+        page.wait_for_timeout(2300)
+        page.click("#stop")
+        report = page.locator("#metrics").inner_text()
+        print(report)
+        assert int(re.search(r"(\d+) analizados", report)[1]) > 3
+        assert ("Muestreo alternativo" in report) == (fault == "stall")
+        if fault == "zero":
+            assert int(re.search(r"(\d+) tiempos repetidos", report)[1]) > 1
+        page.evaluate("restore()")
+        page.click("#clear")
     for clip in sys.argv[1:]:
         page.set_input_files("input[type=file]", clip)
         page.wait_for_function("""() => document.body.shadowRoot.querySelector('#hint')

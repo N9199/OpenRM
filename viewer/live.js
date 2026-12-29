@@ -55,11 +55,16 @@ const scratch=document.createElement('canvas'),ctx=scratch.getContext('2d',{will
 const pct=(a,p)=>[...a].sort((x,y)=>x-y)[Math.floor((a.length-1)*p)]?.toFixed(1)??'–';
 function report(s){
   const r=s.result;
-  if(!r)return;
+  const elapsed=(performance.now()-s.start)/1000;
+  const duration=s.stream?elapsed:Math.max(0,s.time);
+  const source=s.fallback?'Muestreo alternativo (puede repetir imágenes)':'Callback de video';
+  const status=source+' · '+s.callbacks+' avisos · '+s.repeats+' tiempos repetidos';
+  if(!r){write('metrics',status+' · sin análisis');return}
   write('stats',r.tracked+'/24 zonas ('+(s.total/s.done).toFixed(1)+' promedio) · '+r.keys+' vistas clave · '+r.lines+' líneas en '+r.held+' vistas');
-  write('metrics',s.time.toFixed(1)+' s · '+s.seen+' recibidos · '+s.done+' analizados\n'+
+  write('metrics',status+'\n'+duration.toFixed(1)+' s · '+s.seen+' muestreos · '+s.done+' analizados\n'+
     s.skip+' omitidos por carga · '+s.gaps+' saltos de presentación\n'+
-    (s.done/Math.max(.01,(performance.now()-s.start)/1000)).toFixed(1)+' fps analizados · últimos ≤300 · p50 / p95 (ms) '+pct(s.times,.5)+' / '+pct(s.times,.95)+
+    'Inicio '+s.first[0].toFixed(1)+' ms · '+(s.done<2||elapsed<1?'Faltan muestras para medir rendimiento':
+      (s.done/elapsed).toFixed(1)+' análisis/s · p50 / p95 sin inicio (ms) '+pct(s.times,.5)+' / '+pct(s.times,.95))+
     '\nMediana inicial / reciente (ms) '+pct(s.first,.5)+' / '+pct(s.times.slice(-30),.5));
 }
 function stop(reason='Sesión finalizada'){
@@ -68,14 +73,15 @@ function stop(reason='Sesión finalizada'){
   current=null;
   s.stream?.getTracks().forEach(t=>t.stop());
   s.worker?.terminate();
-  if(frameAPI)v.cancelVideoFrameCallback(s.id);else cancelAnimationFrame(s.id);
+  clearInterval(s.watch);
+  if(s.fallback)cancelAnimationFrame(s.id);else v.cancelVideoFrameCallback?.(s.id);
   removeEventListener('devicemotion',s.motion);
   removeEventListener('deviceorientation',s.orientation);
   v.pause();v.srcObject=null;v.removeAttribute('src');v.load();
   if(s.url)URL.revokeObjectURL(s.url);
   canvas.width=scratch.width=0;
   $('#intro').hidden=false;
-  report(s);write('hint',reason);
+  if(s.start)report(s);write('hint',reason);
   controls(false);
 }
 function controls(active){
@@ -115,15 +121,26 @@ function draw(s,r){
 function schedule(s){
   const cb=(_,meta)=>{
     if(current!==s)return;
-    const time=meta?.mediaTime??v.currentTime;
-    if(v.readyState>=2&&time!==s.time){
-      if(meta&&s.last)s.gaps+=Math.max(0,meta.presentedFrames-s.last-1);
+    if(s.fallback&&meta)return;
+    const now=performance.now();
+    // A live frame callback is itself a presentation signal. Camera mediaTime
+    // can stay at zero. Keep elapsed time independent from the media clock.
+    if(meta){
+      s.callbacks++;
+      s.lastCallback=now;
+      if(meta.mediaTime===s.previousTime)s.repeats++;
+      s.previousTime=meta.mediaTime;
+    }
+    const time=s.stream?(now-s.start)/1000:(meta?.mediaTime??v.currentTime);
+    const due=meta||(s.stream?now-s.sampledAt>=1000/s.rate-1:v.currentTime!==s.time);
+    if(v.readyState>=2&&due){
+      s.sampledAt=now;
+      if(Number.isFinite(meta?.presentedFrames)&&s.last)s.gaps+=Math.max(0,meta.presentedFrames-s.last-1);
       s.last=meta?.presentedFrames;
       s.time=time;s.seen++;
       if(s.busy)s.skip++;
       else try{
         s.busy=performance.now();
-        if(!s.start)s.start=s.busy;
         const w=scratch.width,h=scratch.height;
         ctx.drawImage(v,0,0,w,h);
         const data=ctx.getImageData(0,0,w,h).data;
@@ -132,11 +149,11 @@ function schedule(s){
     }
     schedule(s);
   };
-  s.id=frameAPI?v.requestVideoFrameCallback(cb):requestAnimationFrame(cb);
+  s.id=s.fallback?requestAnimationFrame(cb):v.requestVideoFrameCallback(cb);
 }
 async function begin(file){
   if(current||document.hidden)return;
-  const s=current={times:[],first:[],time:-1,seen:0,total:0,done:0,skip:0,gaps:0};
+  const s=current={fallback:!frameAPI,callbacks:0,repeats:0,sampledAt:-Infinity,times:[],first:[],time:-1,seen:0,total:0,done:0,skip:0,gaps:0};
   controls(true);clearResults();write('hint','Preparando video…');
   try{
     const url=URL.createObjectURL(new Blob(['const run=('+tracker+')('+extract+');onmessage=e=>postMessage(run(e.data))'],{type:'text/javascript'}));
@@ -147,7 +164,7 @@ async function begin(file){
       const elapsed=performance.now()-s.busy;
       s.busy=0;s.done++;s.result=data;s.total+=data.tracked;
       if(s.first.length<30)s.first.push(elapsed);
-      s.times.push(elapsed);if(s.times.length>300)s.times.shift();
+      if(s.done>1)s.times.push(elapsed);if(s.times.length>300)s.times.shift();
       draw(s,data);
       if(s.ended)stop('Video completado');
     };
@@ -160,6 +177,7 @@ async function begin(file){
       if(current!==s){stream.getTracks().forEach(t=>t.stop());return}
       s.stream=stream;
       const t=stream.getVideoTracks()[0],cfg=t.getSettings(),cap=t.getCapabilities?.();
+      s.rate=Math.min(30,cfg.frameRate||30);
       mode=' · '+(cfg.frameRate?.toFixed(1)??'?')+' fps configurados'+(cap?.height?' · alto disponible '+cap.height.min+'–'+cap.height.max:'');
       t.onended=()=>{if(current===s)stop('Cámara desconectada')};
       v.srcObject=stream;
@@ -172,6 +190,19 @@ async function begin(file){
     write('mode',v.videoWidth+' × '+v.videoHeight+mode+' · análisis '+canvas.width+' × '+canvas.height);
     $('#intro').hidden=true;$('#sensor').disabled=!!file;
     s.aspect=v.videoWidth/v.videoHeight;
+    s.start=s.lastCallback=performance.now();
+    s.watch=setInterval(()=>{
+      if(current!==s)return;
+      const now=performance.now();
+      if(!s.fallback&&now-s.lastCallback>1000){
+        s.fallback=true;
+        v.cancelVideoFrameCallback?.(s.id);
+        schedule(s);
+      }
+      if(s.busy&&now-s.busy>3000)write('hint','El análisis tarda más de 3 segundos');
+      else if(s.fallback&&now-s.sampledAt>1500&&now-s.start>1500)write('hint','Sin imágenes. Mantén el video visible o reinicia la cámara.');
+      report(s);
+    },500);
     schedule(s);
   }catch(e){if(current===s)stop(e.name==='NotAllowedError'?'Permiso denegado. Revisa los ajustes de Safari.':'Video o cámara no disponible')}
 }
