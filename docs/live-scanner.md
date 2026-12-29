@@ -6,16 +6,16 @@ Open [the scanner](https://n9199.github.io/OpenRM/?scan=1) directly in Safari. T
 
 Keep the main thread responsible for playback, sampling and UI. Send one downsampled RGBA frame at a time to a dedicated worker. Drop samples while busy to bound latency. The maximum side is 256 pixels. A previous grayscale image, up to 24 tracked patches and up to five groups of 80 line candidates are sufficient for this experiment. Never build a video archive.
 
-* Observations are transient video pixels and optional counts of sensor events containing readings. The scanner does not request audio or geolocation. A browser stream supplies processed images. Sensor timing and camera calibration remain unknown.
+* Observations are transient video pixels and optional short-lived gyro integrals and event counts. The scanner does not request audio or geolocation. A browser stream supplies processed images. Sensor timing and camera calibration remain unknown.
 * Interpretation uses a structure tensor to find corners, a 5 × 5 patch with ±7 pixel search and reverse matching, then a median motion consistency check. Green means a pairwise match, amber means a seed. Repeated texture, moving objects, low contrast and rapid motion can fool or starve the tracker.
 * Select an initial view with eight occupied cells. Subsequent selections require at least six tracked cells, eight occupied cells, half a second and cumulative median displacement of 4% of the short side. Extract long lines only on selections. Expire the oldest group after five. A new view can be a rotation. Cells measure spatial distribution in the current image. Neither statistic establishes parallax, scene completeness or accuracy.
 * No poses, world geometry or evidence records are committed. Overlay and suggestions consume transient results. The viewer and public datasets stay independent.
 
 ## Evidence informing the design
 
-[3DCapture](https://openaccess.thecvf.com/content_cvpr_2016_workshops/w14/papers/Muratov_3DCapture_3D_Reconstruction_CVPR_2016_paper.pdf) separates smartphone tracking from reconstruction. Here the incremental work ends with a bounded set of candidate lines. A later geometric stage should validate associations against withheld views before updating a model.
+[3DCapture](https://openaccess.thecvf.com/content_cvpr_2016_workshops/w14/papers/Muratov_3DCapture_3D_Reconstruction_CVPR_2016_paper.pdf) separates smartphone tracking from reconstruction. Here the incremental work includes a small local cloud and bounded candidate lines. A later geometric stage should validate associations against withheld views before updating a model.
 
-[VINS-Mono](https://arxiv.org/abs/1708.03852) jointly optimizes visual and inertial measurements. Availability of browser motion events alone gives no evidence of synchronized sensor clocks, usable biases or metric scale. Test timing and calibration before attempting fusion.
+[VINS-Mono](https://arxiv.org/abs/1708.03852) jointly optimizes visual and inertial measurements. Availability of browser motion events alone gives no evidence of synchronized sensor clocks, usable biases or metric scale. The optional gyro prior is experimental. Test timing, sign and calibration before trusting it.
 
 [SCONE](https://arxiv.org/abs/2208.10449) plans views using expected surface coverage gain. We lack the required spatial visibility estimates. Use conservative framing prompts and compare sideways movement with pure rotation before recommending a next viewpoint.
 
@@ -42,3 +42,18 @@ The UI reports actual video dimensions, negotiated camera rate when available, c
 2. Check separate motion permission acceptance and denial, camera denial, manual stop, lock, app switch, orientation changes and resumption with a fresh tap. Confirm the OS camera indicator turns off. Replay a local HEVC video. Share only aggregate text if desired.
 3. Repeat on Android Chrome with a midrange and a high-end device. Compare thermal slowdown over several minutes, dropped callbacks, camera selection, sensor availability, WebGPU and fallback behavior. Keep private media local.
 4. Validate correspondence persistence, rotation rejection and baseline quality against held-out views before treating any coverage as reconstructed surface area.
+
+## Experimental short-baseline pose and depth · 29 December 2026
+
+Use 15 Hz for the first battery-conscious trial and 30 Hz for a closer comparison with the previous scanner. This limits worker submissions independently of camera rate. A sample skipped by the limiter counts separately from a busy worker. Power savings have not been measured. The separate startup number includes first-frame work. P50, P95 and P99 use nearest ranks over at most 300 subsequent samples. P99 is unstable on short captures.
+
+Each tracked patch keeps a local identity across consecutive forward and reverse matches. A reference window lasts up to 1.3 seconds and resets below eight shared tracks. A small-angle pinhole fit with an assumed focal length of 0.9 times the larger dimension compares rotation with a lateral-motion hypothesis. Optional integrated rotation rates constrain the fit on the rear camera. Sample gaps or screen rotation invalidate the prior. Sensor timestamps and camera frames have no hardware synchronization here. Accelerometer readings are never integrated for distance.
+
+After compensating rotation, horizontal disparity supplies inverse depth in arbitrary baseline units. Reject insufficient spread, vertical reprojection error, low parallax and inconsistent signs. Visual-only estimates require depth variation. Align depth scales by median ratio between two candidate fits sharing an anchor and require six consistent points. Blue ring radius encodes relative proximity in that group. The count of groups indicates local progress. It does not measure surface completeness or unique landmarks across windows. No metric dimensions, global localization, persistent point cloud or general six-degree-of-freedom mapping. Moving foreground, incorrect calibration, repeating patterns and fast motion can still create false matches. Repeated estimates share observations and provide no independent ground truth.
+
+### Reproduction
+
+- Run `node tests/relative.mjs` for noise-free two-plane correspondences with left and right motion and a rotation control. This isolates the pose solver from feature extraction. Check estimated relative depth ratio against the known 2:1 target.
+- Run the raw replay above for pose state counts and processing latency. Compare against revision 526e762 using the same input and percentile convention. For browser tests choose SCAN_RATE=15 or SCAN_RATE=30. Keep file paths private and use a trusted local copy.
+- Pipe the same raw bytes to `python tests/kernels.py` for a software WebGPU comparison using Chromium and Playwright. The phone button uses synthetic data. The benchmark compares RGBA conversion to one 32-bit luminance per pixel, with transfers and readback. It checks every output against JS. Five warmups precede timing. Very short samples may fall below browser clock resolution. Rebuild the embedded WASM using wat2wasm on tests/gray.wat and base64 encode the output.
+- Timing the kernel alone cannot establish total scanner throughput or energy consumption. JS remains the tracking implementation. Gyro trajectories and local geometry are discarded when the session ends. The camera-free kernel test never uses a preceding capture.
