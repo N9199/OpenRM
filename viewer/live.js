@@ -1,3 +1,5 @@
+import {flow} from './flow.js';
+import {calibrate} from './calibrate.js';
 import {relative} from './relative.js';
 import {benchmark} from './kernels.js';
 import {tracker} from './tracker.js';
@@ -29,8 +31,8 @@ section{background:white;border-radius:16px;padding:14px;margin:12px 0}summary{f
 <div class="row"><button id="camera">Cámara</button><button id="file">Abrir video</button><button id="stop" disabled>Detener</button></div>
 <input type="file" accept="video/*" hidden>
 <div class="row"><select aria-label="Resolución preferida"><option>720p</option><option>1080p</option><option>480p</option></select><button id="sensor" disabled>Probar movimiento</button></div>
-<div class="row"><select id="cadence" aria-label="Frecuencia de análisis"><option value="15">15 Hz · ahorro</option><option value="30">30 Hz · detalle</option></select><small>PROFUNDIDAD RELATIVA</small></div>
-<section><output id="geometry"></output><output id="stats">Esperando captura</output><output id="metrics"></output><output id="motion"></output></section>
+<div class="row"><select id="cadence" aria-label="Frecuencia de análisis"><option value="60">Auto ≤60 Hz</option><option value="15">15 Hz · ahorro</option><option value="30">30 Hz · detalle</option></select><small>PROFUNDIDAD RELATIVA</small></div>
+<section><output id="geometry"></output><output id="stats">Esperando captura</output><output id="metrics"></output><output id="motion"></output><details open><summary>Diagnóstico 3D</summary><output id="reasons"></output></details></section>
 <details open><summary>Diagnóstico de este equipo</summary><output id="cap"></output><output id="gpu"></output><output id="mode"></output><button id="bench">Comparar JS, SIMD y GPU</button><output id="scores"></output></details>
 <p>Verde indica seguimiento y amarillo puntos nuevos. Los anillos azules indican profundidad tentativa en varias vistas. Un anillo mayor indica menor distancia dentro del grupo. Se estima con desplazamiento lateral, sin escala en metros. Movimiento usa el giroscopio local si está disponible.</p>
 <p>Al detener o salir se descartan las imágenes y las líneas. Solo quedan estadísticas en esta pestaña. Para compartir resultados, detén primero la cámara.</p>
@@ -65,6 +67,14 @@ function report(s){
   if(!r){write('metrics',status+' · sin análisis');return}
   const g=r.pose;
   const labels={overlap:'Buscando coincidencias',still:'Poco movimiento',rotation:'Compatible con giro',uncertain:'Movimiento ambiguo',candidate:'Verificando profundidad',lateral:'Desplazamiento lateral'};
+  const names={wait:'Inicio o espera',tracks:'Pocas correspondencias',timeout:'Fin de ventana',singular:'Ajuste inestable',still:'Casi inmóvil',rotation:'Compatible con giro',angle:'Giro excesivo',baseline:'Desplazamiento corto',gyro:'Conflicto con giroscopio',inliers:'Pocos puntos válidos',spread:'Poca separación',flat:'Profundidad uniforme',repeat:'Falta otra vista',scale:'Escala inconsistente',accepted:'Aceptado',sign:'Dirección opuesta',small:'Paralaje bajo',large:'Paralaje alto',vertical:'Error vertical',eligible:'Aptos'};
+  const counts=obj=>Object.entries(obj).sort((a,b)=>b[1]-a[1]).map(([k,v])=>names[k]+' '+v).join(' · ');
+  write('reasons',r.tracks+' pistas activas · '+g.support+' comunes en el último ajuste\n'+
+    'Objetivo '+s.target+' Hz · geometría '+(r.heavy/Math.max(.1,elapsed)).toFixed(1)+' Hz · '+s.assisted+' con giroscopio\n'+
+    'Focal '+(r.calibration.f?r.calibration.f.toFixed(1)+' px estimados':'supuesta')+' · '+r.calibration.support+' votos\n'+
+    'Evaluaciones ('+r.heavy+') · '+counts(g.gates)+'\n'+
+    'Puntos · '+(counts(g.losses)||'sin triangulación')+'\n'+
+    'Pérdidas · flujo '+r.fail.forward+' · retorno '+r.fail.reverse+' · celda '+r.fail.collision);
   write('geometry',labels[g.state]+(g.angle!=null?' · '+g.angle.toFixed(1)+'°':'')+(g.gyro?' · giro asistido':'')+
     '\n'+g.marks.length+' puntos 3D ahora · máximo '+g.peak+' · '+g.windows+' grupos con profundidad');
   write('stats',r.tracked+'/24 zonas ('+(s.total/s.done).toFixed(1)+' promedio) · '+r.keys+' vistas clave · '+r.lines+' líneas en '+r.held+' vistas');
@@ -97,7 +107,7 @@ function controls(active){
   $('#sensor').disabled=true;
 }
 function clearResults(){
-  for(const id of ['metrics','motion','mode','geometry','scores'])write(id,'');
+  for(const id of ['metrics','motion','mode','geometry','scores','reasons'])write(id,'');
   write('stats','Esperando captura');
 }
 $('#sensor').onclick=async()=>{
@@ -131,12 +141,12 @@ function draw(s,r){
   for(let i=0;i<24;i++)overlay.strokeRect(i%n*w/n,Math.floor(i/n)*h*n/24,w/n,h*n/24);
   for(const [x,y,ok] of r.points){
     overlay.fillStyle=ok?'#45ffbc':'#ffbe48';overlay.strokeStyle='#103d33';
-    overlay.beginPath();overlay.arc(x,y,2.4,0,7);overlay.fill();overlay.stroke();
+    overlay.beginPath();overlay.arc(x,y,1.35,0,7);overlay.fill();overlay.stroke();
   }
   overlay.strokeStyle='#41cbff';overlay.lineWidth=1.5;
   for(const [x,y,z] of r.pose.marks){overlay.beginPath();overlay.arc(x,y,Math.max(3,Math.min(9,5/z)),0,7);overlay.stroke()}
-  write('hint',r.light<32?'Busca más luz':r.tracked<6?'Mantén el encuadre y reduce la velocidad':r.pose.state==='lateral'?'Profundidad tentativa · mantén el encuadre':r.pose.state==='candidate'?'Continúa despacio en la misma dirección':r.pose.state==='rotation'?'Evita girar. Si es seguro, desplázate de lado.':'Mantén la fachada a la vista y muévete de lado si es seguro');
-  report(s);
+  write('hint',r.light<32?'Busca más luz':r.tracked<6?'Mantén el encuadre y reduce la velocidad':r.pose.state==='lateral'?'Profundidad tentativa · mantén el encuadre':r.pose.state==='candidate'?'Continúa despacio en la misma dirección':r.pose.reason==='tracks'?'Reduce la velocidad y busca detalles':r.pose.state==='rotation'?'Evita girar. Si es seguro, desplázate de lado.':'Mantén la fachada a la vista y muévete de lado si es seguro');
+  if(!s.reported||performance.now()-s.reported>250){report(s);s.reported=performance.now()}
 }
 function schedule(s){
   const cb=(_,meta)=>{
@@ -166,7 +176,7 @@ function schedule(s){
         const w=scratch.width,h=scratch.height;
         ctx.drawImage(v,0,0,w,h);
         const data=ctx.getImageData(0,0,w,h).data;
-        s.worker.postMessage({data,width:w,height:h,time,imu:now-s.tick<150?{epoch:s.epoch,angles:s.angles}:null},[data.buffer]);
+        s.worker.postMessage({data,width:w,height:h,time,fitRate:s.fitRate,imu:now-s.tick<150?{epoch:s.epoch,angles:s.angles}:null},[data.buffer]);
       }catch{stop('No se pudo leer la imagen');return}
     }
     schedule(s);
@@ -175,10 +185,10 @@ function schedule(s){
 }
 async function begin(file){
   if(current||document.hidden)return;
-  const s=current={target:Number($("#cadence").value),next:-Infinity,throttled:0,epoch:0,fallback:!frameAPI,callbacks:0,repeats:0,sampledAt:-Infinity,times:[],first:[],time:-1,seen:0,total:0,done:0,skip:0,gaps:0};
+  const s=current={assisted:0,fitRate:8,auto:$('#cadence').value==='60',checkpoint:0,target:Number($("#cadence").value),next:-Infinity,throttled:0,epoch:0,fallback:!frameAPI,callbacks:0,repeats:0,sampledAt:-Infinity,times:[],first:[],time:-1,seen:0,total:0,done:0,skip:0,gaps:0};
   controls(true);clearResults();write('hint','Preparando video…');
   try{
-    const url=URL.createObjectURL(new Blob(['const run=('+tracker+')('+extract+',('+relative+')());onmessage=e=>postMessage(run(e.data))'],{type:'text/javascript'}));
+    const url=URL.createObjectURL(new Blob(['const run=('+tracker+')('+extract+',('+relative+')(),('+flow+')(),('+calibrate+')());onmessage=e=>postMessage(run(e.data))'],{type:'text/javascript'}));
     try{s.worker=new Worker(url)}finally{URL.revokeObjectURL(url)}
     s.worker.onerror=()=>{if(current===s)stop('Error al iniciar el análisis')};
     s.worker.onmessage=({data})=>{
@@ -187,6 +197,14 @@ async function begin(file){
       s.busy=0;s.done++;s.result=data;s.total+=data.tracked;
       if(s.first.length<30)s.first.push(elapsed);
       if(s.done>1)s.times.push(elapsed);if(s.times.length>300)s.times.shift();
+      if(data.fit&&data.pose.gyro)s.assisted++;
+      if(s.auto&&s.done>=15&&s.done-s.checkpoint>=15){
+        const latency=[...s.times.slice(-15)].sort((a,b)=>a-b)[11];
+        const cap=Math.min(60,s.rate||60);
+        const next=[60,45,30,24,20,15].find(hz=>hz<=cap&&latency*hz<820)||Math.min(15,cap);
+        s.target=Math.min(cap,Math.max(1,next));s.fitRate=s.target<24?6:9;
+        s.checkpoint=s.done;
+      }
       draw(s,data);
       if(s.ended)stop('Video completado');
     };
@@ -195,11 +213,11 @@ async function begin(file){
     if(file)v.src=s.url=URL.createObjectURL(file);
     else{
       const height=parseInt($('select').value);
-      const stream=await navigator.mediaDevices.getUserMedia({audio:false,video:{facingMode:{ideal:'environment'},width:{ideal:Math.round(height*16/9)},height:{ideal:height},frameRate:{ideal:30}}});
+      const stream=await navigator.mediaDevices.getUserMedia({audio:false,video:{facingMode:{ideal:'environment'},width:{ideal:Math.round(height*16/9)},height:{ideal:height},frameRate:{ideal:s.auto?60:30}}});
       if(current!==s){stream.getTracks().forEach(t=>t.stop());return}
       s.stream=stream;
       const t=stream.getVideoTracks()[0],cfg=t.getSettings(),cap=t.getCapabilities?.();
-      s.rate=Math.min(30,cfg.frameRate||30);
+      s.rate=Math.min(60,cfg.frameRate||30);if(s.auto)s.target=s.rate;
       mode=' · '+(cfg.frameRate?.toFixed(1)??'?')+' fps configurados'+(cap?.height?' · alto disponible '+cap.height.min+'–'+cap.height.max:'');
       t.onended=()=>{if(current===s)stop('Cámara desconectada')};
       v.srcObject=stream;
@@ -212,6 +230,7 @@ async function begin(file){
     write('mode',v.videoWidth+' × '+v.videoHeight+mode+' · análisis '+canvas.width+' × '+canvas.height);
     $('#intro').hidden=true;$('#sensor').disabled=!!file;
     s.aspect=v.videoWidth/v.videoHeight;
+    if(file&&s.auto)s.target=60;
     s.start=s.lastCallback=performance.now();
     s.watch=setInterval(()=>{
       if(current!==s)return;
@@ -244,8 +263,15 @@ $('#bench').onclick=async()=>{
   controls(true);$('#stop').disabled=true;
   write('scores','Prueba sintética sin cámara…');
   try{
-    const src=Uint8Array.from({length:144*256*4},(_,i)=>(i*23+i%37)&255);
-    const result=await benchmark(Array(120).fill(src));
-    write('scores','Luminancia sintética · p50 / p95 / p99 (ms)\n'+Object.entries(result).map(([name,v])=>name+' · '+(Array.isArray(v)?v.map(x=>x===0?'≈0':x.toFixed(2)).join(' / '):v)).join('\n'));
+    const frames=Array.from({length:24},(_,t)=>{
+      const data=new Uint8Array(256*192*4);
+      for(let i=0;i<256*192;i++){
+        const x=(i%256)+(i<24576?t:Math.floor(t/2)),y=i>>8;
+        data.fill(128+60*Math.sin(x*.31+y*.42)+55*Math.cos(y*.33-x*.19),4*i,4*i+3);
+      }
+      return data;
+    });
+    const result=await benchmark(Array.from({length:120},(_,i)=>frames[i%24]),()=>tracker(extract,relative()));
+    write('scores','Sintético (ms) · medias por cuadro y pose por ajuste. Luminancia p50 / p95 / p99. Solo luminancia cambia de motor.\n'+Object.entries(result).map(([name,v])=>name+' · '+(Array.isArray(v)?v.map(x=>x===0?'≈0':x.toFixed(2)).join(' / '):v)).join('\n'));
   }catch{write('scores','Prueba no disponible')}finally{controls(false)}
 };

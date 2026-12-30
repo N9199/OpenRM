@@ -1,6 +1,6 @@
 // Generated with wat2wasm tests/gray.wat. Four RGBA pixels per SIMD operation.
 const binary='AGFzbQEAAAABBQFgAX8AAwIBAAUDAQAGBxECBm1lbW9yeQIABGdyYXkAAApaAVgCAX8BewNAIAH9AAQAIQIgASAAaiACQf8B/RH9TiACQRD9rQFB/wH9Ef1O/a4BIAJBB/2tAUH+A/0R/U79rgFBAv2tAf0LBAAgAUEQaiEBIAEgAEkNAAsL';
-export async function benchmark(frames){
+export async function benchmark(frames,pipeline){
   // Identical packed RGBA -> u32 luminance, including transfers and readback.
   const bytes=frames[0].byteLength,n=bytes/4;
   if(!bytes||bytes%16||bytes>196608||frames.some(x=>x.byteLength!==bytes))throw Error('size');
@@ -11,14 +11,28 @@ export async function benchmark(frames){
   }
   async function measure(name,run){
     const samples=[];
+    const stage={flow:0,features:0,geometry:0,fits:0};
+    const process=pipeline?.();
+    let total=0;
     for(let i=-5;i<frames.length;i++){
       const data=frames[Math.max(i,0)];
       const t=performance.now(),buf=await run(data);
-      if(i>=0)samples.push(performance.now()-t);
+      if(i>=0){
+        samples.push(performance.now()-t);
+        if(process){
+          process({data,width:256,height:192,gray:buf,time:i/30,profile:stage});
+          total+=performance.now()-t;
+          if(i%8===7)await new Promise(resolve=>setTimeout(resolve,0));
+        }
+      }
       if(name!=='JS'){
         js(data);
         for(let j=0;j<n;j++)if(buf[j]!==ref[j])throw Error('mismatch');
       }
+    }
+    if(process){
+      const n=frames.length;
+      out[name+' total, flujo, rasgos, pose']=[total/n,stage.flow/n,stage.features/n,stage.geometry/stage.fits];
     }
     samples.sort((a,b)=>a-b);
     out[name]=[.5,.95,.99].map(p=>samples[Math.ceil(p*samples.length)-1]);

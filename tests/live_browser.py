@@ -7,7 +7,7 @@ import sys
 from playwright.sync_api import sync_playwright
 
 assets = {"index.html", "viewer/style.css", "viewer/start.js", "viewer/live.js",
-          "viewer/primitives.js", "viewer/relative.js", "viewer/kernels.js", "viewer/tracker.js"}
+          "viewer/primitives.js", "viewer/flow.js", "viewer/calibrate.js", "viewer/relative.js", "viewer/kernels.js", "viewer/tracker.js"}
 
 
 def serve(route):

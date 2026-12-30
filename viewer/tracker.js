@@ -1,61 +1,65 @@
-// Self-contained so the worker can run under a network-denying CSP.
-export function tracker(extract,estimate){
-  let serial=0;
-  let prev,points=[],last=-Infinity,dx=0,dy=0,keys=0;
-  const active=[];
+import {flow} from './flow.js';
+import {calibrate} from './calibrate.js';
+export function tracker(extract,estimate,ops=flow(),cal=calibrate()){
+  let serial=0,prev,points=[],last=-Infinity,dx=0,dy=0,keys=0,mx=0,my=0;
+  let marks=new Map();
+  let lastFit=-Infinity,pose,calibration={support:0},heavy=0;
+  const active=[],fail={forward:0,reverse:0,collision:0};
   const median=a=>a.sort((x,y)=>x-y)[a.length>>1]||0;
-  return function process({data,width:w,height:h,time,imu}){
-    const g=new Uint8Array(w*h);
+  return function process({data,width:w,height:h,time,imu,fitRate=8,gray,profile}){
+    const g=gray?new Uint8Array(gray):new Uint8Array(w*h);
     let sum=0;
-    for(let i=0,j=0;i<g.length;i++,j+=4)sum+=g[i]=(data[j]+2*data[j+1]+data[j+2])>>2;
+    for(let i=0,j=0;i<g.length;i++,j+=4)sum+=gray?g[i]:g[i]=(data[j]+2*data[j+1]+data[j+2])>>2;
+    const t0=profile?performance.now():0;
+    const pyr=ops.pyramid(g,w,h),bins=Array(144);
     const nx=w>=h?6:4,ny=24/nx;
-    const cell=(x,y)=>Math.floor(x*nx/w)+nx*Math.floor(y*ny/h);
-    // Dense search only around the 24 selected patches. Reject repetitive patterns.
-    function match(a,b,x,y){
-      let best=Infinity,second=Infinity,u,v;
-      for(let j=-7;j<=7;j++)for(let i=-7;i<=7;i++){
-        let err=0;
-        for(let k=(y-2)*w+x;k<=(y+2)*w+x&&err<second;k+=w)
-          for(let l=k-2;l<=k+2;l++)err+=Math.abs(a[l]-b[l+j*w+i]);
-        if(err<best){second=best;best=err;u=x+i;v=y+j}
-        else if(err<second)second=err;
+    const xs=[],ys=[],zones=new Set();
+    for(const [x,y,,id,age] of points){
+      const p=ops.follow(prev,pyr,x,y,mx,my,2);
+      if(!p){fail.forward++;continue}
+      const [u,v]=p;
+      const q=ops.follow(pyr,prev,u,v,x-u,y-v,0);
+      if(!q||Math.hypot(x-q[0],y-q[1])>.85){fail.reverse++;continue}
+      const cell=Math.floor(u*12/w)+12*Math.floor(v*12/h);
+      if(bins[cell]){
+        fail.collision++;
+        if(bins[cell][4]>=age+1)continue;
       }
-      if(best<550&&best<second*.88&&u>=10&&v>=10&&u<w-10&&v<h-10)return [u,v];
+      bins[cell]=[u,v,true,id,age+1,u-x,v-y];
     }
-    const found=[];
-    for(const [x,y,,id] of points){
-      const p=match(prev,g,x,y);
-      if(!p)continue;
-      const q=match(g,prev,...p);
-      if(q&&Math.hypot(x-q[0],y-q[1])<=1)found.push([...p,p[0]-x,p[1]-y,id]);
+    for(const p of bins)if(p){
+      xs.push(p[5]);ys.push(p[6]);zones.add(Math.floor(p[0]*nx/w)+nx*Math.floor(p[1]*ny/h));
     }
-    const mx=median(found.map(p=>p[2])),my=median(found.map(p=>p[3]));
-    const bins=Array(24),scores=new Float32Array(24);
-    for(const [x,y,a,b,id] of found)if(Math.hypot(a-mx,b-my)<=3)bins[cell(x,y)]=[x,y,true,id];
-    const tracked=bins.filter(Boolean).length;
-    // Replenish vacant cells by minimum structure tensor eigenvalue.
-    for(let y=10;y<h-10;y+=3)for(let x=10;x<w-10;x+=3){
-      const c=cell(x,y);
-      if(bins[c]?.[2])continue;
-      let a=0,b=0,d=0;
-      for(let j=y-1;j<=y+1;j++)for(let i=x-1;i<=x+1;i++){
-        const k=j*w+i,u=g[k+1]-g[k-1],v=g[k+w]-g[k-w];
-        a+=u*u;b+=u*v;d+=v*v;
-      }
-      const score=a+d-Math.hypot(a-d,2*b);
-      if(score>3000&&score>scores[c]){scores[c]=score;bins[c]=[x,y,false]}
-    }
+    mx=median(xs);my=median(ys);
+    const tracked=zones.size;
+    const t1=profile?performance.now():0;
+    ops.corners(g,w,h,bins);
     points=bins.filter(Boolean);
-    for(const p of points)if(!p[2])p[3]=++serial;
-    prev=g;
+    for(const p of points)if(!p[2]){p[3]=++serial;p[4]=0}
+    prev=pyr;
     if(tracked>=6){dx+=mx;dy+=my}else dx=dy=0;
-    const key=points.length>=8&&(keys===0||(tracked>=6&&time-last>=.5&&Math.hypot(dx,dy)>=.04*Math.min(w,h)));
+    const fit=time-lastFit>=1/fitRate-.002;
+    const key=fit&&points.length>=8&&(keys===0||(tracked>=6&&time-last>=.499&&Math.hypot(dx,dy)>=.04*Math.min(w,h)));
     if(key){
-      active.push(extract({data,width:w,height:h}).lines.filter(([x,y,u,v])=>Math.hypot(x-u,y-v)>=24).slice(0,80));
-      if(active.length>5)active.shift();
+      const lines=extract({data,width:w,height:h}).lines.filter(([x,y,u,v])=>Math.hypot(x-u,y-v)>=24).slice(0,80);
+      active.push(lines);if(active.length>5)active.shift();
+      calibration=cal(lines,w,h);
       last=time;dx=dy=0;keys++;
     }
-    return {pose:estimate?.(points,w,h,time,imu),points,tracked,key,keys,lines:active.reduce((n,l)=>n+l.length,0),held:active.length,
+    const t2=profile?performance.now():0;
+    if(fit){
+      lastFit=time;heavy++;
+      pose=estimate?.(points,w,h,time,imu,calibration.f);
+      marks=new Map(pose?.marks.map(([x,y,z,id])=>[id,z]));
+    }
+    if(profile){
+      profile.flow+=t1-t0;profile.features+=t2-t1;profile.geometry+=performance.now()-t2;
+      profile.fits+=Number(fit);
+    }
+    const visible=points.map(([x,y,ok])=>[x,y,ok]);
+    return {points:visible,tracked,tracks:xs.length,fail,heavy,calibration,fit,
+      pose:pose&&{...pose,marks:points.filter(p=>marks.has(p[3])).map(p=>[p[0],p[1],marks.get(p[3])])},key,keys,
+      lines:active.reduce((n,l)=>n+l.length,0),held:active.length,
       light:sum/g.length,speed:Math.hypot(mx,my)};
   };
 }

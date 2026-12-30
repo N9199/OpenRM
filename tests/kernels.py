@@ -13,8 +13,11 @@ with sync_playwright() as pw:
             if r.request.url=="https://local.test/" else r.abort())
     p.goto("https://local.test/")
     c.set_offline(True)
-    p.evaluate("()=>{"+Path("viewer/kernels.js").read_text().replace("export async","async")+
-               ";window.run=benchmark}")
+    modules=["flow","calibrate","tracker","relative","primitives","kernels"]
+    code="\n".join(line.replace("export ","",1) for name in modules
+                   for line in Path(f"viewer/{name}.js").read_text().splitlines()
+                   if not line.startswith("import "))
+    p.evaluate("()=>{"+code+";window.run=frames=>benchmark(frames,()=>tracker(extract,relative()))}")
     p.set_content('<input type=file>')
     frames=sys.stdin.buffer.read(196608*300)
     assert frames and len(frames)%196608==0
