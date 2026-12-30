@@ -3,6 +3,8 @@
 Snapshot of 27 December 2026. [Pilot guide and decisions](docs/pilot.md). The [terrain comparison](experiments/terrain/README.md) uses existing evidence. No outreach has been sent. Resume here when a source arrives, when a task below needs better evidence, or before adding a new source.
 
 ## Local scanner · 29 December 2026
+- [x] Add first-failure counters, multiscale tracking, tentative vanishing-point calibration, adaptive acquisition and end-to-end synthetic sequences.
+- [ ] Validate 60 Hz delivery, recover lateral motion under general rotations and independently check focal estimates. Compare time per stage and busy skips on iPhone and Android.
 - [x] Add experimental lateral pose, relative depth checks, optional gyro prior, 15 Hz mode, P99 and three luminance backends.
 - [ ] Validate a measured side step against a stationary pan on iPhone 13 mini with Low Power Mode enabled and disabled. Check gyro signs and drift in portrait and landscape.
 - [x] [Add live capture, local replay, diagnostics and synthetic checks](docs/live-scanner.md).

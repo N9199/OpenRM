@@ -22,11 +22,13 @@ function frame(t,mode){
   }
   return data;
 }
-for(const mode of ['static','pan','side']){
+for(const fps of [30,60])for(const mode of ['static','pan','side']){
   const run=tracker(extract,relative());
   let r;
-  for(let i=0;i<37;i++)r=run({data:frame(i/30,mode),width:w,height:h,time:i/30});
-  console.log(mode,r.pose.gates,r.pose.peak,r.tracks);
+  for(let i=0;i<=fps*1.2;i++)r=run({data:frame(i/fps,mode),width:w,height:h,time:i/fps});
+  console.log(fps,mode,r.pose.gates,r.pose.peak,r.tracks);
+  assert.equal(Object.values(r.pose.gates).reduce((a,b)=>a+b,0),r.heavy);
+  assert.ok(r.heavy>=6&&r.heavy<=12);
   if(mode!=='side')assert.equal(r.pose.peak,0);
   else assert.ok(r.pose.peak>=6);
 }
